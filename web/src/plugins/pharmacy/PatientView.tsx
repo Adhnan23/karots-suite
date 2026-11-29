@@ -44,7 +44,7 @@ export function PatientView({ till, patientId, onChange, onPast, onClose }: {
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-full sm:basis-0">
           <div className="truncate text-till-title leading-[1.556] font-bold">{p.name}</div>
           <div className="text-till-sm leading-[1.333] text-muted-foreground">{[p.phone, p.nic].filter(Boolean).join(' · ')}{onSale && ' · on this sale'}</div>
         </div>

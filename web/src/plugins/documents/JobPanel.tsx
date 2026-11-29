@@ -152,7 +152,7 @@ function Metered({ s, till }: { s: TillService; till: TillApi }) {
       )}
       <ExtrasRow s={s} ex={ex} sym={sym} />
       {!confirm && <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius-sm)] border border-border bg-muted px-4 py-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-full sm:basis-0">
           {q.error && copies > 0 ? <p className="text-till-sm font-semibold text-danger">{errMsg(q.error)}</p> : (
             <>
               <b className="block font-display text-till-big leading-tight tabular-nums">{q.data && copies > 0 ? money(sym, Number(q.data.total) + extra) : '—'}</b>
@@ -165,7 +165,7 @@ function Metered({ s, till }: { s: TillService; till: TillApi }) {
           )}
         </div>
         {!cfg?.sendsToCashier && <Button variant="ghost" className="h-12 gap-1.5 px-3" disabled={!fresh || copies <= 0} onClick={() => setConfirm(true)}><Home size={16} /> Shop use</Button>}
-        <Button className="h-12 px-6 text-till-lead font-bold" disabled={busy || copies <= 0 || (!!q.error && settled === key)} onClick={() => void add()}>Add to sale ⏎</Button>
+        <Button className="ml-auto h-12 px-6 text-till-lead font-bold" disabled={busy || copies <= 0 || (!!q.error && settled === key)} onClick={() => void add()}>Add to sale ⏎</Button>
       </div>}
       {confirm && (
         <div role="alertdialog" aria-label="Record as shop use?" className="flex flex-wrap items-center gap-3 rounded-[var(--radius-sm)] border border-warning bg-[color-mix(in_srgb,var(--warning)_12%,var(--card))] px-4 py-3">
