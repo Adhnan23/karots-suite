@@ -75,6 +75,7 @@ type gen struct {
 	admin   *Client            // the owner, for the back office
 	decided int                // customer requests the owner has decided on
 	reqs    map[int64]*openReq // open customer requests, by id
+	stocked map[string]bool    // requests the shop now stocks
 	owed    map[int][]due      // deliveries not yet paid, by supplier
 
 	tills    map[int64]*Client // signed-in till clients, by cashier

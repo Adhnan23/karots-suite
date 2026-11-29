@@ -3,6 +3,7 @@ package gen
 import (
 	"fmt"
 	"maps"
+	"math/rand/v2"
 	"slices"
 	"strconv"
 	"time"
@@ -37,31 +38,54 @@ type openReq struct {
 	note  string
 	first time.Time
 	asks  int
+	who   map[int]bool // the regulars already on it
+	due   bool         // the owner has a decision on it coming
+}
+
+// reqRand is customer requests' own random stream, so a change here never
+// reshuffles the rest of a shop's story.
+func (g *gen) reqRand(day time.Time, salt int64) *rand.Rand {
+	return rand.New(rand.NewPCG(seedOf(g.s.p.Key)^0x7e9, uint64(day.Unix())^uint64(salt)))
+}
+
+// reqLater does what's promised for a day in a few days' time (min..max).
+func (g *gen) reqLater(r *rand.Rand, day time.Time, minDays, maxDays int, do func(time.Time) error) {
+	g.later = append(g.later, later{day.AddDate(0, 0, minDays+r.IntN(maxDays-minDays+1)), do})
 }
 
 func requestsDaily(g *gen, day time.Time, until float64) error {
+	r := g.reqRand(day, 0)
+	if g.stocked == nil { // a past restored from a backup: the owner's memory is in the database
+		if err := g.loadRequests(); err != nil {
+			return err
+		}
+	}
 	if day.Weekday() == time.Saturday && until > 19 { // the weekly look down the list
 		for _, id := range slices.Sorted(maps.Keys(g.reqs)) {
-			if q := g.reqs[id]; q.asks >= 2 && day.Sub(q.first) > 14*24*time.Hour {
+			if q := g.reqs[id]; !q.due && q.asks >= 2 && day.Sub(q.first) > 14*24*time.Hour {
 				g.decide(day, id, q.note)
 			}
 		}
 	}
-	if g.r.IntN(3) != 0 {
+	if r.IntN(3) != 0 {
 		return nil
 	}
 	notes := requestNotes[g.s.p.Catalogue]
 	if notes == nil {
 		notes = append(append([]string{}, requestNotes["grocery"][:6]...), requestNotes["pharmacy"][:6]...)
 	}
-	h := 10 + g.r.Float64()*8
+	h := 10 + r.Float64()*8
 	if h >= until {
 		return nil
 	}
 	g.tm.at(at(day, h))
 	n := len(notes) // a few things are asked for again and again: the first in the list most
-	note := notes[min(g.r.IntN(n), g.r.IntN(n), g.r.IntN(n))]
-	who := map[string]string{"name": requestNames[g.r.IntN(len(requestNames))], "phone": fmt.Sprintf("07%d%07d", 1+g.r.IntN(8), g.r.IntN(10000000))}
+	note := notes[min(r.IntN(n), r.IntN(n), r.IntN(n))]
+	if g.stocked[note] {
+		return nil // on the shelf now: they buy it instead of asking
+	}
+	person := r.IntN(len(requestNames)) // the shop's regulars, each with their own phone
+	who := map[string]string{"name": requestNames[person], "phone": regularPhone(person)}
 	var open int64 // someone already asked: one more name on the same request
 	if err := g.d.DB.GetContext(g.ctx, &open, `SELECT id FROM requests WHERE note = $1 AND status = 'open' ORDER BY id LIMIT 1`, note); err != nil {
 		who["note"] = note
@@ -72,15 +96,63 @@ func requestsDaily(g *gen, day time.Time, until float64) error {
 		if g.reqs == nil {
 			g.reqs = map[int64]*openReq{}
 		}
-		g.reqs[made.ID] = &openReq{note: note, first: day, asks: 1}
+		g.reqs[made.ID] = &openReq{note: note, first: day, asks: 1, who: map[int]bool{person: true}}
 		return nil
+	}
+	if q := g.reqs[open]; q != nil && q.who[person] {
+		return nil // already on it
 	}
 	if err := g.admin.Do("POST", fmt.Sprintf("/api/v1/x/requests/%d/asks", open), who, nil); err != nil {
 		return err
 	}
 	if q := g.reqs[open]; q != nil {
-		if q.asks++; q.asks == 2+int(open%3) { // enough people asked: the owner decides in a few days
+		q.who[person] = true
+		if q.asks++; !q.due && q.asks >= 2+int(open%3) { // enough people asked: the owner decides in a few days
 			g.decide(day, open, note)
+		}
+	}
+	return nil
+}
+
+// regularPhone is a regular's own phone number.
+func regularPhone(person int) string {
+	return fmt.Sprintf("07%d%07d", 1+person%8, 1234567+person*104729)
+}
+
+// loadRequests reads what the shop stocks and the open requests (who is on
+// each, since when) back from the database.
+func (g *gen) loadRequests() error {
+	g.stocked, g.reqs = map[string]bool{}, map[int64]*openReq{}
+	var notes []string
+	if err := g.d.DB.SelectContext(g.ctx, &notes, `SELECT note FROM requests WHERE status = 'converted'`); err != nil {
+		return err
+	}
+	for _, n := range notes {
+		g.stocked[n] = true
+	}
+	var open []struct {
+		ID    int64     `db:"id"`
+		Note  string    `db:"note"`
+		First time.Time `db:"created_at"`
+		Phone string    `db:"phone"`
+	}
+	if err := g.d.DB.SelectContext(g.ctx, &open, `SELECT r.id, r.note, r.created_at, COALESCE(r.customer_phone, '') AS phone FROM requests r WHERE r.status = 'open'
+		UNION ALL SELECT r.id, r.note, r.created_at, a.customer_phone FROM requests r JOIN request_asks a ON a.request_id = r.id WHERE r.status = 'open'`); err != nil {
+		return err
+	}
+	person := map[string]int{}
+	for i := range requestNames {
+		person[regularPhone(i)] = i
+	}
+	for _, o := range open {
+		q := g.reqs[o.ID]
+		if q == nil {
+			q = &openReq{note: o.Note, first: localDay(o.First), who: map[int]bool{}}
+			g.reqs[o.ID] = q
+		}
+		q.asks++
+		if p, ok := person[o.Phone]; ok {
+			q.who[p] = true
 		}
 	}
 	return nil
@@ -88,18 +160,22 @@ func requestsDaily(g *gen, day time.Time, until float64) error {
 
 // decide puts the owner's decision on a request a few days out, once.
 func (g *gen) decide(day time.Time, id int64, note string) {
-	delete(g.reqs, id)
-	g.soon(day, 1, 4, func(d time.Time) error { return g.decideRequest(d, id, note) })
+	g.reqs[id].due = true
+	g.reqLater(g.reqRand(day, id), day, 1, 4, func(d time.Time) error {
+		delete(g.reqs, id)
+		return g.decideRequest(d, id, note)
+	})
 }
 
 // decideRequest: one in three gets stocked (the first one too), the rest are
 // declined with a reason.
 func (g *gen) decideRequest(day time.Time, id int64, note string) error {
-	g.tm.at(at(day, 19+g.r.Float64()))
+	r := g.reqRand(day, id)
+	g.tm.at(at(day, 19+r.Float64()))
 	g.decided++
 	if g.decided%3 != 1 {
 		return g.admin.Do("POST", fmt.Sprintf("/api/v1/x/requests/%d/decline", id),
-			map[string]string{"reason": declineReasons[g.r.IntN(len(declineReasons))]}, nil)
+			map[string]string{"reason": declineReasons[r.IntN(len(declineReasons))]}, nil)
 	}
 	var cat, unit int64
 	if err := g.d.DB.GetContext(g.ctx, &cat, `SELECT id FROM categories ORDER BY id LIMIT 1`); err != nil {
@@ -108,8 +184,9 @@ func (g *gen) decideRequest(day time.Time, id int64, note string) error {
 	if err := g.d.DB.GetContext(g.ctx, &unit, `SELECT id FROM units ORDER BY is_default DESC, id LIMIT 1`); err != nil {
 		return err
 	}
-	cost := 150 + 50*g.r.IntN(12)
-	sup := g.s.suppliers[g.r.IntN(len(g.s.suppliers))]
+	g.stocked[note] = true
+	cost := 150 + 50*r.IntN(12)
+	sup := g.s.suppliers[r.IntN(len(g.s.suppliers))]
 	var made struct{ ProductID int64 }
 	if err := g.admin.Do("POST", fmt.Sprintf("/api/v1/x/requests/%d/product", id), map[string]any{"name": note, "categoryId": cat, "unitId": unit,
 		"costPrice": strconv.Itoa(cost), "sellingPrice": strconv.Itoa(cost * 6 / 5), "supplierId": sup}, &made); err != nil {
@@ -122,14 +199,14 @@ func (g *gen) decideRequest(day time.Time, id int64, note string) error {
 		}
 	}
 	// It comes with the rep a few days later; the owner rings everyone the next morning.
-	g.soon(day, 2, 6, func(d time.Time) error {
+	g.reqLater(r, day, 2, 6, func(d time.Time) error {
 		g.tm.at(at(d, 8))
 		inv := fmt.Sprintf("REQ-%d", id)
 		if _, err := purchases.NewService(g.d.DB).Create(g.ctx, purchases.CreateInput{SupplierID: sup, InvoiceNo: &inv,
 			Items: []purchases.ItemInput{{ProductID: pid, Quantity: "6", CostPrice: strconv.Itoa(cost), SellingPrice: strconv.Itoa(cost * 6 / 5)}}}, g.s.owner.id); err != nil {
 			return fmt.Errorf("request delivery: %w", err)
 		}
-		g.soon(d, 1, 2, func(d time.Time) error {
+		g.reqLater(r, d, 1, 2, func(d time.Time) error {
 			var asks []int64
 			if err := g.d.DB.SelectContext(g.ctx, &asks, `SELECT 0 UNION ALL SELECT id FROM request_asks WHERE request_id = $1`, id); err != nil {
 				return err
