@@ -43,7 +43,8 @@ linked to a **till PC by its address** with a 6-digit code (a kiosk's browser id
 many screens, many cashiers each on their own. Files in `uploads/` next to the program (core `internal/uploads`),
 never backed up. Setup: **Customer screen on the second monitor** tick per PC (SET-12; Chrome / Edge). Not yet tried:
 two real monitors (xrandr / Windows Forms placement), a portrait screen (text small), the Demo Room has no data for
-it. Later (user): tablets and Karots Shelf as the screen, touch, Pocket phones, a look per till.
+it. Later (user): tablets and Karots Shelf as the screen, touch, Pocket phones, a look per till. **Next session:
+`make test-all` first** (the last run failed only on the Demo Room not listing the plugin; fixed, demo tests green).
 
 - **Iman's catalogue is ready for a fresh start** (user: reset Iman's database, then import):
   `/mnt/nvme_512GB/Downloads/Karots/iman-reset/` (`suppliers.csv`, `products.csv` 1,723, `cashier-menu.csv`,
