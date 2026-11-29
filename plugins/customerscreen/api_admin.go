@@ -127,12 +127,17 @@ func (h handlers) putSettings(c echo.Context) error {
 	if err := checkSettings(&in); err != nil {
 		return err
 	}
+	cur, err := h.p.store.Settings(ctx) // read first: once saved, the answer is what was saved (PLG-4)
+	if err != nil {
+		return err
+	}
 	if err := h.p.store.SaveSettings(ctx, in); err != nil {
 		return err
 	}
+	in.Design = cur.Design
 	h.audit(c, "", "customer screen settings")
 	h.relook(ctx)
-	return h.getSettings(c)
+	return c.JSON(http.StatusOK, in)
 }
 
 var designs = map[string]bool{"poster": true, "split": true, "clock": true, "tiles": true}
@@ -145,12 +150,17 @@ func (h handlers) putDesign(c echo.Context) error {
 	if err := c.Bind(&in); err != nil || !designs[in.Design] {
 		return apperr.Validation("pick a design: poster, split, clock or tiles")
 	}
+	cur, err := h.p.store.Settings(c.Request().Context()) // read first: once saved, the answer is what was saved
+	if err != nil {
+		return err
+	}
 	if err := h.p.store.SetDesign(c.Request().Context(), in.Design); err != nil {
 		return err
 	}
+	cur.Design = in.Design
 	h.audit(c, "", "customer screen design: "+in.Design)
 	h.relook(c.Request().Context())
-	return h.getSettings(c)
+	return c.JSON(http.StatusOK, cur)
 }
 
 func (h handlers) media(c echo.Context) error {

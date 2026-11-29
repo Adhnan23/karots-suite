@@ -87,14 +87,24 @@ func device(c echo.Context) (string, error) {
 	return host, nil
 }
 
+// readObject reads a JSON object of at most maxView bytes (a view or a paid sale, passed through as is).
+func readObject(c echo.Context) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(c.Request().Body, maxView+1))
+	var obj map[string]json.RawMessage
+	if err == nil && (len(b) > maxView || json.Unmarshal(b, &obj) != nil || obj == nil) {
+		err = errors.New("not a JSON object")
+	}
+	return b, err
+}
+
 // view: the till's latest view (core's TillView), kept in memory only (CSC-5), sent to its screens.
 func (h handlers) view(c echo.Context) error {
 	d, err := device(c)
 	if err != nil {
 		return err
 	}
-	b, err := io.ReadAll(io.LimitReader(c.Request().Body, maxView+1))
-	if err != nil || len(b) > maxView || !json.Valid(b) {
+	b, err := readObject(c)
+	if err != nil {
 		return apperr.BadRequest("not a till view")
 	}
 	h.p.hub.push(d, live{Cashier: middleware.CurrentUserName(c), View: b})
@@ -106,8 +116,8 @@ func (h handlers) paid(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	b, err := io.ReadAll(io.LimitReader(c.Request().Body, maxView+1))
-	if err != nil || len(b) > maxView || !json.Valid(b) {
+	b, err := readObject(c)
+	if err != nil {
 		return apperr.BadRequest("not a paid sale")
 	}
 	h.p.hub.paid(d, b)
