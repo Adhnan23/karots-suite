@@ -101,6 +101,15 @@ func (h handlers) audit(c echo.Context, id, detail string) {
 	h.p.core.Audit.Record(c.Request().Context(), middleware.CurrentUserID(c), audit.ActionSettings, "customerscreen", id, detail)
 }
 
+// look is what a screen draws (settings, slideshow, shop), for the admin page's live preview.
+func (h handlers) look(c echo.Context) error {
+	b, err := h.lookJSON(c.Request().Context())
+	if err != nil {
+		return err
+	}
+	return c.JSONBlob(http.StatusOK, b)
+}
+
 func (h handlers) getSettings(c echo.Context) error {
 	st, err := h.p.store.Settings(c.Request().Context())
 	if err != nil {

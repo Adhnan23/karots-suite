@@ -230,3 +230,19 @@ func TestTheLookCarriesTheShop(t *testing.T) {
 		}
 	}
 }
+
+func TestTheAdminReadsTheWholeLook(t *testing.T) {
+	s := ltest.NewShop(t)
+	var look struct {
+		Settings Settings
+		Media    []Media
+		Shop     shopInfo
+	}
+	s.Must(t, s.Admin.Do("GET", base+"/look", nil, &look))
+	if look.Settings.Design != "split" || look.Media == nil || look.Shop.Palette == "" {
+		t.Fatalf("look: %+v", look)
+	}
+	if got := status(s.Cashier.Do("GET", base+"/look", nil, nil)); got != 403 {
+		t.Fatalf("a cashier read the admin look: %d", got)
+	}
+}

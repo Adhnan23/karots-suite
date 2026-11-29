@@ -45,6 +45,7 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 	pub.POST("/customerscreen/ticket", h.ticket)
 	pub.GET("/customerscreen/stream", h.stream)
 	a := reg.Admin() // admin + manager: the screen's colours, lines, slideshow and screens (CSC-7)
+	a.GET("/customerscreen/look", h.look)
 	a.GET("/customerscreen/settings", h.getSettings)
 	a.PUT("/customerscreen/settings", h.putSettings)
 	a.GET("/customerscreen/media", h.media)
