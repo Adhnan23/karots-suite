@@ -252,3 +252,29 @@ func TestReviewSaleFromALotThatHasGone(t *testing.T) {
 		t.Fatal("the till's pick of an empty lot should be refused")
 	}
 }
+
+// SALE-54: a phone's sale replayed after its lot ran short sells from what's left and
+// is flagged for review — found at till (a weighed bag) or not.
+func TestReviewShortLotFlagged(t *testing.T) {
+	conn := salesTestDB(t)
+	defer conn.Close()
+	ctx := context.Background()
+	pid, uid := replayFixture(t, conn, "10")
+	var short int64
+	mustSales(t, conn.GetContext(ctx, &short, `INSERT INTO stock_batches (product_id, qty_received, qty_remaining, cost_price, source)
+		VALUES ($1, 5, 1, 50, 'adjust') RETURNING id`, pid))
+	svc := NewService(conn)
+	for _, found := range []bool{false, true} {
+		d, err := svc.Create(ctx, CreateInput{SaleType: "retail", Review: true,
+			Items:    []ItemInput{{ProductID: pid, Quantity: "2", BatchID: short, AllowOversell: found}},
+			Payments: []PaymentInput{{Method: "cash", Amount: "240"}}}, uid)
+		mustSales(t, err)
+		ok := false
+		for _, f := range flagKinds(t, svc, d.Sale.ID) {
+			ok = ok || (f.Kind == FlagOversold && strings.Contains(f.Note, "lot had run short"))
+		}
+		if !ok {
+			t.Fatalf("found at till %v: no flag for the short lot: %+v", found, flagKinds(t, svc, d.Sale.ID))
+		}
+	}
+}

@@ -193,8 +193,11 @@ func (s *Service) buildSaleLines(ctx context.Context, tx *sqlx.Tx, in CreateInpu
 				}
 			case short && in.Review:
 				// Already sold elsewhere, and the lot has since gone (given back
-				// to its supplier, say): it comes out of what's left instead.
+				// to its supplier, say): it comes out of what's left instead, and
+				// the owner sees it in Review (SALE-54).
 				pickedBatch, it.BatchID = nil, 0
+				flags = append(flags, pendingFlag{FlagOversold, fmt.Sprintf("%s: its lot had run short — sold %s from what's left",
+					p.Name, qty.String())})
 			case err != nil:
 				return apperr.Validation(fmt.Sprintf("that price is no longer available for %s — scan it again", p.Name))
 			case short:
