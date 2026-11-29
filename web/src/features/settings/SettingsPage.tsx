@@ -18,8 +18,9 @@ export function SettingsPage() {
   return (
     <>
       <PageHead title="Settings" sub="The shop, tax, the till’s cash rules, stock and staff sign-in. Each card saves on its own." />
-      <div className="grid max-w-3xl items-start gap-3">
-        <div className="grid min-w-0 gap-3">
+      {/* Two columns on a wide screen: cards flow down one, then the other, each kept whole. */}
+      <div>
+        <div className="columns-1 gap-3 *:mb-3 *:break-inside-avoid xl:columns-2">
           <Section title="Shop" sub="Your name, contact and currency — they head every receipt." saved={s}
             keys={['shopName', 'shopNameLocal', 'address', 'phone', 'currencyCode', 'currencySymbol', 'defaultSaleType']}>
             {({ v, set }) => (
