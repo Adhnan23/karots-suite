@@ -82,6 +82,7 @@ const admin: [string, string][] = [
   ['/admin/reports/top-products', 'reports/top-products'],
   ['/admin/reports/peak-hours', 'reports/peak-hours'],
   ['/admin/reports/profit-by-category', 'reports/profit-by-category'],
+  ['/admin/reports/customer-dues', 'reports/customer-dues'],
   ['/admin/customers', 'people/customers'],
   ['/admin/users', 'people/users'],
   ['/admin/activity', 'people/activity'],

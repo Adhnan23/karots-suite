@@ -23,6 +23,13 @@ running balance:
   sale put on a disabled customer's account still goes through and is marked **Needs review**.
 - Pressing Collect twice, or again after a lost connection, takes the payment once.
 - Import or export customers with **Sheets**.
+- **How long they've owed.** A payment pays off the oldest bill first (a return comes off its
+  own bill), so the customer's page shows the **oldest unpaid** bill and how many days old it is.
+  A customer who has paid their old bills is never counted by them.
+- **Overdue** customers are tagged on their page, on **Customer dues** and in the dashboard's
+  attention list. A debt is overdue once it is older than the shop's number of days
+  (**Settings → Customers**, 30 to start with, 0 = never) or the customer's own **Overdue after**
+  on their form. Overdue never stops a sale.
 
 The top of the page shows what customers owe you in total and the advances you hold.
 

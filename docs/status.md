@@ -20,8 +20,20 @@ at that batch's price with no "Which price?"; shop name / packed / expiry as lab
 its own sign-in, never a device); a heavy bag sells whole, found at till; Write-off reads a sticker (LBL-7, LBL-8).
 **Setup → Printing** (receipt, logo, printers, labels, cashier PCs' printers + the receipt preview) is its own page;
 Settings is two columns. **Karots Shelf** has a Weigh & print button that opens `/weigh` in the browser (no tick
-split — user, 2026-11-29); its APK needs a new build handed out. Next: the overdue credit list, then the customer
-screen plugin.
+split — user, 2026-11-29); its APK needs a new build handed out. **Overdue credit** (CUST-18/19, RPT-20): a customer's
+debt is aged by the bills still unpaid in it (payments pay the oldest first — Customer dues used to read the first
+credit sale ever, paid or not), and is **overdue** past the shop's days (Settings → Customers, 30; 0 = never) or the
+customer's own: on Customer dues (KPI, tag, Overdue only, Oldest first, buckets by bill age), the dashboard's attention
+list and the customer's page. **A bill is dated the day its goods came in** (PUR-15, `purchases.received_at`), not the
+day it was ordered. **Demo Room:** a year of orders (most deliveries against a Saturday order, some short, some with no
+order), open orders today, goods sent back; customer requests that get decided like a real owner's. Demo data still
+empty (2026-11-29 survey, to fill when the user says): the pharmacy's controlled-drugs register, recharge float
+top-ups and close-of-day device counts, documents worker payouts, sales flagged for review, catalogue-made products
+and catalogue reviews, a loss recovery waiting for its bill, nobody overdue in Karots Super Store (Customer dues shot shows none). **Demo
+data problems (older than today):** ~20 old lots with 1 unit left past their date (dashboard "24 expired"; the till
+asks "sell it anyway?" on Anchor milk powder, so `make docs-shots`' till / send-to-cashier shots fail — till images
+kept from before) and ~3 in 4 products at or under their reorder level (the till opens on low stock). **Next: plan the customer screen plugin** (the user has
+many ideas — design talk first).
 
 - **Iman's catalogue is ready for a fresh start** (user: reset Iman's database, then import):
   `/mnt/nvme_512GB/Downloads/Karots/iman-reset/` (`suppliers.csv`, `products.csv` 1,723, `cashier-menu.csv`,

@@ -16,7 +16,7 @@ The first page after sign-in. It shows:
 - **How customers paid today**.
 - **Top sellers** for the period.
 - **Needs your attention**: a till left open, cash sales with no till open, customers over
-  their credit limit, expired or expiring lots, low stock, quick items to review, and backup
+  their credit limit, overdue customers, expired or expiring lots, low stock, quick items to review, and backup
   copies that have stopped. Each one links to where you fix it.
 - **Who's on now** (admins only): the staff signed in right now and what they're doing.
 
@@ -37,7 +37,7 @@ phone.
 | Sales by cashier | Cash register: till sessions, over / short | Top-up and reorder, against the money on hand |
 | Peak hours by day and hour | Tax charged, given back on returns, and owed | Purchases and what's still to pay |
 | Returns | Service profit | Spend by supplier |
-| Customer dues, and for how long | Losses and recovery | Supplier dues and what's overdue |
+| Customer dues: how long, and who is overdue | Losses and recovery | Supplier dues and what's overdue |
 | | Recipe variance | |
 
 **How the numbers are counted.** Every report agrees with the others and with the P&L. A return
@@ -55,6 +55,8 @@ listed.
 ![Peak hours](../images/reports/peak-hours.jpg)
 
 ![Profit by category](../images/reports/profit-by-category.jpg)
+
+![Customer dues: how old the debt is, and who is overdue](../images/reports/customer-dues.jpg)
 
 The **Sales** page under Sell lists every sale. Open one to see its lines, print it again or take
 goods back.
