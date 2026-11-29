@@ -1,4 +1,4 @@
-# Weight labels and scale codes, expiry / packed date / shop name on labels
+# Weight labels (Code 128 with the batch), expiry / packed date / shop name on labels
 
 Status: design, agreed with the user 2026-11-29. Deleted with its plan when done.
 
@@ -15,55 +15,48 @@ While in labels: the user wants more to choose from on any label — expiry date
 
 1. **A weight label** — a second core label kind next to Price (`kind: "weight"`), printed from Setup → Barcode labels
    and the till's Labels tab, in both print modes (Classic and Image).
-2. **Its barcode carries the product and the weight.** Scanning it at the till (and on Pocket Cashier, online or
-   offline) adds that product with that quantity. The till charges **today's price** × weight.
+2. **Its barcode carries the product, the batch and the weight.** Scanning it at the till (and on Pocket Cashier,
+   online or offline) adds that product from that batch, at that batch's price, with that quantity — no pop-up.
 3. **New text choices on every label (Price and Weight):** Shop name, Expiry date, Packed date.
-4. Generated barcodes never land in the weight-code range.
 
 ## Non-goals / anti-goals
 
 - **No price on a weight label**, ever (user: prices change; the till charges today's). Price isn't offered as a text on
   this kind.
-- No price-in-barcode codes, no reading a third-party label-printing scale's own layout (only when a shop asks).
+- No price-in-barcode codes, no EAN-13 scale codes, no reading a third-party label-printing scale's own layout (only
+  when a shop asks). Price labels keep the product's own barcode, unchanged.
 - No scale hardware connection: the weight is typed from the shop's own scale.
 - Weighing a bag moves no stock; stock goes out when it's sold.
 - No new label styles for Price; no change to existing Price labels except the three new text choices.
-- Anti-goal: a weight scan must never stop a sale or pick the wrong product. An unreadable / unknown weight code falls back
-  to today's unknown-code path, never a guessed product.
+- Anti-goal: a weight scan must never stop a sale or pick the wrong product or batch. An unsellable sticker adds nothing
+  and says why; a batch that's gone falls back to the normal "which price?" flow — never a guessed product.
 
 ## The code (decided)
 
-EAN-13, prefix **28** or **29** (GS1 in-store range), all digits:
+**Code 128**, text (user, 2026-11-29 — an EAN-13 has no room for the batch; a batch's index would shift as batches sell
+out):
 
 ```
-2 8 P P P P P Q Q Q Q Q C      28 + product id (00001–99999)            + quantity in thousandths (00001–99999) + check
-2 9 P P P P P Q Q Q Q Q C      29 + (product id − 100000) (100000–199999) + quantity in thousandths             + check
+KW<productId>L<batchId>X<quantity in thousandths>        e.g. KW1234L5678X1250 = product 1234, batch 5678, 1.250
 ```
 
-- Quantity in thousandths of the product's unit: `01250` = 1.250 kg. Max 99.999.
-- A product id above 199,999 can't have a weight label (the page says so). Builder's call: fine for years of any shop.
-- **The till tries an exact barcode match first** (an old generated code may start 28/29); only when nothing matches and
-  the code is 13 digits, starts 28/29 and its check digit is right, is it read as a weight code.
-- The product must exist, be active and not a service, and its unit must allow decimals; otherwise it's an unknown code
-  (today's path: "No item with barcode … — add it manually" / link it).
-- Quantity added = the label's quantity, as a new line (two bags of the same rice = two lines; builder's call whether
-  same-product lines merge — follow what the till does today for a scan of an item already in the cart, but never add
-  weights onto a quantity that came from a different bag in a way that hides it: separate lines preferred).
-- **Generate barcode** (products/service_barcode.go `randomEAN13("2")`) stops producing codes starting 28 or 29.
-- **No 13-digit code starting 28/29 is saved as a product's barcode** from now on — typed on the product form, linked at
-  the till (unknown-code dialog, `TillBarcodeAdd`), `AssignBarcode`, pack barcodes, the products sheet import: refused
-  with "28… / 29… codes are weight-label codes". Otherwise a sticker that failed to read could be linked to another
-  product and later sell as it. Real supplier barcodes never use 28/29 (GS1 in-store range). Codes already saved keep
-  working and aren't flagged (my call, 2026-11-29).
-- **Lots at different prices, or a warned lot:** a weight scan goes through the till's normal add flow, so the
-  **"which price?" pop-up still shows** exactly as for any scan (`lotsFor`, `cart/lines.ts`; Pocket's `addFlow.ts`), with the
-  label's quantity carried through (user, 2026-11-29). "Today's price" = whatever that flow picks; nothing typed.
-
-Where it's read (my call, builder may move it): in the till's entry path (`web/src/features/till/catalog/useEntry.ts`),
-after the exact `/till/products/barcode/:code` lookup returns not-found: parse the code (a pure function next to
-`cart/entry.ts`, Vitest), then `/till/products/:id` and add with the quantity. Pocket Cashier's offline copy already
-answers `/till/products/:id`, so the phone works offline with no plugin change beyond checking it (Pocket rule: if
-anything is needed it goes in `pocketcashier`).
+- `L0` = no batch (the product had no stock in a batch when printed). Quantity in thousandths of the product's unit; at
+  least 1, at most 999999 (999.999). Case-insensitive like the quick-sale code `KQ…X…` (`web/src/features/till/cart/entry.ts`).
+- **Read in `parseEntry`** as a new entry kind (`{ kind: 'weight', productId, batchId, qty }`), next to `quick`. It can't
+  clash with a product barcode: product barcodes are what a supplier printed or the Suite generated (digits), and
+  `KW…` isn't digits. The till then fetches `/till/products/:id` and the product's lots (the same price options the till
+  already holds), and adds:
+  - **the label's batch still in stock and not warned** (not expired, not recalled — `lotWarned`): that batch, its price,
+    the label's quantity; **no "which price?" pop-up**;
+  - **the batch gone, warned, or `L0`:** the till's normal add flow with the label's quantity — the "which price?" pop-up
+    shows when it would for any scan (`lotsFor`, `cart/lines.ts`; Pocket's `addFlow.ts`). A sale is never stopped.
+- The product must exist, be active and not a service, and its unit must allow decimals; otherwise: "This weight sticker
+  is for an item that can't be sold by weight now" — nothing added, never a guessed product.
+- Quantity over the batch's remaining stock: the till's existing split onto the next lot (`cart/lines.ts` ~l.123) applies.
+- Two bags of the same product and batch: follow what the till does for a repeat scan (same product + batch → one line,
+  quantities add) — builder's call if separate lines read better.
+- Pocket Cashier: the same till code over `phoneTillApi`; offline it answers `/till/products/:id` and the price options
+  from its copy. Anything needed for the phone goes in `pocketcashier` (AGENTS hard rule).
 
 ## The weight label
 
@@ -72,10 +65,12 @@ anything is needed it goes in `pocketcashier`).
   Price is not offered.
 - Weight is printed with the unit: `1.250 kg` (unit abbreviation).
 - **Printing flow:** on the Labels page, pick a product → choose **Weight label** (only offered when its unit allows
-  decimals) → type the weight → copies (default **1**) → **Print**. After printing, the weight box clears and keeps focus,
+  decimals) → **batch** (only asked when the product has more than one batch in stock; shows price, expiry and quantity
+  left; default the one FEFO sells first; one batch: used without asking; none: `L0`) → type the weight → copies
+  (default **1**) → **Print**. The batch stays chosen for the next bag. After printing, the weight box clears and keeps focus,
   so bagging is weigh → type → print → next. Sticker size: the same size choices as Price labels.
 - **Classic mode:** the server's existing TSPL label (`internal/api/counter_labels.go`, `LabelRequest`) with the weight
-  code as an EAN13 and the two texts — no new Go printing path needed beyond what the request carries.
+  code as a CODE128 and the two texts — no new Go printing path needed beyond what the request carries.
 - **Image mode:** a new kind in `web/src/features/print/labels/registry.ts`; its styles: **Classic** (required first),
   **Bold weight** (the weight large), **Minimal**. Appearance → label styles lists it by itself (it lists every kind);
   the chosen style is stored in `settings.label_styles` under `"weight"` (JSONB, no migration).
@@ -90,22 +85,22 @@ stock intake's label printing:
 - **Packed date** — the day the label is printed, filled in at print time (format: the shop's usual date, e.g. 29 Nov 2026,
   prefixed "Packed").
 - **Expiry date** — prefixed "Exp". Offered only when the product tracks expiry (`products.has_expiry`); otherwise shown
-  disabled ("Not tracked"). When printing: the product's batches in stock (`stock_batches`, `qty_remaining > 0`) with
+  disabled ("Not tracked"). On a weight label it is the chosen batch's date. On a price label, when printing: the product's batches in stock (`stock_batches`, `qty_remaining > 0`) with
   distinct expiry dates → **one date**: used without asking; **more than one**: the page asks which batch (date + quantity
   left), defaulting to the soonest (FEFO); **none in stock** (or no date on any): prints nothing for that line and says so
   before printing. Intake's labels use the batch just received.
 
 ## Rules and tests (AGENTS: behaviour starts in the rule book)
 
-- `docs/rules/sales.md`: a weight code adds its product × quantity at today's price; exact barcode first; a code that
-  isn't a valid / sellable weight code is an unknown code (SALE-54…). Also on Pocket (online and offline).
-- Generated barcodes never start 28/29 (with the rule for generated codes, wherever it lives today; else `sales.md`).
+- `docs/rules/sales.md`: a weight sticker adds its product × quantity from its batch at that batch's price, no pop-up;
+  a gone / warned / no batch → the normal flow with its quantity; an unsellable one adds nothing (SALE-54…). Also on
+  Pocket (online and offline).
 - Labels have no rule area yet. My call: a small `docs/rules/labels.md` (`LBL-`) for what a label *carries*: the weight
-  code round-trips (encode → decode = product + quantity), no price on a weight label, expiry picks the batch as above,
+  code round-trips (encode → decode = product + batch + quantity), no price on a weight label, expiry picks the batch as above,
   packed date = print day. Look of the styles is look-and-feel (no rules).
-- Tests: Go for generate-barcode range; Vitest for the code encode/decode (every edge: 28/29 split at 100000, 0 and 99.999
-  quantity, bad check digit, 12/14 digits), slot options (expiry disabled / batch choice); Playwright: print a weight label
-  (Image and Classic request), scan its code at the till → line with that quantity and today's price; the phone offline.
+- Tests: Go for generate-barcode range; Vitest for the code encode/decode (every edge: L0, quantity 0 / 1 / 999999 / over,
+  lowercase, junk between parts, a plain number still a barcode), slot options (expiry disabled / batch choice); Playwright: print a weight label
+  (Image and Classic request), scan its code at the till → line with that batch, quantity and price, no pop-up; a gone batch → pop-up; the phone offline.
 
 ## Docs and screenshots
 
