@@ -4115,6 +4115,7 @@ export interface TillProduct {
   isService: boolean;
   stockFrozen?: boolean; // sells without touching stock: never ask about it
   inactive?: boolean; // turned off: a weight sticker for it adds nothing (SALE-55)
+  hasExpiry?: boolean; // tracks expiry: labels may print it (LBL-3)
   trackSerial: boolean;
   warrantyMonths: number /* int */;
   /**

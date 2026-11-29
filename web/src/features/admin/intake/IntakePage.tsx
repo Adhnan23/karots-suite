@@ -23,7 +23,10 @@ import { matchBatch } from '@/features/admin/stock/batches'
 import { lotsQuery } from '@/features/admin/stock/queries'
 import { BatchChoice } from './BatchChoice'
 import { PackEntry } from './PackEntry'
-import { initialLabels, LabelBlock, labelRequest, type LabelOpts } from './LabelBlock'
+import { initialLabels, intakeExtras, LabelBlock, labelRequest, type LabelOpts } from './LabelBlock'
+
+/** A saved intake line, with the expiry its labels print (LBL-3: the batch just received). */
+type Saved = IntakeItem & { expiry?: string | null }
 import { printPriceLabels } from '@/features/counter/labels/LabelPreview'
 import { defaultUnit } from '@/features/admin/units/defaultUnit'
 
@@ -40,7 +43,7 @@ export function IntakePage() {
   const dq = useDebounced(q.trim(), 200)
   const hits = useQuery({ ...productsQuery({ q: dq, category: 0, low: false, disabled: false, page: 1 }), enabled: dq.length > 0, placeholderData: keepPreviousData }).data?.items ?? []
   const [mode, setMode] = useState<Mode>(null)
-  const [session, setSession] = useState<IntakeItem[]>([])
+  const [session, setSession] = useState<Saved[]>([])
   const [labels, setLabels] = useState<LabelOpts>(() => initialLabels(cfg.labelSize))
   const search = useRef<HTMLInputElement>(null)
 
@@ -60,8 +63,8 @@ export function IntakePage() {
     const exact = found.find((p) => hasBarcode(p, term)) ?? (found.length === 1 ? found[0] : undefined)
     setMode(exact ? { kind: 'restock', p: exact, scanned: hasBarcode(exact, term) ? term : undefined } : looksScanned(term) ? { kind: 'new', name: '', barcode: term } : { kind: 'new', name: term, barcode: '' })
   }
-  async function printLabels(item: IntakeItem, fields: DetailRow[] = []) {
-    const body = labelRequest(labels, { productId: item.productId, name: item.name, price: item.sellingPrice, barcode: item.barcode, qty: item.qty }, cfg.symbol, fields)
+  async function printLabels(item: Saved, fields: DetailRow[] = []) {
+    const body = labelRequest(labels, { productId: item.productId, name: item.name, price: item.sellingPrice, barcode: item.barcode, qty: item.qty }, cfg.symbol, fields, intakeExtras(cfg.shop.name, item.expiry ?? null))
     try {
       await printPriceLabels(body, '/admin/labels/send')
       toast.success(`${body.count} ${body.count === 1 ? 'label' : 'labels'} sent to the printer`)
@@ -69,7 +72,7 @@ export function IntakePage() {
       toast.error(errMsg(e))
     }
   }
-  function saved(item: IntakeItem, fields: DetailRow[] = []) {
+  function saved(item: Saved, fields: DetailRow[] = []) {
     setSession((s) => [item, ...s])
     void qc.invalidateQueries({ queryKey: ['admin'] })
     void qc.invalidateQueries({ queryKey: ['till'] })
@@ -162,7 +165,7 @@ function PriceRow({ prices, set, wholesale, setWholesale }: { prices: Prices; se
   )
 }
 
-function Restock({ p, scanned, labels, setLabels, onSaved, onCancel }: { p: AdminProductRow; scanned?: string; labels: LabelOpts; setLabels: (l: LabelOpts) => void; onSaved: (x: IntakeItem, fields: DetailRow[]) => void; onCancel: () => void }) {
+function Restock({ p, scanned, labels, setLabels, onSaved, onCancel }: { p: AdminProductRow; scanned?: string; labels: LabelOpts; setLabels: (l: LabelOpts) => void; onSaved: (x: Saved, fields: DetailRow[]) => void; onCancel: () => void }) {
   const sym = useSuspenseQuery(configQuery).data.symbol
   const qc = useQueryClient()
   const fields = useQuery({ queryKey: ['till', 'label-fields', p.id], queryFn: () => api<DetailRow[]>(`/till/products/${p.id}/label-fields`) }).data ?? []
@@ -184,6 +187,7 @@ function Restock({ p, scanned, labels, setLabels, onSaved, onCancel }: { p: Admi
   const [picked, setPicked] = useState<number | null>(null)
   const auto = matchBatch(lots, { cost: prices.cost, selling: prices.selling, expiry }, p.sellingPrice)
   const batchId = picked ?? auto
+  const labelExpiry = p.hasExpiry ? (batchId ? lots.find((l) => l.id === batchId)?.expiryDate ?? '' : expiry) : null
   // A barcode-less item gets one minted and saved, so its label scans at the till.
   async function generate() {
     setBusy(true)
@@ -209,7 +213,7 @@ function Restock({ p, scanned, labels, setLabels, onSaved, onCancel }: { p: Admi
         batchId, expiry: batchId ? '' : expiry, supplierId: supplier,
       } })
       toast.success(`${p.name}: +${qtyText(units)} ${p.unitAbbr}`)
-      onSaved(item, fields)
+      onSaved({ ...item, expiry: labelExpiry }, fields)
     } catch (err) {
       toast.error(errMsg(err))
     } finally {
@@ -242,7 +246,7 @@ function Restock({ p, scanned, labels, setLabels, onSaved, onCancel }: { p: Admi
       {!p.supplierName && <Field label="Supplier" hint="Optional. Who this product comes from, for expiry claims"><SupplierPick label="Supplier" value={supplier} onChange={setSupplier} /></Field>}
       <Field label="Expiry" hint="Optional"><input aria-label="Expiry" type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} className={cn(INPUT, 'md:w-56')} /></Field>
       {lots.length > 0 && <BatchChoice lots={lots} value={batchId} auto={auto} unit={p.unitAbbr} sym={sym} productPrice={p.sellingPrice} onPick={setPicked} />}
-      <LabelBlock opts={labels} set={setLabels} name={p.name} price={prices.selling} barcode={barcode} qty={qty} fields={fields} />
+      <LabelBlock opts={labels} set={setLabels} name={p.name} price={prices.selling} barcode={barcode} qty={qty} fields={fields} expiry={labelExpiry} />
       <div className="flex gap-2">
         <Button type="button" variant="ghost" className="h-11 px-4" onClick={onCancel}>Cancel</Button>
         <Button type="submit" disabled={busy || !(num(qty) > 0)} className="h-11 flex-1 font-bold">{labels.on ? 'Add stock & print labels' : 'Add stock'}</Button>
@@ -256,7 +260,7 @@ type Draft = { name: string; barcode: string; cost: string; markup: string; sell
 let sticky = { categoryId: 0, unitId: 0, supplierId: 0, markup: '1.4' }
 let lastNew: Draft | null = null
 
-function NewItem({ init, labels, setLabels, onSaved, onCancel, onLinked }: { init: { name: string; barcode: string }; labels: LabelOpts; setLabels: (l: LabelOpts) => void; onSaved: (x: IntakeItem) => void; onCancel: () => void; onLinked: (p: AdminProductRow, code: string) => void }) {
+function NewItem({ init, labels, setLabels, onSaved, onCancel, onLinked }: { init: { name: string; barcode: string }; labels: LabelOpts; setLabels: (l: LabelOpts) => void; onSaved: (x: Saved) => void; onCancel: () => void; onLinked: (p: AdminProductRow, code: string) => void }) {
   const units = useQuery(unitsQuery).data ?? []
   const blank = (name: string, barcode: string): Draft => ({ name, barcode, cost: '', markup: sticky.markup, selling: '', wholesale: '', qty: '', expiry: '' })
   const [d, setD] = useState<Draft>(() => blank(init.name, init.barcode))
@@ -287,7 +291,7 @@ function NewItem({ init, labels, setLabels, onSaved, onCancel, onLinked }: { ini
       lastNew = d
       setLike(d)
       toast.success(`${item.name} added${num(d.qty) > 0 ? ` with ${qtyText(d.qty)}` : ''}`)
-      onSaved(item)
+      onSaved({ ...item, expiry: d.expiry || null })
       // Rapid loop: stay on New, keep category/unit/supplier/markup, clear the rest, back to the name.
       setD(blank('', ''))
       setExtras({})
@@ -350,7 +354,7 @@ function NewItem({ init, labels, setLabels, onSaved, onCancel, onLinked }: { ini
       </Field>
       <Field label="Expiry" hint="Optional"><input aria-label="Expiry" type="date" value={d.expiry} onChange={(e) => setD({ ...d, expiry: e.target.value })} className={cn(INPUT, 'md:w-56')} /></Field>
       <ProductExtras key={round} productId={0} sourceId={0} categoryId={cat} where="intake" extras={extras} setExtras={setExtras} suggested={suggested} />
-      <LabelBlock opts={labels} set={setLabels} name={d.name} price={d.selling} barcode={d.barcode} qty={d.qty} />
+      <LabelBlock opts={labels} set={setLabels} name={d.name} price={d.selling} barcode={d.barcode} qty={d.qty} expiry={d.expiry || null} />
       <div className="flex gap-2">
         <Button type="button" variant="ghost" className="h-11 px-4" onClick={onCancel}>Cancel</Button>
         <Button type="submit" disabled={busy || !d.name.trim() || !cat} className="h-11 flex-1 font-bold">{labels.on ? 'Create, stock & print labels' : 'Create & stock'}</Button>

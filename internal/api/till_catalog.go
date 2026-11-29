@@ -96,7 +96,7 @@ func tillProduct(p products.Product) TillProduct {
 		SellingPrice: dec2(p.SellingPrice), WholesalePrice: dec2(p.WholesalePrice),
 		TaxRate: p.TaxRate.String(), StockQty: p.StockQty.String(),
 		UnitAbbr: p.UnitAbbr, UnitAllowDecimal: p.UnitAllowDecimal,
-		IsService: p.IsService, StockFrozen: p.StockFrozen, Inactive: !p.IsActive, TrackSerial: p.TrackSerial, WarrantyMonths: p.WarrantyMonths,
+		IsService: p.IsService, StockFrozen: p.StockFrozen, Inactive: !p.IsActive, HasExpiry: p.HasExpiry, TrackSerial: p.TrackSerial, WarrantyMonths: p.WarrantyMonths,
 		Badges: p.Badges, Line: p.TillLine, Packs: []TillPack{},
 		LowStock: !p.IsService && p.ReorderLevel > 0 && p.IsLowStock(),
 	}

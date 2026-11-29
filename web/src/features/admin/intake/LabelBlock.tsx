@@ -2,7 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import type { DetailRow, LabelRequest } from '@/api/types.gen'
 import { INPUT } from '@/components/admin/fields'
 import { LabelPreview } from '@/features/counter/labels/LabelPreview'
-import { LABEL_SIZES, labelCount, saveSlot, slotDefault, slotOptions, slotValue } from '@/features/counter/labels/slots'
+import { LABEL_SIZES, labelCount, saveSlot, slotDefault, slotOptions, slotValue, type LabelExtras } from '@/features/counter/labels/slots'
 import { configQuery } from '@/features/till/api'
 import { money, num } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -11,16 +11,19 @@ import { cn } from '@/lib/utils'
 export type LabelOpts = { on: boolean; top: string; bottom: string; count: string; size: string }
 export const initialLabels = (size: string): LabelOpts => ({ on: true, top: slotDefault('top', 'name'), bottom: slotDefault('bottom', 'price'), count: '', size })
 
-/** The sticker run for an item: its first / second text resolved (name, price or a
- * label field), the count following the quantity unless typed. */
-export function labelRequest(o: LabelOpts, it: { productId: number; name: string; price: string; barcode: string; qty: string }, sym: string, fields: DetailRow[] = []): LabelRequest {
-  const opts = slotOptions(it.name, money(sym, it.price), fields)
+/** Shop name, today and the received batch's expiry (null = not tracked) for intake's labels. */
+export const intakeExtras = (shop: string, expiry: string | null): LabelExtras => ({ shop, today: new Date().toLocaleDateString('en-CA'), expiry })
+
+/** The sticker run for an item: its first / second text resolved (name, price, a
+ * label field, shop / packed / expiry), the count following the quantity unless typed. */
+export function labelRequest(o: LabelOpts, it: { productId: number; name: string; price: string; barcode: string; qty: string }, sym: string, fields: DetailRow[] = [], x?: LabelExtras): LabelRequest {
+  const opts = slotOptions(it.name, money(sym, it.price), fields, x)
   return { productId: it.productId, code: it.barcode, format: 'CODE128', top: slotValue(opts, o.top), bottom: slotValue(opts, o.bottom), topKey: o.top, bottomKey: o.bottom,
     count: o.count ? labelCount(num(o.count)) : labelCount(num(it.qty)), size: o.size }
 }
 
 /** Print-on-save, count, size, the first / second text pickers and a true-to-paper preview. */
-export function LabelBlock({ opts, set, name, price, barcode, qty, fields = [] }: {
+export function LabelBlock({ opts, set, name, price, barcode, qty, fields = [], expiry = null }: {
   opts: LabelOpts
   set: (o: LabelOpts) => void
   name: string
@@ -28,14 +31,16 @@ export function LabelBlock({ opts, set, name, price, barcode, qty, fields = [] }
   barcode: string
   qty: string
   fields?: DetailRow[]
+  expiry?: string | null // the batch received: its date, '' none, null not tracked
 }) {
   const cfg = useSuspenseQuery(configQuery).data
-  const options = slotOptions(name || 'Name', money(cfg.symbol, price), fields)
-  const req = labelRequest(opts, { productId: 0, name: name || 'Name', price, barcode, qty }, cfg.symbol, fields)
+  const x = intakeExtras(cfg.shop.name, expiry)
+  const options = slotOptions(name || 'Name', money(cfg.symbol, price), fields, x)
+  const req = labelRequest(opts, { productId: 0, name: name || 'Name', price, barcode, qty }, cfg.symbol, fields, x)
   const slot = (which: 'top' | 'bottom') => (
     <select aria-label={which === 'top' ? 'First text' : 'Second text'} value={options.some((o) => o.key === opts[which]) ? opts[which] : 'none'}
       onChange={(e) => { set({ ...opts, [which]: e.target.value }); saveSlot(which, e.target.value) }} className={cn(INPUT, 'h-10 appearance-auto')}>
-      {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+      {options.map((o) => <option key={o.key} value={o.key} disabled={o.disabled}>{o.label}</option>)}
     </select>
   )
   return (

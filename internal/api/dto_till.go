@@ -79,6 +79,7 @@ type TillProduct struct {
 	IsService        bool   `json:"isService"`
 	StockFrozen      bool   `json:"stockFrozen,omitempty"` // sells without touching stock: never ask about it
 	Inactive         bool   `json:"inactive,omitempty"`    // turned off: a weight sticker for it adds nothing (SALE-55)
+	HasExpiry        bool   `json:"hasExpiry,omitempty"`   // tracks expiry: labels may print it (LBL-3)
 	TrackSerial      bool   `json:"trackSerial"`
 	WarrantyMonths   int    `json:"warrantyMonths"`
 	// LowStock: on hand is at or below the product's reorder level (none set = never).

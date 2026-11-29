@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { ProductFind } from '../ProductFind'
 import { CounterPage } from '../ui'
 import { LabelPreview, printPriceLabels } from './LabelPreview'
+import { BatchPick, useExpiry } from './BatchPick'
 import { LABEL_SIZES as SIZES, labelCount, saveSlot, slotDefault, slotOptions, slotValue } from './slots'
 
 const FORMATS = ['CODE128', 'EAN13', 'EAN8', 'UPC', 'CODE39']
@@ -32,7 +33,7 @@ export function LabelsTab() {
 }
 
 /** The fields the designer reads — a till product or an admin product row both fit. */
-export type LabelProduct = Pick<TillProduct, 'id' | 'name' | 'barcode' | 'sellingPrice' | 'stockQty'>
+export type LabelProduct = Pick<TillProduct, 'id' | 'name' | 'barcode' | 'sellingPrice' | 'stockQty' | 'hasExpiry'>
 
 /** Pick the first / second text, count and size for a product (or a typed custom
  * barcode), preview, then print to the label printer or open a printable sheet. */
@@ -41,10 +42,12 @@ export function Designer({ p, sym, defSize, onClear }: { p: LabelProduct | null;
   const fields = useQuery({
     queryKey: ['till', 'label-fields', p?.id], queryFn: () => api<DetailRow[]>(`/till/products/${p!.id}/label-fields`), enabled: !!p,
   }).data ?? []
-  // Product labels pick a FIELD per line; custom labels type free text.
-  const options = p ? slotOptions(p.name, money(sym, p.sellingPrice), fields) : []
+  const shop = useSuspenseQuery(configQuery).data.shop.name
   const [topKey, setTopKey] = useState(() => slotDefault('top', 'name'))
   const [bottomKey, setBottomKey] = useState(() => slotDefault('bottom', 'price'))
+  const exp = useExpiry(p, topKey === 'expiry' || bottomKey === 'expiry')
+  // Product labels pick a FIELD per line; custom labels type free text.
+  const options = p ? slotOptions(p.name, money(sym, p.sellingPrice), fields, { shop, today: new Date().toLocaleDateString('en-CA'), expiry: exp.expiry }) : []
   const [top, setTop] = useState('')
   const [bottom, setBottom] = useState('')
   const [code, setCode] = useState('')
@@ -91,7 +94,7 @@ export function Designer({ p, sym, defSize, onClear }: { p: LabelProduct | null;
   const slot = (which: 'top' | 'bottom', value: string, set: (v: string) => void) => (
     <select aria-label={which === 'top' ? 'First text' : 'Second text'} value={options.some((o) => o.key === value) ? value : 'none'}
       onChange={(e) => { set(e.target.value); saveSlot(which, e.target.value) }} className={cn(FIELD, 'appearance-auto')}>
-      {options.map((o) => <option key={o.key} value={o.key}>{o.label}{o.value && o.key !== 'none' ? ` — ${o.value}` : ''}</option>)}
+      {options.map((o) => <option key={o.key} value={o.key} disabled={o.disabled}>{o.label}{o.value && o.key !== 'none' ? ` — ${o.value}` : ''}</option>)}
     </select>
   )
 
@@ -132,6 +135,10 @@ export function Designer({ p, sym, defSize, onClear }: { p: LabelProduct | null;
           {p ? slot('bottom', bottomKey, setBottomKey) : <input aria-label="Second text" placeholder="e.g. price" value={bottom} onChange={(e) => setBottom(e.target.value)} className={FIELD} />}
         </label>
       </div>
+      {exp.ask.length > 0 && (
+        <label className={LABEL}>Which batch's expiry?<BatchPick lots={exp.ask} value={exp.batchId} onChange={exp.setBatch} sym={sym} /></label>
+      )}
+      {exp.empty && <p className="text-[13px] text-warning">No expiry date in stock — that line prints empty.</p>}
       <div className={LABEL}>
         Copies {p && <small className="font-normal">set to what's on hand — change it if you're labelling fewer</small>}
         <div className="flex items-center gap-1.5">
