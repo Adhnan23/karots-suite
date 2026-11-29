@@ -23,8 +23,11 @@ same on a second monitor now and a tablet / Karots Shelf later.
 - Design keys: `poster | split | clock | tiles` (default `split`). Chosen only by the system user.
 - Admin owns: colours, idle big + small line, paid big + small line, slideshow (pictures + videos, order, seconds per
   picture), ticker lines, ads-while-selling switch, paid seconds (default 6).
-- Videos: MP4 / WebM only, ≤ 30 MB each, ≤ 200 MB of media in all; played `muted autoplay playsinline`, to their end.
+- Media are **files in `uploads/customerscreen/` next to the binary, never in the database**; the table holds the URL.
+  Videos: MP4 / WebM only, ≤ 50 MB each, ≤ 500 MB of media in all; played `muted autoplay playsinline`, to their end.
   Pictures: scaled down to ≤ 1920 px on the server.
+- The files are never backed up; a listed file that's missing is skipped on the screen and shown as "File missing —
+  upload it again" on the admin page.
 - Theme tokens only on admin / Appearance UI (`theme/guard.test.ts`). The screen page's colours come from the admin's
   colour set as CSS variables, defaulting to the shop palette's tokens.
 - Files ≤ 500 lines. Admin page works at 360 px. Rule book → failing test → code. No AI attribution in commits.
@@ -65,12 +68,13 @@ same on a second monitor now and a tablet / Karots Shelf later.
   - CSC-6 The design is set only by the system user; anyone else gets 404.
   - CSC-7 Colours, lines, ticker, slideshow order / seconds, ads switch and paid seconds are set by admin or manager;
     an empty line isn't shown.
-  - CSC-8 Media: pictures (PNG / JPEG / WebP, scaled to ≤ 1920 px) and videos (MP4 / WebM, ≤ 30 MB); ≤ 200 MB in
-    all; anything else refused, nothing stored.
+  - CSC-8 Media are files in `uploads/customerscreen/`, never in the database: pictures (PNG / JPEG / WebP, scaled
+    to ≤ 1920 px) and videos (MP4 / WebM, ≤ 50 MB); ≤ 500 MB in all; anything else refused, no file or row left.
   - CSC-9 A screen's key reads only its own till's view and the shop's look; without a valid key nothing; unlinking
     (admin) or re-pairing cuts the old stream within one ping.
-  - CSC-10 Settings and media go into backups (data group) and come back with Bring back a shop; screens and their
-    keys do too, so a restored shop's screens reconnect.
+  - CSC-10 Settings, the media list and screens go into backups (data group); the media files never do. A listed
+    file that's missing is skipped by the screen (the slideshow goes on) and shown as "File missing — upload it
+    again" on the admin page; a restored shop's screens reconnect.
   - CSC-11 Signing out, locking, holding a sale and New Sale push an empty view (the screen goes idle).
 - [ ] **Step 2: Commit** `docs(rules): customer screen (CSC)`.
 
@@ -118,6 +122,25 @@ export function tillView(s: TillState, customerName: string): TillView   // cart
 - [ ] **Step 7: Run** `make test-web` and `make check-core` → PASS. **Commit** `feat(till): till watchers, Appearance
   sections and a second-screen page for plugins`.
 
+### Task 2b: Core uploads folder
+
+**Files:**
+- Create: `internal/uploads/uploads.go` (+ `uploads_test.go`)
+- Modify: `internal/plugin` (`Core.Uploads` for plugins), `internal/app` (serve `/uploads/*`), `.gitignore` (`uploads/`)
+
+**Interfaces — Produces:**
+```go
+type Dir struct{ Root string }                         // <dir of the binary>/uploads (dev: ./uploads)
+func (d Dir) Save(plugin, ext string, r io.Reader, max int64) (url string, size int64, err error) // .tmp, fsync, rename; url = /uploads/<plugin>/<random>.<ext>
+func (d Dir) Remove(url string) error                  // only inside Root; a missing file is fine
+func (d Dir) Exists(url string) bool
+```
+- [ ] **Step 1: Failing tests**: `Save` past `max` leaves no file (no `.tmp` either); `Remove("/uploads/../x")` is
+  refused; `/uploads/<p>/<f>` answers a Range with 206, `../` with 404, a missing file with 404; backups never contain
+  anything from `uploads/` (a backup taken with a file present has the same tables-only shape).
+- [ ] **Step 2: Run → FAIL, implement, run → PASS. Commit** `feat(uploads): a files folder for plugins, served
+  as-is, never backed up`.
+
 ### Task 3: Plugin skeleton, tables, ledger checks
 
 **Files:**
@@ -132,7 +155,7 @@ cs_settings (id smallint PK CHECK (id = 1), design text NOT NULL DEFAULT 'split'
   paid_big text NOT NULL DEFAULT 'Thank you!', paid_small text NOT NULL DEFAULT '', ticker text[] NOT NULL DEFAULT '{}',
   ads_while_selling bool NOT NULL DEFAULT true, paid_seconds int NOT NULL DEFAULT 6 CHECK (paid_seconds BETWEEN 2 AND 30),
   updated_at timestamptz NOT NULL DEFAULT now())         -- one row inserted by the migration
-cs_media (id bigserial PK, kind text CHECK (kind IN ('picture','video')), mime text, bytes bytea, size int,
+cs_media (id bigserial PK, kind text CHECK (kind IN ('picture','video')), url text NOT NULL UNIQUE, size bigint,
   seconds int NOT NULL DEFAULT 8 CHECK (seconds BETWEEN 2 AND 120), position int NOT NULL, name text, created_at timestamptz)
 cs_screens (id bigserial PK, name text NOT NULL DEFAULT '', key_hash text UNIQUE NOT NULL, code text, code_until timestamptz,
   device text, linked_at timestamptz, last_seen timestamptz, created_at timestamptz NOT NULL DEFAULT now())
@@ -141,8 +164,7 @@ cs_screens (id bigserial PK, name text NOT NULL DEFAULT '', key_hash text UNIQUE
 type Settings struct { Design string; Colours map[string]string; IdleBig, IdleSmall, PaidBig, PaidSmall string; Ticker []string; AdsWhileSelling bool; PaidSeconds int }
 func (s *Store) Settings(ctx) (Settings, error); func (s *Store) SaveSettings(ctx, Settings) error; func (s *Store) SetDesign(ctx, string) error
 func (s *Store) MediaList(ctx) ([]Media, error)  // no bytes
-func (s *Store) MediaBytes(ctx, id int64) (mime string, b []byte, updated time.Time, err error)
-func (s *Store) AddMedia(ctx, Media, []byte) (Media, error)  // enforces the 200 MB total in the same tx
+func (s *Store) AddMedia(ctx, Media) (Media, error)  // the file is already saved by uploads.Dir; DeleteMedia removes it after the row
 func (s *Store) ReorderMedia(ctx, ids []int64) error; func (s *Store) UpdateMedia(ctx, id int64, seconds int) error; func (s *Store) DeleteMedia(ctx, id int64) error
 func (s *Store) NewScreen(ctx) (id int64, key, code string, err error); func (s *Store) Pair(ctx, code, device string) (int64, error)
 func (s *Store) ScreenByKey(ctx, key string) (Screen, error); func (s *Store) Screens(ctx) ([]Screen, error); func (s *Store) Unlink(ctx, id int64) error
@@ -151,13 +173,13 @@ Keys: 32 random bytes hex, stored as SHA-256 hex. Codes: 6 random digits, unique
 
 - [ ] **Step 1: Failing store tests** (`store_db_test.go`, `ltest.NewDB(t)`): settings row exists with defaults; a
   code pairs once and then `Pair` with it returns an error; an expired code (code_until past) fails; pairing sets
-  `device`; `AddMedia` past 200 MB returns an error and stores nothing; `ReorderMedia` sets positions 0..n-1.
+  `device`; a delete removes the row and then its file; `ReorderMedia` sets positions 0..n-1.
 - [ ] **Step 2: Run** `make test PKG=./plugins/customerscreen/...` (or `go test -exec bin/testdb …`) → FAIL.
 - [ ] **Step 3: Implement** plugin (`Key() "customerscreen"`, `Name() "Customer screen"`), migration, store;
   `reg.AddDataGroup(plugin.DataGroup{Key: "customerscreen", Name: "Customer screen", Tables: []string{"cs_settings",
   "cs_media", "cs_screens"}})`.
 - [ ] **Step 4: Ledger checks** (`ledger.go`): CSC-1 no two live codes equal and no linked screen without device;
-  CSC-8 media within limits and total ≤ 200 MB. In the test, corrupt a row to prove each fires (`ltest.Check`).
+  CSC-8 sizes within limits, total ≤ 500 MB, every url under `/uploads/customerscreen/`. In the test, corrupt a row to prove each fires (`ltest.Check`).
 - [ ] **Step 5: Run** → PASS. `make plugins P=all && make build` compiles; `make core-only`. **Commit**
   `feat(customerscreen): tables, store, pairing codes (CSC-1, CSC-8, CSC-10)`.
 
@@ -210,8 +232,9 @@ func (h *Hub) Cut(screenID int64)                    // unlink / re-pair
   `{ids}`, `PUT /customerscreen/media/:id` `{seconds}`, `DELETE /customerscreen/media/:id`,
   `GET /customerscreen/screens`, `DELETE /customerscreen/screens/:id` (unlink → `Hub.Cut`).
 - System only (`reg.Admin()` + `middleware.RequireSystemUser()`): `PUT /customerscreen/design` `{design}`.
-- Public: `GET /customerscreen/media/:id/file` — `http.ServeContent` (Range for video), `ETag` = id + updated,
-  `Cache-Control: public, max-age=86400`. Adverts aren't secret (my call; no key in URLs).
+- Files are served by core's `/uploads/*` (Task 2b). Adverts aren't secret (my call; no key in URLs).
+- Upload streams to `uploads.Dir.Save` with the per-kind max, then checks the total (≤ 500 MB) and the content; a
+  refused file is removed before answering.
 - Every change calls `Hub.Look` so screens update live.
 ```go
 func sniffMedia(b []byte, name string) (kind, mime string, err error) // http.DetectContentType + extension; mp4/webm/png/jpeg/webp only
@@ -219,8 +242,8 @@ func sniffMedia(b []byte, name string) (kind, mime string, err error) // http.De
 Pictures: `receiptimg`-style decode + scale to ≤ 1920 px, re-encoded JPEG (PNG kept if it has transparency).
 
 - [ ] **Step 1: Failing tests**: cashier PUT settings → 403; manager PUT → 200; non-system admin PUT design → 404,
-  system → 200 and a stream gets `look`; design `"neon"` → 422; 31 MB mp4 → 422 "too big"; a `.mov` → 422; a PDF named
-  `.jpg` → 422; a 3000 px PNG comes back ≤ 1920 px; file route answers `Range: bytes=0-99` with 206; ticker of 21 lines
+  system → 200 and a stream gets `look`; design `"neon"` → 422; 51 MB mp4 → 422 "too big" and no file left in `uploads/`; a `.mov` → 422; a PDF named
+  `.jpg` → 422; a 3000 px PNG comes back ≤ 1920 px; ticker of 21 lines
   or a line over 200 chars → 422 (my limits); empty lines are dropped on save.
 - [ ] **Step 2–4: Run → FAIL, implement, run → PASS.** Audit each change (`audit.ActionSettings`-style, as core).
 - [ ] **Step 5: Commit** `feat(customerscreen): settings, slideshow media and the design (CSC-6, 7, 8)`.
@@ -252,7 +275,8 @@ Pictures: `receiptimg`-style decode + scale to ≤ 1920 px, re-encoded JPEG (PNG
 - Create in `web/src/plugins/customerscreen/screen/`: `Screen.tsx` (surface: key in `localStorage`
   `ks-cs-key`, pairing code view, EventSource with reconnect via a fresh ticket), `state.ts` + `state.test.ts`
   (phase machine), `Slideshow.tsx` (pictures for `seconds`, videos `muted autoplay playsinline` to `ended`, preloads
-  next), `Ticker.tsx`, `Clock.tsx`, `colours.ts` (+ test), `designs/{Poster,Split,ClockTicker,Tiles}.tsx`,
+  next; a file that fails to load (`onError`, 404) is skipped at once and the slideshow goes on — all missing → the
+  design's no-photo look), `Ticker.tsx`, `Clock.tsx`, `colours.ts` (+ test), `designs/{Poster,Split,ClockTicker,Tiles}.tsx`,
   `designs/parts.tsx` (CartLines, TotalBlock, PaidBlock shared)
 - Modify: `index.tsx` (`s.surfaces.push({ key: 'customerscreen', Surface: Screen, secondScreen: true })`)
 
@@ -291,7 +315,7 @@ the existing public login info).
 
 - [ ] **Step 1: Build** with the admin kit (`PageHead`, `FormSheet`, fields, `ConfirmButton`): Texts (idle big / small,
   paid big / small, ticker lines, paid seconds, ads-while-selling), Slideshow (upload, drag to reorder — reuse
-  `layoutDrag.ts`'s pattern — seconds per picture, video shows its length, delete, "x MB of 200 MB used"), Colours
+  `layoutDrag.ts`'s pattern — seconds per picture, video shows its length, delete, "x MB of 500 MB used", "Pictures and videos aren't backed up — keep your own copies", and a missing file's row says "File missing — upload it again" (`GET /media` returns `missing: true` from `Dir.Exists`)), Colours
   (one row per `COLOUR_KEYS`, swatch + value, "Reset to palette"), Screens (name, linked till, last seen, Unlink).
   Preview: the real design component in a 16:9 box, tabs Idle / Selling / Paid with a sample cart. DesignPicker:
   four cards drawing the real designs with sample data; Save via `PUT /design`.

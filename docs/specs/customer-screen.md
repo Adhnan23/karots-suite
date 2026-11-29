@@ -79,11 +79,14 @@ Not planned: loyalty, feedback buttons, QR payments (only if the user brings the
   Works the same for a second monitor and a tablet.
 - **The screen page:** a plugin **surface** (`/x/customerscreen`, own sign-in like `/weigh`, never a till device),
   full-screen, no lockdown keys needed beyond the kiosk's.
-- **Pictures and videos:** uploaded by the admin. Pictures scaled down on the server (like the logo, `receiptimg`);
-  videos taken as MP4 / WebM as they are (no transcoding), played `muted autoplay playsinline`. Kept **in the
-  plugin's tables** so backups, moves and Bring back a shop carry them (my call), with a size cap per video and in
-  all (my call: 30 MB each, 200 MB in all — say so on the page); served to the screen with caching so nothing
-  re-downloads each loop.
+- **Pictures and videos (user, 2026-11-29): files, never in the database.** A generic core **uploads folder** next
+  to the binary (`uploads/<plugin key>/`); the plugin's table keeps only each file's URL (`/uploads/customerscreen/…`),
+  name, kind, order and seconds. Core serves `/uploads/*` as static files (Range for video, browser caching).
+  Pictures scaled down on the server (≤ 1920 px); videos MP4 / WebM as they are, played `muted autoplay playsinline`.
+  Limits: **50 MB per video, 500 MB in all** (my call, on disk now — the page says how much is used).
+- **The files are never backed up** (user, 2026-11-29: adverts aren't that important). Backups carry the media
+  *list* (with the rest of the plugin's rows), not the files. A listed file that isn't there (a new PC, a restore, a
+  deleted folder) is skipped by the screen and marked **"File missing — upload it again"** on the admin page.
 - **Setup:** a "Customer screen on the second monitor" choice opens the screen page full-screen on the second display
   (the kiosk launch in `cmd/setup/browsers.go`, its own browser profile so it never swallows the till window).
 - **Rule book first:** a new area file `docs/rules/customerscreen.md` (rule ids `CSC-`), its ledgercheck if anything
