@@ -8,7 +8,9 @@ import { cn } from '@/lib/utils'
 import { CARD, GLASS } from '../bits'
 import { byBarcode, search, sellable } from '../catalog'
 import { refresh } from '../sync'
-import { addFlow } from '../addFlow'
+import { addFlow, weightFlow } from '../addFlow'
+import { decodeWeight } from '@/features/print/labels/weightCode'
+import { NOT_BY_WEIGHT } from '@/features/till/catalog/useAddWeight'
 import { usePhoneTill } from '../tillApi'
 import { slots, type TillMenuRoot } from '@/plugins/slots'
 import { InfoSheet } from './InfoSheet'
@@ -57,6 +59,17 @@ export function Sell({ copy, cart, dispatch, live }: { copy: TillCopy; cart: Til
       setText('')
       return setAction({ item: ticket, text: c })
     }
+    const w = decodeWeight(c)
+    if (w) {
+      setText('')
+      const p = copy.products.find((x) => x.id === w.productId)
+      const step = p && weightFlow(copy, p, w)
+      if (!p || !step) return setMiss(NOT_BY_WEIGHT)
+      setMiss('')
+      if (step.kind === 'add') dispatch({ type: 'add', product: p, lot: step.lot, lots: step.lots, units: step.units })
+      else setPick({ ...step, product: p })
+      return
+    }
     const hit = byBarcode(copy, c)
     const found = hit ? [] : search(copy, c)
     if (hit && !sellable(hit.product)) setMiss(`${hit.product.name}: sell this one at the counter`)
@@ -72,7 +85,7 @@ export function Sell({ copy, cart, dispatch, live }: { copy: TillCopy; cart: Til
       if (/^\d+$/.test(c.trim())) setUnknown(c.trim())
       else setQuick({ name: c.trim(), barcode: '' })
     }
-  }, [copy, add])
+  }, [copy, add, dispatch])
   const inCart = (id: number) => cart.lines.filter((l) => l.productId === id).reduce((n, l) => n + l.qty, 0)
   const rows = search(copy, text, cat)
 
