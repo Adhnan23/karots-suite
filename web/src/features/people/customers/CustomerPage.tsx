@@ -46,13 +46,19 @@ export function CustomerPage({ id }: { id: number }) {
       <header className={cn(SURFACE, 'mb-4 flex flex-col gap-4 p-5 md:flex-row md:items-end md:justify-between')}>
         <div className="min-w-0 md:max-w-md md:flex-1">
           <h1 className="flex flex-wrap items-center gap-2 font-display text-[24px] font-bold tracking-tight md:text-[28px]">
-            {c.name}{!c.active && <Tag tone="muted">disabled</Tag>}{c.overLimit && <Tag tone="danger">over limit</Tag>}
+            {c.name}{!c.active && <Tag tone="muted">disabled</Tag>}{c.overdue && <Tag tone="warn">overdue</Tag>}{c.overLimit && <Tag tone="danger">over limit</Tag>}
           </h1>
           <p className="text-sm text-muted-foreground">{[c.phone, c.address].filter(Boolean).join(' · ')} · since {new Date(c.since).toLocaleDateString([], { month: 'short', year: 'numeric' })}</p>
           <div className="mt-3">
             <small className="block text-[12px] font-semibold text-muted-foreground">{owed < 0 ? 'Advance they hold' : owed > 0 ? '↓ Due to us' : 'Balance'}</small>
             <Due sym={sym} owed={c.owed} big />
             {num(c.oldDebt) !== 0 && <small className="block text-muted-foreground tabular-nums">incl. old balance {money(sym, c.oldDebt)} from before the system</small>}
+            {c.oldest && (
+              <small className={cn('block tabular-nums', c.overdue ? 'font-semibold text-warning' : 'text-muted-foreground')}>
+                oldest unpaid {new Date(c.oldest).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })} · {c.ageDays} day{c.ageDays === 1 ? '' : 's'}
+                {c.overdueAfter > 0 ? (c.overdue ? ` — over ${c.overdueAfter}` : ` of ${c.overdueAfter}`) : ''}
+              </small>
+            )}
           </div>
           {limit > 0 && (
             <div className="mt-3" aria-label="Credit used">

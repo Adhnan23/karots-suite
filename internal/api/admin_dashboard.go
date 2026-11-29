@@ -113,18 +113,7 @@ func (h *handlers) AdminDashboard(c echo.Context) error {
 	if middleware.CurrentRole(c) != auth.RoleAdmin {
 		out.Attention.BackupCopies = []string{} // the Data page is the admin's
 	}
-	dues, err := customers.NewService(h.d.DB).Dues(ctx, time.Now())
-	if err != nil {
-		return err
-	}
-	overdue := decimal.Zero
-	for _, d := range dues {
-		if d.Overdue() {
-			out.Overdue++
-			overdue = overdue.Add(d.OutstandingBalance)
-		}
-	}
-	out.Owing, out.OverdueSum = len(dues), dec2(overdue)
+	_ = h.d.DB.GetContext(ctx, &out.Owing, `SELECT COUNT(*) FROM customers WHERE outstanding_balance > 0`)
 	sm, err := h.cheques().Summary(ctx, time.Now())
 	if err != nil {
 		return err
@@ -185,6 +174,18 @@ func (h *handlers) attention(ctx context.Context) (DashboardAttention, error) {
 	_ = h.d.DB.GetContext(ctx, &over, `SELECT COUNT(*) AS n, COALESCE(SUM(outstanding_balance),0) AS sum FROM customers
 		WHERE is_active AND credit_limit > 0 AND outstanding_balance > credit_limit`)
 	a.OverLimit, a.OverLimitSum = over.N, dec2(over.Sum)
+	dues, err := customers.NewService(h.d.DB).Dues(ctx, now)
+	if err != nil {
+		return a, err
+	}
+	overdue := decimal.Zero
+	for _, d := range dues {
+		if d.Overdue() {
+			a.Overdue++
+			overdue = overdue.Add(d.OutstandingBalance)
+		}
+	}
+	a.OverdueSum = dec2(overdue)
 	copies, err := backup.Copies(ctx, h.d.DB)
 	if err != nil {
 		return a, err

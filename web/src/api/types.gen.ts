@@ -3156,6 +3156,8 @@ export interface DashboardAttention {
   review: number /* int */; // quick-added items needing details
   overLimit: number /* int */;
   overLimitSum: string;
+  overdue: number /* int */; // customers past their overdue days (CUST-19)
+  overdueSum: string; // what they owe
   /**
    * BackupCopies names the switched-on backup copies with no copy in 24 h.
    */
@@ -3210,8 +3212,6 @@ export interface Dashboard {
   openTills: number /* int */;
   owed: string;
   owing: number /* int */;
-  overdue: number /* int */; // customers past their overdue days (CUST-19)
-  overdueSum: string; // what they owe
   paid: FinanceSlice[];
   attention: DashboardAttention;
   recent: AdminSaleRow[];

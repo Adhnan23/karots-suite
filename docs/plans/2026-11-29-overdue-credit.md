@@ -30,5 +30,5 @@ ever — a regular who pays every month reads 400 days.
 - [x] 2. `Age` + unit tests; battle `TestCUST18_*` / `TestRPT20_*` failing first; `Dues` service; the dues API on it.
 - [x] 3. Migration 00043; settings + customer DTOs (`make types`); overdue on dues, dashboard, customer detail;
       battle `TestCUST19_*`.
-- [ ] 4. UI: dues, dashboard tile, customer page, customer form, settings field; shots at 360 px + desktop, both modes.
+- [x] 4. UI: dues, dashboard tile, customer page, customer form, settings field; shots at 360 px + desktop, both modes.
 - [ ] 5. Docs: guide (customers, reports, settings), README grid if headline, docs shots, status; `make test-all`.

@@ -15,7 +15,7 @@ const amt = (v: string) => v.replace(/[^\d.]/g, '')
  * is asked once, on create. */
 export function CustomerForm({ c, onClose, onSaved }: { c?: AdminCustomerRow; onClose: () => void; onSaved?: (r: AdminCustomerRow) => void }) {
   const qc = useQueryClient()
-  const [f, setF] = useState<CustomerRequest>({ name: c?.name ?? '', phone: c?.phone ?? '', address: c?.address ?? '', creditLimit: c && num(c.creditLimit) ? c.creditLimit : '', openingBalance: '' })
+  const [f, setF] = useState<CustomerRequest>({ name: c?.name ?? '', phone: c?.phone ?? '', address: c?.address ?? '', creditLimit: c && num(c.creditLimit) ? c.creditLimit : '', openingBalance: '', overdueDays: c?.overdueDays })
   const [busy, setBusy] = useState(false)
   const up = (patch: Partial<CustomerRequest>) => setF({ ...f, ...patch })
   async function save() {
@@ -49,6 +49,9 @@ export function CustomerForm({ c, onClose, onSaved }: { c?: AdminCustomerRow; on
             <input aria-label="Already owes" inputMode="decimal" value={f.openingBalance} placeholder="0.00" onChange={(e) => up({ openingBalance: amt(e.target.value) })} className={INPUT} />
           </Field>
         )}
+        <Field label="Overdue after (days)" hint="Blank = the shop's">
+          <input aria-label="Overdue after" inputMode="numeric" value={f.overdueDays ?? ''} onChange={(e) => { const d = e.target.value.replace(/\D/g, ''); up({ overdueDays: d === '' ? undefined : Math.min(730, Number(d)) }) }} className={INPUT} />
+        </Field>
       </div>
     </FormSheet>
   )

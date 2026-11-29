@@ -1,5 +1,6 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import { DataList } from '@/components/admin/DataList'
 import { EmptyState } from '@/components/admin/PageHead'
 import { Tag } from '@/features/admin/products/ProductsPage'
@@ -22,6 +23,8 @@ const TEXT = {
   },
 }
 
+const CHIP = 'rounded-pill border border-border px-3 py-1.5 text-[13px] font-semibold text-foreground aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-brand-foreground'
+
 /** Customer / Supplier dues: the money owed either way, aged by
  * the oldest unpaid credit sale or bill. A live report — no period. */
 export function DuesPage({ kind }: { kind: 'customer' | 'supplier' }) {
@@ -30,22 +33,34 @@ export function DuesPage({ kind }: { kind: 'customer' | 'supplier' }) {
   const sym = useSuspenseQuery(configQuery).data.symbol
   const d = useQuery(duesQuery(kind)).data
   const top = num(d?.rows[0]?.balance ?? '0')
+  const [late, setLate] = useState(false)
+  const [oldest, setOldest] = useState(false)
+  const rows = (d?.rows ?? []).filter((x) => !late || x.overdue)
+  if (oldest) rows.sort((a, b) => b.ageDays - a.ageDays)
+  const cust = kind === 'customer'
   return (
-    <ReportPage title={t.title} sub={t.sub} exportUrl={`/api/v1/admin/reports/${kind}-dues`}>
+    <ReportPage title={t.title} sub={t.sub} exportUrl={`/api/v1/admin/reports/${kind}-dues`}
+      filters={(
+        <div className="flex flex-wrap gap-1.5">
+          {cust && <button type="button" aria-pressed={late} onClick={() => setLate(!late)} className={CHIP}>Overdue only</button>}
+          <button type="button" aria-pressed={oldest} onClick={() => setOldest(!oldest)} className={CHIP}>Oldest first</button>
+        </div>
+      )}>
       <KpiStrip label="Headline" cols={4}>
-        <Kpi label={kind === 'customer' ? '↓ They owe you' : '↑ You owe'} amount={d?.total} tone={kind === 'customer' ? undefined : 'out'} v={d ? money(sym, d.total) : '…'} />
-        <Kpi label={t.who} v={d ? String(d.count) : '…'} />
+        <Kpi label={cust ? '↓ They owe you' : '↑ You owe'} amount={d?.total} tone={cust ? undefined : 'out'} v={d ? money(sym, d.total) : '…'} sub={cust && d ? `${d.count} customer${d.count === 1 ? '' : 's'}` : undefined} />
+        {!cust && <Kpi label={t.who} v={d ? String(d.count) : '…'} />}
+        {cust && <Kpi label="Overdue" amount={d?.overdueSum} tone="out" v={d ? money(sym, d.overdueSum) : '…'} sub={d && `${d.overdue} customer${d.overdue === 1 ? '' : 's'}`} />}
         <Kpi label={t.flag} amount={d?.flaggedSum} tone="out" v={d ? money(sym, d.flaggedSum) : '…'} sub={d && `${d.flagged} ${kind}${d.flagged === 1 ? '' : 's'}`} />
         <Kpi label="Oldest" v={d ? `${d.oldestDays} days` : '…'} />
       </KpiStrip>
       {d && d.count > 0 && <AgingBar buckets={d.buckets} total={d.total} sym={sym} />}
-      <DataList label={t.who} rows={d?.rows ?? []} rowKey={(x) => x.id}
+      <DataList label={t.who} rows={rows} rowKey={(x) => x.id}
         onRow={(x) => void navigate({ to: t.to, params: { id: String(x.id) } })}
-        empty={<EmptyState title={d ? t.empty : 'Loading…'} />}
+        empty={<EmptyState title={!d ? 'Loading…' : late && d.count > 0 ? 'Nobody is overdue' : t.empty} />}
         columns={[
           { key: 'name', header: 'Name', cell: (x) => (
             <span className="flex flex-col">
-              <span className="flex items-center gap-1.5"><b>{x.name}</b>{x.flag && <Tag tone="danger">{t.tag}</Tag>}{x.disabled && <Tag tone="muted">disabled</Tag>}</span>
+              <span className="flex items-center gap-1.5"><b>{x.name}</b>{x.overdue && <Tag tone="warn">overdue</Tag>}{x.flag && <Tag tone="danger">{t.tag}</Tag>}{x.disabled && <Tag tone="muted">disabled</Tag>}</span>
               {x.phone && <small className="font-normal text-faint">{x.phone}</small>}
             </span>
           ) },

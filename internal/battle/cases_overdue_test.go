@@ -126,10 +126,10 @@ func TestCUST19_OverdueDays(t *testing.T) {
 		if page.Overdue != wantLate || page.AgeDays != 45 {
 			t.Errorf("CUST-19 %s: customer page %+v, want overdue %v at 45 days", when, page, wantLate)
 		}
-		var dash struct{ Overdue int }
+		var dash struct{ Attention struct{ Overdue int } }
 		s.must(t, s.admin.Do("GET", "/api/v1/admin/dashboard", nil, &dash))
-		if n := map[bool]int{true: 1}[wantLate] + map[bool]int{true: 1}[wantOwn]; dash.Overdue != n {
-			t.Errorf("CUST-19 %s: dashboard overdue %d, want %d", when, dash.Overdue, n)
+		if n := map[bool]int{true: 1}[wantLate] + map[bool]int{true: 1}[wantOwn]; dash.Attention.Overdue != n {
+			t.Errorf("CUST-19 %s: dashboard overdue %d, want %d", when, dash.Attention.Overdue, n)
 		}
 	}
 	check("shop's 30 days", true, false)

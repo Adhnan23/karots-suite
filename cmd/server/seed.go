@@ -67,6 +67,7 @@ func seed(db *sqlx.DB) error {
 		ReorderDefaultDays:    7,
 		ReorderSafetyDays:     3,
 		ExpiryWarnDays:        30,
+		CustomerOverdueDays:   30,
 		ShopNameSi:            &shopNameSi, // prints on the thermal receipt as a raster image
 		Address:               &address,
 		Phone:                 &phone,

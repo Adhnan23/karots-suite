@@ -84,6 +84,13 @@ export function SettingsPage() {
             )}
           </Section>
           <ReorderSettings saved={s} />
+          <Section title="Customers" sub="When a credit customer's unpaid bill counts as overdue on Customer dues and the dashboard." saved={s} keys={['customerOverdueDays']}>
+            {({ v, set }) => (
+              <Field label="Overdue after (days)" hint="A customer with their own number uses that instead. 0 = never overdue." className="max-w-xs">
+                <input className={INPUT} inputMode="numeric" aria-label="Overdue after" value={v.customerOverdueDays} onChange={(e) => set('customerOverdueDays', Math.min(730, int(e.target.value)))} />
+              </Field>
+            )}
+          </Section>
           <Section title="Staff sign-in" sub="PIN rules and the screen lock." saved={s} keys={['forcePinChange', 'allowCashierPinChange', 'lockTimeoutMinutes']}>
             {({ v, set }) => (
               <>
