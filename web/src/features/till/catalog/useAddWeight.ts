@@ -14,12 +14,15 @@ export const NOT_BY_WEIGHT = "This weight sticker is for an item that can't be s
 export function useAddWeight() {
   const { dispatch } = useTill()
   const add = useAddProduct()
-  return useCallback(async (w: WeightCode) => {
+  // `code`: the scanned text — a real product whose own barcode looks like a weight
+  // code (20 digits, 98…) still scans as that product.
+  return useCallback(async (w: WeightCode, code?: string) => {
     let p: TillProduct, lots: Lot[]
     try {
       [p, lots] = await Promise.all([api<TillProduct>(`/till/products/${w.productId}`), api<Lot[]>(`/till/products/${w.productId}/lots`)])
     } catch {
-      return void toast.error(NOT_BY_WEIGHT)
+      const own = code ? await api<TillProduct>(`/till/products/barcode/${encodeURIComponent(code)}`).catch(() => null) : null
+      return void (own ? add(own) : toast.error(NOT_BY_WEIGHT))
     }
     if (!sellableByWeight(p)) return void toast.error(NOT_BY_WEIGHT)
     const lot = weightLot(lots, w.batchId)

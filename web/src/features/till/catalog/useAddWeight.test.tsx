@@ -121,6 +121,16 @@ describe('useAddWeight (SALE-54, SALE-55)', () => {
     expect(result.current.till.state.lines).toEqual([])
     expect(toastError).toHaveBeenCalledWith("This weight sticker is for an item that can't be sold by weight now")
   })
+  it('a real product whose barcode looks like a weight code still scans as that product', async () => {
+    product = null
+    const soap = { ...rice, id: 30, name: 'Soap 20-digit', unitAllowDecimal: false }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/till/products/barcode/98000012000005001250')
+      ? Response.json(soap) : Response.json({ error: { code: 'NOT_FOUND', message: 'no' } }, { status: 404 })))
+    const { result } = setup({})
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 1.25 }, '98000012000005001250'))
+    expect(result.current.till.state.lines).toMatchObject([{ productId: 30, qty: 1 }])
+    expect(toastError).not.toHaveBeenCalled()
+  })
   it('a product that is gone adds nothing, same words', async () => {
     product = null
     const { result } = setup({})

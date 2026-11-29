@@ -34,7 +34,7 @@ export function useEntry() {
     if (claim) return ui.open({ kind: 'action', key: claim.key, text })
     // A scanned slip (S- / CR- / DP-) is never a product: open it on the Receipts tab.
     if (slipListOf(text)) return void navigate({ to: '/till/receipts', search: { no: text } })
-    if (e.kind === 'weight') return addWeight(e)
+    if (e.kind === 'weight') return addWeight(e, text)
     if (e.kind === 'quick') {
       // Phone rush handoff: SET the qty (idempotent on re-scan), no lot prompt.
       if (e.qty <= 0) return void toast.error('Quick-sale code has no quantity')

@@ -63,6 +63,9 @@ export function Sell({ copy, cart, dispatch, live }: { copy: TillCopy; cart: Til
     if (w) {
       setText('')
       const p = copy.products.find((x) => x.id === w.productId)
+      // A product whose own barcode looks like a weight code scans as that product.
+      const own = !p ? byBarcode(copy, c) : null
+      if (own) { setMiss(''); return add(own.product, own.packId) }
       const step = p && weightFlow(copy, p, w)
       if (!p || !step) return setMiss(NOT_BY_WEIGHT)
       setMiss('')
