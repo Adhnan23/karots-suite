@@ -142,3 +142,28 @@ func TestSALE5_RepriceStockClearsLotPrices(t *testing.T) {
 	}
 	s.audit(t)
 }
+
+// SALE-5 / SALE-6 / SALE-54: a picked lot holding less than the line is refused,
+// unless the line is found at till (a weighed bag heavier than the count): then the
+// lot is corrected up first and the whole line sells at the lot's price.
+func TestSALE54_ShortPickedLotFoundAtTill(t *testing.T) {
+	t.Parallel()
+	s := newShop(t)
+	p := s.stocked(t, "Bagged rice", s.unitPcs, 0, nil) // sells at 20
+	s.addLot(t, p, "3", "10", "")
+	lot := s.lots(t, p)[0].ID
+	s.must(t, s.admin.Do("POST", fmt.Sprintf("/api/v1/admin/stock/batches/%d/price", lot), map[string]string{"sellingPrice": "25"}, nil))
+	s.open(t, s.till1)
+	if err := s.till1.Do("POST", "/api/v1/till/sales", map[string]any{"saleType": "retail", "discount": "0", "discountType": "fixed",
+		"items": []line{{"productId": p, "quantity": "5", "batchId": lot}}, "payments": []pay{cash("200")}}, nil); err == nil {
+		t.Errorf("SALE-5 5 from a lot of 3 sold without found at till")
+	}
+	r := s.sell(t, s.till1, "0", []line{{"productId": p, "quantity": "5", "batchId": lot, "allowOversell": true}}, cash("200"))
+	if r.Total != "125.00" {
+		t.Errorf("SALE-54 5 from the Rs 25 lot, found at till: %s, want 125.00", r.Total)
+	}
+	if got := s.onHand(t, p); got != "0.000" {
+		t.Errorf("SALE-6 on hand after: %s, want 0.000", got)
+	}
+	s.audit(t)
+}

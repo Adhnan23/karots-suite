@@ -66,14 +66,15 @@ export function newLine(key: number, p: TillProduct, saleType: SaleType, lot?: L
   })
 }
 
-/** Add one unit (or a pack's worth). A line is product AND lot — merging on product alone would re-price. */
-export function addProduct(lines: CartLine[], seq: number, p: TillProduct, saleType: SaleType, lot: Lot | undefined, lots: Lot[], units = 1, plugin?: Record<string, unknown>): LinesResult {
+/** Add one unit (or a pack's worth). A line is product AND lot — merging on product alone would re-price.
+ * `oversell`: the goods are in hand though the count is short (a weighed bag, SALE-54) — found at till. */
+export function addProduct(lines: CartLine[], seq: number, p: TillProduct, saleType: SaleType, lot: Lot | undefined, lots: Lot[], units = 1, plugin?: Record<string, unknown>, oversell = false): LinesResult {
   const batchId = lot?.batchId ?? 0
   const tag = JSON.stringify(plugin ?? null) // a plugin's line (e.g. for a prescription) stays its own line
   const hit = lines.find((l) => l.productId === p.id && l.batchId === batchId && !l.isService && !l.group && JSON.stringify(l.plugin ?? null) === tag)
-  if (hit) return setQty(lines, seq, hit.key, hit.qty + units, lots)
+  if (hit) return setQty(oversell ? lines.map((l) => (l === hit ? { ...l, allowOversell: true } : l)) : lines, seq, hit.key, hit.qty + units, lots)
   const key = seq + 1
-  const added = [...lines, { ...newLine(key, p, saleType, lot), ...(plugin && { plugin }) }]
+  const added = [...lines, { ...newLine(key, p, saleType, lot), ...(plugin && { plugin }), ...(oversell && { allowOversell: true }) }]
   return units === 1 ? { lines: added, seq: key, key, notice: null } : setQty(added, key, key, units, lots)
 }
 
@@ -133,6 +134,7 @@ function spill(lines: CartLine[], seq: number, key: number, lots: Lot[]): LinesR
   let next = lines.map((x) => (x.key === key ? clamped : x))
   const lot = lots.find((o) => o.batchId !== l.batchId && num(o.qtyRemaining) > 0 && !next.some((x) => x.productId === l.productId && x.batchId === o.batchId))
   if (!lot) {
+    if (l.allowOversell) return { lines, seq, key, notice: null } // found at till: the whole line sells, the lot's count is corrected (SALE-6)
     return { lines: next, seq, key, notice: { tone: 'error', text: `Only ${qtyText(l.batchRemaining)} left at ${l.unitPrice.toFixed(2)}` } }
   }
   const k2 = seq + 1

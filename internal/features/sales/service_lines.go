@@ -184,6 +184,13 @@ func (s *Service) buildSaleLines(ctx context.Context, tx *sqlx.Tx, in CreateInpu
 				pickedBatch, it.BatchID = nil, 0
 			case p.StockFrozen:
 				// Frozen: more than the lot holds is fine (sold from the uncounted shelf).
+			case short && err == nil && it.AllowOversell && !in.Review:
+				// Found at till (a weighed bag heavier than the count, SALE-54): the
+				// goods are in the customer's hand, so this lot's count is corrected up
+				// first (SALE-6), then it sells whole at the lot's price.
+				if err := stkRepo.FoundAtTill(ctx, p.ID, pickedBatch.ID, qty.Sub(pickedBatch.QtyRemaining), p.CostPrice, cashierID); err != nil {
+					return apperr.Internal("failed to correct stock", err)
+				}
 			case short && in.Review:
 				// Already sold elsewhere, and the lot has since gone (given back
 				// to its supplier, say): it comes out of what's left instead.

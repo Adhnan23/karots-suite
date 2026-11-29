@@ -63,7 +63,8 @@ methods and tax don't move stock. `— c`: a held sale or ticket is not a sale u
 - **SALE-3** Full packs ring at the pack price, the rest at the unit price; a pack never costs more than its units
   bought loose; wholesale follows its own pack rule. *Checked by: lean (PackGross), example.*
 - **SALE-4** Whole-only units refuse fractions; loose quantities round the line gross to the cent once.
-- **SALE-5** A picked lot sets the line's price and is the lot depleted (a frozen product: price only).
+- **SALE-5** A picked lot sets the line's price and is the lot depleted (a frozen product: price only). A picked lot holding less
+  than the line is refused, unless the line is found at till (SALE-6): then that lot is corrected up and sold.
 - **SALE-6** Overselling never leaves stock below zero: the count is corrected up first (FoundAtTill), then sold.
 - **SALE-7** A frozen product sells without touching stock or asking.
 - **SALE-8** Serial lines carry exactly qty unique serials, each recorded as a warranty unit of this sale.
@@ -145,7 +146,10 @@ methods and tax don't move stock. `— c`: a held sale or ticket is not a sale u
 - **SALE-54** A weight sticker (LBL-1) adds its product × quantity: from its batch at that batch's price, with no "which
   price?", when that batch is in stock, not expired and not recalled; otherwise through the normal add with that
   quantity (the pop-up when it would show). Two of the same sticker add up on one line; more than the batch has left
-  splits onto the next lot as any add does. Same on Pocket Cashier, online and offline. *User, 2026-11-29.*
+  splits onto the next lot as any add does. With no other lot in stock the bag still sells whole: the line keeps the
+  sticker's weight at the batch's price and is marked found at till (SALE-6: the batch's count is corrected up first),
+  never cut down to what the count shows. Same on Pocket Cashier, online and offline (a phone's sale replayed later
+  whose lot has run short sells from what's left and is flagged, SALE-14). *User, 2026-11-29.*
 - **SALE-55** A weight sticker for a product that can't be sold by weight now (unit without decimals, inactive,
   service, gone) adds nothing and says why: "This weight sticker is for an item that can't be sold by weight now".
   Never a guessed product.

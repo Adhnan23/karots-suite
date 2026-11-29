@@ -62,6 +62,20 @@ describe('useAddWeight (SALE-54, SALE-55)', () => {
     await act(() => result.current.add({ productId: 12, batchId: 5, qty: 2 }))
     expect(result.current.till.state.lines).toMatchObject([{ batchId: 5, qty: 1.5 }, { batchId: 6, qty: 0.5, unitPrice: 200 }])
   })
+  it('heavier than the batch with no other lot: the whole bag sells, found at till (SALE-54)', async () => {
+    lots = [lot(5, '220.00', '1.5')]
+    const { result } = setup({})
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 2 }))
+    expect(result.current.till.state.lines).toMatchObject([{ batchId: 5, qty: 2, unitPrice: 220, allowOversell: true }])
+  })
+  it('a second bag that takes the batch past its count: still whole, found at till', async () => {
+    lots = [lot(5, '220.00', '2')]
+    const { result } = setup({})
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 1.25 }))
+    expect(result.current.till.state.lines[0].allowOversell).toBeFalsy()
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 1.25 }))
+    expect(result.current.till.state.lines).toMatchObject([{ batchId: 5, qty: 2.5, allowOversell: true }])
+  })
   it('gone batch with prices disagreeing: the price question, with the label quantity', async () => {
     const { result } = setup({ 12: lots })
     await act(() => result.current.add({ productId: 12, batchId: 99, qty: 1.25 }))
