@@ -23,8 +23,8 @@ offline) · **Later sale** (the batch or product changed after printing).
 | Feature | Print | Till scan | Phone scan | Later sale |
 |---|---|---|---|---|
 | Price label | LBL-3,4 | — a | — a | — a |
-| Weight label | LBL-1,2,3,4,6 | SALE-54 | SALE-54 | SALE-54,55 |
-| Weigh & print | LBL-5,6 | — b | — b | SALE-54,55 |
+| Weight label | LBL-1,2,3,4,6,7 | SALE-54 | SALE-54 | SALE-54,55 |
+| Weigh & print | LBL-5,6,7 | — b | — b | SALE-54,55 |
 
 a — a price label carries the product's own barcode; scanning it is any barcode scan (nothing new). b — Weigh & print
 only prints; its stickers are scanned like any weight label.
@@ -46,3 +46,6 @@ only prints; its stickers are scanned like any weight label.
   printing, the till config); it is never a device under one person, one device (signing in there never takes the
   person off their PC till); a deactivated person can't sign in.
 - **LBL-6** Only a product whose unit allows decimals, active and not a service, gets a weight label.
+- **LBL-7** A weight above what the chosen batch has left (or above the stock, with no batch) is warned about on the
+  page, never refused: the scale is right and the count may not be; the till sells the bag whole (SALE-54).
+  *User, 2026-11-29.*

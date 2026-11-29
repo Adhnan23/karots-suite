@@ -11,7 +11,7 @@ import { toWeightLabel } from '@/features/print/labels/weight'
 import { encodeWeight } from '@/features/print/labels/weightCode'
 import { configQuery, errMsg } from '@/features/till/api'
 import { FIELD } from '@/features/till/ui'
-import { num } from '@/lib/money'
+import { num, qtyText } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { BatchPick } from './BatchPick'
 import { ClassicLabelPreview } from './LabelPreview'
@@ -53,6 +53,10 @@ export function WeightDesigner({ p, sym, defSize, path = '/till/labels', onPrint
   const qty = num(weight)
   const ok = weight.trim() !== '' && Math.round(qty * 1000) >= 1 && qty <= 999.999
   const text = `${(ok ? qty : 0).toFixed(3)} ${p.unitAbbr}`
+  // LBL-7: the scale is right, the count may not be — warn, never refuse.
+  const left = lot ? num(lot.qtyRemaining) : num(p.stockQty)
+  const over = ok && qty > left + 1e-9
+    ? `More than ${lot ? 'this batch has left' : 'the stock shows'} (${qtyText(left)} ${p.unitAbbr}). It still prints; the till sells the bag whole.` : ''
   const code = encodeWeight({ productId: p.id, batchId: lot?.batchId ?? 0, qty: ok ? qty : 0.001 })
   const other = { key: otherKey, value: slotValue(options, otherKey) }
   const top = where === 'top'
@@ -91,6 +95,7 @@ export function WeightDesigner({ p, sym, defSize, path = '/till/labels', onPrint
           onChange={(e) => setWeight(e.target.value.replace(/[^\d.]/g, ''))}
           className={cn(FIELD, 'h-16 text-center font-display text-3xl font-bold tabular-nums')} />
       </form>
+      {over && <p role="status" className="-mt-2 text-[13px] font-semibold text-warning">{over}</p>}
       <div className="grid grid-cols-2 gap-3">
         <label className={LABEL}>Weight goes
           <select aria-label="Weight goes" value={where} onChange={(e) => { setWhere(e.target.value); saveSlot('weight', e.target.value) }} className={cn(FIELD, 'appearance-auto')}>

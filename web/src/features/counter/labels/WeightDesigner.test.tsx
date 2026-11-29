@@ -81,6 +81,19 @@ describe('WeightDesigner (LBL-2, LBL-6, SALE-54)', () => {
     weigh('1000'); expect(btn().disabled).toBe(true)
     weigh('999.999'); expect(btn().disabled).toBe(false)
   })
+  it('a weight above the batch left warns, and still prints (LBL-7)', async () => {
+    show([lot(5, '220.00')]) // 5 left
+    weigh('5'); expect(screen.queryByRole('status')).toBeNull()
+    weigh('6')
+    expect(screen.getByRole('status').textContent).toBe('More than this batch has left (5 kg). It still prints; the till sells the bag whole.')
+    print()
+    await waitFor(() => expect(printLabel).toHaveBeenCalledTimes(1))
+  })
+  it('no batch: a weight above the stock warns (LBL-7)', () => {
+    show([])
+    weigh('11')
+    expect(screen.getByRole('status').textContent).toBe('More than the stock shows (10 kg). It still prints; the till sells the bag whole.')
+  })
   it('never offers the price as the other text (LBL-2)', () => {
     show([])
     const opts = Array.from((screen.getByLabelText('Other text') as HTMLSelectElement).options).map((o) => o.value)
