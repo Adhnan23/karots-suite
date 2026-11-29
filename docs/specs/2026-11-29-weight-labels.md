@@ -18,6 +18,8 @@ While in labels: the user wants more to choose from on any label — expiry date
 2. **Its barcode carries the product, the batch and the weight.** Scanning it at the till (and on Pocket Cashier,
    online or offline) adds that product from that batch, at that batch's price, with that quantity — no pop-up.
 3. **New text choices on every label (Price and Weight):** Shop name, Expiry date, Packed date.
+4. **Weigh & print** — a phone / tablet page for the weighing bench, which may be far from the PC (user, 2026-11-29:
+   mostly a sales person bags the goods).
 
 ## Non-goals / anti-goals
 
@@ -76,6 +78,24 @@ KW<productId>L<batchId>X<quantity in thousandths>        e.g. KW1234L5678X1250 =
   the chosen style is stored in `settings.label_styles` under `"weight"` (JSONB, no migration).
 - Sample for Appearance: "Red Rice (Kekulu)", 1.250 kg.
 
+## Weigh & print (the bench page)
+
+- One screen, phone-first (works from 360 px up, every palette, light and dark): product search (name or scan with a
+  USB / Bluetooth scanner into the box) → batch (as above) → weight (big numeric box) → copies → **Print**; the weight
+  box clears and keeps focus. The second text choice and sticker size stick per device like the label pages'.
+  A list of the last few stickers printed this session (product, weight, time) so the packer can see a bag was done.
+- **Who:** admins, managers, cashiers and sales people (sales people may already print labels: `sales_person.go`).
+- **Its own sign-in, like Karots Shelf's:** the session is marked in its JWT (`App` = `"weigh"`, as `shelfApp` is in
+  `internal/api/shelf.go`) and held to a short route list — find products, their lots, print / preview labels, the
+  label settings it needs. So a phone at the bench is **not a device** under one person, one device: signing in there
+  never takes the person off their PC till, and it can't sell, move money or change stock. Its own address (my call:
+  `/weigh`, a public sign-in page of its own like a plugin surface), so the shop can bookmark it on the bench phone.
+- Prints through the PC to the shop's label printer (network or USB), in the shop's print mode (Classic / Image). PC
+  unreachable → it says so; nothing is queued (a sticker that prints later is worse than none).
+- **Not on Pocket Cashier:** a cashier uses Weigh & print too; no Labels page on the phone till (dropped, 2026-11-29).
+- Later, separate design: the same screen in **Karots Shelf**, with Shelf's Users tick split into *Set up products* /
+  *Weigh & print*. **Karots Suite Onboard is not touched** (same Flutter repo; user, 2026-11-29).
+
 ## New text choices on every label
 
 Added to `slotOptions` (`web/src/features/counter/labels/slots.ts`) for Price and Weight labels, on both label pages and
@@ -92,6 +112,9 @@ stock intake's label printing:
 
 ## Rules and tests (AGENTS: behaviour starts in the rule book)
 
+- Weigh & print sessions: a rule (with the Shelf / device rules, `docs/rules/sales.md` or wherever one person, one
+  device lives today) — its routes only, never a device, never takes a person off their till; refused for a deactivated
+  user like any sign-in.
 - `docs/rules/sales.md`: a weight sticker adds its product × quantity from its batch at that batch's price, no pop-up;
   a gone / warned / no batch → the normal flow with its quantity; an unsellable one adds nothing (SALE-54…). Also on
   Pocket (online and offline).
@@ -100,11 +123,12 @@ stock intake's label printing:
   packed date = print day. Look of the styles is look-and-feel (no rules).
 - Tests: Go for generate-barcode range; Vitest for the code encode/decode (every edge: L0, quantity 0 / 1 / 999999 / over,
   lowercase, junk between parts, a plain number still a barcode), slot options (expiry disabled / batch choice); Playwright: print a weight label
-  (Image and Classic request), scan its code at the till → line with that batch, quantity and price, no pop-up; a gone batch → pop-up; the phone offline.
+  (Image and Classic request) from the till's Labels tab and from Weigh & print at 360 px as a sales person (who
+  stays signed in on the PC till), Weigh & print refused on a sale / money route, scan its code at the till → line with that batch, quantity and price, no pop-up; a gone batch → pop-up; the phone offline.
 
 ## Docs and screenshots
 
-`docs/guide/printing.md` (Labels: weight labels, new text choices), `docs/guide/till.md` (scanning a weight sticker),
+`docs/guide/printing.md` (Labels: weight labels, new text choices, Weigh & print with a phone shot), `docs/guide/till.md` (scanning a weight sticker),
 `docs/guide/stock.md` if intake mentions label texts; a new shot of a weight label (Appearance label styles shot retaken),
 `make docs-shots`. README feature grid line if it lists label features.
 
