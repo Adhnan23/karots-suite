@@ -61,7 +61,7 @@ function Pairing({ code, shop }: { code: string; shop: string }) {
         <div className="mt-[1.6cqw] text-[2cqw] opacity-80">{shop ? `${shop} · ` : ''}Customer screen</div>
         <div className="mt-[2cqw] font-mono text-[11cqw] font-black tracking-[0.18em] tabular-nums">{code}</div>
         <div className="mx-auto mt-[2cqw] max-w-[60cqw] text-[1.9cqw] opacity-80">
-          On the till: <b>More → Customer screen</b>, then type this code. This screen will show that till’s sales.
+          On the till, tap <b>Customer screen</b> (beside Held and Deposit) and type this code. This screen will then show that till’s sales.
         </div>
       </div>
     </div>
