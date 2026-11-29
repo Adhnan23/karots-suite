@@ -249,3 +249,21 @@ func TestSupplierByFieldSetUp(t *testing.T) {
 		t.Errorf("Supplier by field isn't set up")
 	}
 }
+
+// Customer requests live like a shop's: a handful ask for one thing, then the
+// owner decides — some declined, some stocked and every asker rung back.
+func TestRequestsAreDecided(t *testing.T) {
+	need(t)
+	if !shop.Has("requests") {
+		t.Skip("no requests plugin")
+	}
+	if n := count(t, `SELECT COALESCE(max(1 + (SELECT count(*) FROM request_asks a WHERE a.request_id = r.id)), 0) FROM requests r`); n > 6 {
+		t.Errorf("one request has %d customers on it", n)
+	}
+	if count(t, `SELECT count(*) FROM requests WHERE status = 'declined' AND reason <> ''`) == 0 {
+		t.Error("no request declined with a reason")
+	}
+	if count(t, `SELECT count(*) FROM requests WHERE status = 'converted' AND called_at IS NOT NULL`) == 0 {
+		t.Error("no request stocked and its customers called")
+	}
+}

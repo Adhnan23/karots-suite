@@ -11,37 +11,6 @@ import (
 // grouped by tier, extra product fields filled in, clearance rules. The AI
 // assistant needs a key, so it sits idle in the demo.
 
-var requestNotes = map[string][]string{
-	"pharmacy": {"Sugar-free cough syrup", "Vitamin D3 1000IU", "Baby nasal drops", "Zinc tablets", "Insulin pen needles"},
-	"hardware": {"Wall paint, light green 4L", "Copper pipe 15mm", "Door hinge 4in brass", "Solar garden lights", "PVC pipe 2in"},
-	"phone":    {"iPhone 14 back cover", "Samsung original charger", "OTG adapter", "Ring light", "Type-C to HDMI"},
-	"grocery":  {"Oats 500g", "Brown bread", "Soy milk", "Keells sausages", "Kithul treacle"},
-}
-
-func requestsDaily(g *gen, day time.Time, until float64) error {
-	if g.r.IntN(3) != 0 {
-		return nil
-	}
-	notes := requestNotes[g.s.p.Catalogue]
-	if notes == nil {
-		notes = append(requestNotes["grocery"], requestNotes["pharmacy"]...)
-	}
-	h := 10 + g.r.Float64()*8
-	if h >= until {
-		return nil
-	}
-	g.tm.at(at(day, h))
-	names := []string{"Nimal", "Shirani", "Faiz", "Kamal", "Dilrukshi", "Ravi", "Anoma", "Tharindu", "Mrs. Fernando", "Uncle Siva"}
-	note := notes[g.r.IntN(len(notes))]
-	who := map[string]string{"name": names[g.r.IntN(len(names))], "phone": fmt.Sprintf("07%d%07d", 1+g.r.IntN(8), g.r.IntN(10000000))}
-	var open int64 // someone already asked: one more name on the same request
-	if err := g.d.DB.GetContext(g.ctx, &open, `SELECT id FROM requests WHERE note = $1 AND status = 'open' ORDER BY id LIMIT 1`, note); err == nil {
-		return g.admin.Do("POST", fmt.Sprintf("/api/v1/x/requests/%d/asks", open), who, nil)
-	}
-	who["note"] = note
-	return g.admin.Do("POST", "/api/v1/x/requests", who, nil)
-}
-
 // clearanceDaily: Monday mornings the owner looks down the clearance list and
 // marks down the oldest few at the safe suggested percent.
 func clearanceDaily(g *gen, day time.Time, until float64) error {
