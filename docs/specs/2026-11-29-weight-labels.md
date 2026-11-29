@@ -35,18 +35,22 @@ While in labels: the user wants more to choose from on any label — expiry date
 
 ## The code (decided)
 
-**Code 128**, text (user, 2026-11-29 — an EAN-13 has no room for the batch; a batch's index would shift as batches sell
-out):
+**Code 128, digits only** (user, 2026-11-29 — an EAN-13 has no room for the batch; a batch's index would shift as
+batches sell out. The first choice, `KW<product>L<batch>X<qty>`, mixed letters and digits: ~200 modules, too wide to
+scan on a 50 mm sticker at 2 dots a module with its quiet zones. Changed the same day to 20 digits, which Code 128
+packs two to a character: 145 modules, 330 dots, fits 50 mm):
 
 ```
-KW<productId>L<batchId>X<quantity in thousandths>        e.g. KW1234L5678X1250 = product 1234, batch 5678, 1.250
+98 PPPPPP BBBBBB QQQQQQ        e.g. 98001234005678001250 = product 1234, batch 5678, 1.250
 ```
 
-- `L0` = no batch (the product had no stock in a batch when printed). Quantity in thousandths of the product's unit; at
-  least 1, at most 999999 (999.999). Case-insensitive like the quick-sale code `KQ…X…` (`web/src/features/till/cart/entry.ts`).
-- **Read in `parseEntry`** as a new entry kind (`{ kind: 'weight', productId, batchId, qty }`), next to `quick`. It can't
-  clash with a product barcode: product barcodes are what a supplier printed or the Suite generated (digits), and
-  `KW…` isn't digits. The till then fetches `/till/products/:id` and the product's lots (the same price options the till
+- `98`, then the product id, the batch id and the quantity in thousandths of the product's unit, each 6 digits with
+  leading zeros (product 1–999999, batch 0–999999, quantity 1–999999 = 0.001–999.999). Batch `000000` = no batch (the
+  product had no stock in a batch when printed). Exactly 20 digits, nothing else.
+- Weight labels need a sticker at least 50 mm wide (38 mm is too narrow for the code).
+- **Read in `parseEntry`** as a new entry kind (`{ kind: 'weight', productId, batchId, qty }`), before a plain barcode.
+  A product barcode never has 20 digits (GS1 codes stop at 14), so it can't clash. The till then fetches
+  `/till/products/:id` and the product's lots (the same price options the till
   already holds), and adds:
   - **the label's batch still in stock and not warned** (not expired, not recalled — `lotWarned`): that batch, its price,
     the label's quantity; **no "which price?" pop-up**;
@@ -121,8 +125,8 @@ stock intake's label printing:
 - Labels have no rule area yet. My call: a small `docs/rules/labels.md` (`LBL-`) for what a label *carries*: the weight
   code round-trips (encode → decode = product + batch + quantity), no price on a weight label, expiry picks the batch as above,
   packed date = print day. Look of the styles is look-and-feel (no rules).
-- Tests: Go for generate-barcode range; Vitest for the code encode/decode (every edge: L0, quantity 0 / 1 / 999999 / over,
-  lowercase, junk between parts, a plain number still a barcode), slot options (expiry disabled / batch choice); Playwright: print a weight label
+- Tests: Go for generate-barcode range; Vitest for the code encode/decode (every edge: batch 0, quantity 0 / 1 / 999999 / over,
+  wrong length or prefix, a plain number still a barcode), slot options (expiry disabled / batch choice); Playwright: print a weight label
   (Image and Classic request) from the till's Labels tab and from Weigh & print at 360 px as a sales person (who
   stays signed in on the PC till), Weigh & print refused on a sale / money route, scan its code at the till → line with that batch, quantity and price, no pop-up; a gone batch → pop-up; the phone offline.
 

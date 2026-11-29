@@ -15,11 +15,10 @@ describe('parseEntry', () => {
 })
 
 describe('parseEntry weight stickers (LBL-1)', () => {
-  it('reads KW<product>L<batch>X<thousandths> before the other kinds', () => {
-    expect(parseEntry('KW12L3X500')).toEqual({ kind: 'weight', productId: 12, batchId: 3, qty: 0.5 })
-    expect(parseEntry('kw12l0x1250')).toEqual({ kind: 'weight', productId: 12, batchId: 0, qty: 1.25 })
+  it('reads 98 + product + batch + thousandths before a plain barcode', () => {
+    expect(parseEntry('98000012000003000500')).toEqual({ kind: 'weight', productId: 12, batchId: 3, qty: 0.5 })
     expect(parseEntry('KQ4790001X12').kind).toBe('quick')
     expect(parseEntry('4790001').kind).toBe('barcode')
-    expect(parseEntry('KW12X1250')).toEqual({ kind: 'search', q: 'KW12X1250' })
+    expect(parseEntry('9800001200000300050').kind).toBe('barcode') // 19 digits: just a code
   })
 })

@@ -6,7 +6,7 @@
 **Goal:** Weight stickers (Code 128 carrying product, batch and weight) printed from the label pages and a phone bench
 page, sold at the till and on Pocket Cashier with no typing; shop name, packed date and expiry date as label texts.
 
-**Architecture:** A pure encode/decode of `KW<productId>L<batchId>X<thousandths>` shared by the till, Pocket and the
+**Architecture:** A pure encode/decode of `98`+product+batch+thousandths (20 digits) shared by the till, Pocket and the
 label pages. The till adds the label's batch directly (`lot` on the existing `add` action) or falls back to its normal
 add flow. A second core label kind `weight` joins the label registry (Image mode) and rides the existing Classic TSPL
 request (`format: 'CODE128'`). Weigh & print is a Shelf-style session (`App = "weigh"`, its own route list, never a
@@ -21,7 +21,7 @@ device) behind a full-screen `/weigh` route.
 - AGENTS.md hard rules: core is plugin-inert (`make check-core`); anything for the phone till goes in `pocketcashier`;
   files ≤ 500 lines; theme tokens only (`theme/guard.test.ts`); admin pages and `/weigh` work at 360 px; till stays desktop.
 - Behaviour starts in the rule book: Task 1 before any code; each later test names its rule id.
-- Code format, verbatim: `KW<productId>L<batchId>X<quantity in thousandths>`, case-insensitive; `L0` = no batch;
+- Code format (changed 2026-11-29, user): 20 digits `98PPPPPPBBBBBBQQQQQQ`; batch `000000` = no batch; weight labels ≥ 50 mm wide;
   quantity 1–999999 thousandths (0.001–999.999).
 - No price on a weight label (Price is never offered as a weight label text).
 - Packed date = the print day, text `Packed 29 Nov 2026`; expiry text `Exp 12 Mar 2027` (`en-GB`, day numeric, month short, year numeric).
@@ -41,8 +41,7 @@ device) behind a full-screen `/weigh` route.
 3. **Two bags from the same batch in one sale** → one line, quantities added (repeat-scan behaviour). Test: Task 3.
 4. **Weigh & print session reaching a sale, money, stock or admin route** → 403; and signing in there never moves the
    person off their PC till (one person, one device). Tests: Task 8.
-5. **A lowercase or partly mangled code** (`kw12l0x1250`, `KW12L0X`, `KW12X1250`, `KW0L1X5`) → lowercase reads; the
-   others are not weight codes (fall to search / unknown). Test: Task 2.
+5. **A mangled code** (19 or 21 digits, prefix not 98, product 0, quantity 0) → not a weight code (fall to search / unknown). Test: Task 2.
 
 ---
 
@@ -182,7 +181,7 @@ device) behind a full-screen `/weigh` route.
 - Produces: `type WeightLabel = { weight: string /* '1.250 kg' */; weightFirst: boolean; other: Slot; code: string; otherLines: number; otherSize: string }`;
   `WEIGHT_KIND: LabelKind<WeightLabel>` (`kind: 'weight'`, `label: 'Weight label'`, styles `classic` | `bold` | `minimal`);
   `toWeightLabel(r: LabelRequest, weightFirst: boolean, cfg): WeightLabel`.
-  Sample: other `{key:'name', text:'Red Rice (Kekulu)'}`, weight `1.250 kg`, code `KW1234L5678X1250`.
+  Sample: other `{key:'name', text:'Red Rice (Kekulu)'}`, weight `1.250 kg`, code `98001234005678001250`.
 - [ ] **Step 1: Failing tests:** each style renders the weight text and a Code 128 that decodes (reuse the decode helper
   the price styles' `decode.test.tsx` uses) to the sample's code at 50×25 and 38×25; Appearance's label styles list has a
   "Weight label" group (`labelKinds()` contains `weight`); `theme/guard.test.ts` passes.
@@ -204,7 +203,7 @@ device) behind a full-screen `/weigh` route.
   (`path` default `/till/labels`; admin passes `/admin/labels/send`).
 - [ ] **Step 1: Failing tests** (`LBL-2`, `LBL-6`, `SALE-54` print side): two lots → `BatchPick` shown, default the first;
   one lot → no picker, its id in the code; none → `L0`; typing `1.25` and Print calls `printLabel` with `kind:'weight'`,
-  classic body `{ code:'KW<id>L<batch>X1250', format:'CODE128', top/bottom = weight + other in the chosen order, count:1 }`;
+  classic body `{ code: encodeWeight(…) (`98…001250`), format:'CODE128', top/bottom = weight + other in the chosen order, count:1 }`;
   after Print the weight box is empty and focused, batch kept; Print disabled for weight ≤ 0 or > 999.999; no `price`
   option in the other-text select; the weight's position (top/bottom) sticks via `saveSlot('weight', …)`.
 - [ ] **Step 2:** run → FAIL. **Step 3:** implement. **Step 4:** run → PASS; check `LabelsTab.tsx` ≤ 500 lines.

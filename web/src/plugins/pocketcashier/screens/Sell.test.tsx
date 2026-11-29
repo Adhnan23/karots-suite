@@ -55,16 +55,16 @@ describe('weight stickers on the phone (SALE-54, SALE-55)', () => {
     const rice = { ...soap, id: 12, name: 'Red Rice', barcode: '', barcodes: [], unitAbbr: 'kg', unitAllowDecimal: true } as CopyProduct
     const seen: unknown[] = []
     render(<Sell copy={{ ...copy, products: [soap, rice] } as TillCopy} cart={initialState('retail')} dispatch={(a) => seen.push(a)} live={false} />)
-    fireEvent.change(screen.getByLabelText('Search or scan'), { target: { value: 'KW12L0X1250' } })
+    fireEvent.change(screen.getByLabelText('Search or scan'), { target: { value: '98000012000000001250' } })
     fireEvent.submit(screen.getByLabelText('Search or scan').closest('form')!)
     expect(seen).toMatchObject([{ type: 'add', product: { id: 12 }, units: 1.25 }])
   })
   it('a weight code for an item not sold by weight adds nothing and says why', () => {
-    expect(scan('KW1L0X1250')).toEqual([])
+    expect(scan('98000001000000001250')).toEqual([])
     screen.getByText("This weight sticker is for an item that can't be sold by weight now")
   })
   it('a weight code for an item not in the copy says the same', () => {
-    expect(scan('KW99L0X1250')).toEqual([])
+    expect(scan('98000099000000001250')).toEqual([])
     screen.getByText("This weight sticker is for an item that can't be sold by weight now")
   })
 })

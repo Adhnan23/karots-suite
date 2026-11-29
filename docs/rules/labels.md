@@ -11,7 +11,7 @@ Selling a weight sticker is in [sales.md](sales.md) (SALE-54, SALE-55).
 ## The words the rules use
 
 - **Price label** — the product's own barcode, two texts (name, price, fields, …).
-- **Weight label / sticker** — a bag weighed in the shop: a Code 128 `KW<productId>L<batchId>X<thousandths>` and two
+- **Weight label / sticker** — a bag weighed in the shop: a Code 128 of 20 digits, `98` + product + batch + quantity in thousandths (6 digits each), and two
   texts, one always the weight.
 - **Weigh & print** — the `/weigh` bench page, signed in on its own (`App = "weigh"`).
 
@@ -31,9 +31,11 @@ only prints; its stickers are scanned like any weight label.
 
 ## Rules
 
-- **LBL-1** A weight sticker's code is `KW<productId>L<batchId>X<thousandths>` (case doesn't matter; `L0` = no batch;
-  quantity 0.001–999.999). Encoding then decoding gives back the same product, batch and quantity; anything else is not
-  a weight code (it stays a barcode or a search).
+- **LBL-1** A weight sticker's code is 20 digits: `98`, the product id, the batch id and the quantity in thousandths,
+  6 digits each (`98001234005678001250`; batch `000000` = no batch; quantity 0.001–999.999). Encoding then decoding gives
+  back the same product, batch and quantity; anything else is not a weight code (it stays a barcode or a search). It
+  scans off a 50 mm sticker (145 modules at 2 dots, quiet zones included). *User, 2026-11-29: digits, not
+  `KW…L…X…` — that was too wide for 50 mm.*
 - **LBL-2** A weight label never shows a price; one of its two texts is always the weight with the unit (`1.250 kg`).
   *User, 2026-11-29: prices change; the till charges today's.*
 - **LBL-3** Expiry on a label: offered only for a product that tracks expiry; one batch date in stock → used; several
