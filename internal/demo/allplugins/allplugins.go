@@ -8,6 +8,7 @@ import (
 	_ "karots-suite/plugins/catalogue"
 	_ "karots-suite/plugins/clearance"
 	_ "karots-suite/plugins/combos"
+	_ "karots-suite/plugins/customerscreen"
 	_ "karots-suite/plugins/documents"
 	_ "karots-suite/plugins/pharmacy"
 	_ "karots-suite/plugins/pocketcashier"
