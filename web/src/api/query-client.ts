@@ -1,9 +1,13 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import { redirectFor } from './session'
 
+/** Pages with their own sign-in (Weigh & print) show it again instead of leaving. */
+const OWN_SIGN_IN = ['/weigh']
+
 /** Any query/mutation hitting an expired/locked/forced-PIN session navigates away. */
 function onSessionError(err: unknown) {
   const to = redirectFor(err)
+  if (OWN_SIGN_IN.includes(window.location.pathname)) return
   if (to && window.location.pathname !== to) window.location.assign(to)
 }
 

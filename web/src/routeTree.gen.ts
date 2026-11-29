@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LockRouteImport } from './routes/lock'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as WeighRouteImport } from './routes/weigh'
 import { Route as AuthedAdminRouteImport } from './routes/_authed/admin'
 import { Route as AuthedTillRouteImport } from './routes/_authed/till'
 import { Route as AccountPinRouteImport } from './routes/account.pin'
@@ -123,6 +124,11 @@ const LockRoute = LockRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WeighRoute = WeighRouteImport.update({
+  id: '/weigh',
+  path: '/weigh',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthedAdminRoute = AuthedAdminRouteImport.update({
@@ -623,6 +629,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/lock': typeof LockRoute
   '/login': typeof LoginRoute
+  '/weigh': typeof WeighRoute
   '/admin': typeof AuthedAdminRouteWithChildren
   '/till': typeof AuthedTillRouteWithChildren
   '/account/pin': typeof AccountPinRoute
@@ -720,6 +727,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/lock': typeof LockRoute
   '/login': typeof LoginRoute
+  '/weigh': typeof WeighRoute
   '/account/pin': typeof AccountPinRoute
   '/admin/activity': typeof AuthedAdminActivityRoute
   '/admin/cashflow': typeof AuthedAdminCashflowRoute
@@ -817,6 +825,7 @@ export interface FileRoutesById {
   '/_authed': typeof AuthedRouteWithChildren
   '/lock': typeof LockRoute
   '/login': typeof LoginRoute
+  '/weigh': typeof WeighRoute
   '/_authed/admin': typeof AuthedAdminRouteWithChildren
   '/_authed/till': typeof AuthedTillRouteWithChildren
   '/account/pin': typeof AccountPinRoute
@@ -916,6 +925,7 @@ export interface FileRouteTypes {
     | '/'
     | '/lock'
     | '/login'
+    | '/weigh'
     | '/admin'
     | '/till'
     | '/account/pin'
@@ -1013,6 +1023,7 @@ export interface FileRouteTypes {
     | '/'
     | '/lock'
     | '/login'
+    | '/weigh'
     | '/account/pin'
     | '/admin/activity'
     | '/admin/cashflow'
@@ -1109,6 +1120,7 @@ export interface FileRouteTypes {
     | '/_authed'
     | '/lock'
     | '/login'
+    | '/weigh'
     | '/_authed/admin'
     | '/_authed/till'
     | '/account/pin'
@@ -1208,6 +1220,7 @@ export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
   LockRoute: typeof LockRoute
   LoginRoute: typeof LoginRoute
+  WeighRoute: typeof WeighRoute
   AccountPinRoute: typeof AccountPinRoute
   XKeySplatRoute: typeof XKeySplatRoute
 }
@@ -1240,6 +1253,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/weigh': {
+      id: '/weigh'
+      path: '/weigh'
+      fullPath: '/weigh'
+      preLoaderRoute: typeof WeighRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authed/admin': {
@@ -2113,6 +2133,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
   LockRoute: LockRoute,
   LoginRoute: LoginRoute,
+  WeighRoute: WeighRoute,
   AccountPinRoute: AccountPinRoute,
   XKeySplatRoute: XKeySplatRoute,
 }

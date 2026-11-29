@@ -2,7 +2,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Printer } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { api } from '@/api/client'
+import { api, ApiError } from '@/api/client'
 import type { DetailRow, LabelRequest, Lot, TillProduct } from '@/api/types.gen'
 import { Button } from '@/components/ui/button'
 import { LabelView } from '@/features/print/labels/LabelView'
@@ -22,14 +22,18 @@ const CHIP = 'rounded-pill border border-border px-3 py-1.5 text-[13px] font-sem
 
 export type Printed = { name: string; weight: string; at: Date }
 
+/** A print that never reached the server: nothing was printed, and nothing waits to print later. */
+export const NO_PC = "The PC can't be reached — nothing was printed"
+
 /** A weight sticker run for one bag (LBL-1, LBL-2): the batch picked once, then
  * weigh → type → Print → next; the weight box clears and keeps focus. */
-export function WeightDesigner({ p, sym, defSize, path = '/till/labels', onPrinted }: {
+export function WeightDesigner({ p, sym, defSize, path = '/till/labels', onPrinted, onFail }: {
   p: TillProduct
   sym: string
   defSize: string
   path?: string
   onPrinted?: (row: Printed) => void
+  onFail?: (err: unknown) => void // default: a toast
 }) {
   const cfg = useSuspenseQuery(configQuery).data
   const lots = useQuery({ queryKey: ['till', 'lots', p.id], queryFn: () => api<Lot[]>(`/till/products/${p.id}/lots`) }).data ?? []
@@ -67,7 +71,8 @@ export function WeightDesigner({ p, sym, defSize, path = '/till/labels', onPrint
       toast.success(`${p.name} · ${text}`)
       setWeight('')
     } catch (err) {
-      toast.error(errMsg(err))
+      if (onFail) onFail(err)
+      else toast.error(err instanceof ApiError ? errMsg(err) : NO_PC)
     } finally {
       setBusy(false)
       box.current?.focus()
@@ -89,8 +94,8 @@ export function WeightDesigner({ p, sym, defSize, path = '/till/labels', onPrint
       <div className="grid grid-cols-2 gap-3">
         <label className={LABEL}>Weight goes
           <select aria-label="Weight goes" value={where} onChange={(e) => { setWhere(e.target.value); saveSlot('weight', e.target.value) }} className={cn(FIELD, 'appearance-auto')}>
-            <option value="top">On top</option>
-            <option value="bottom">At the bottom</option>
+            <option value="top">Top</option>
+            <option value="bottom">Bottom</option>
           </select>
         </label>
         <label className={LABEL}>Other text
@@ -100,7 +105,7 @@ export function WeightDesigner({ p, sym, defSize, path = '/till/labels', onPrint
           </select>
         </label>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2">
         <label className={LABEL}>Copies
           <input aria-label="Copies" inputMode="numeric" value={count} onChange={(e) => setCount(Math.min(200, Number(e.target.value.replace(/\D/g, '')) || 1))}
             className={cn(FIELD, 'text-center tabular-nums')} />
