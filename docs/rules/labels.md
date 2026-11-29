@@ -49,3 +49,6 @@ only prints; its stickers are scanned like any weight label.
 - **LBL-7** A weight above what the chosen batch has left (or above the stock, with no batch) is warned about on the
   page, never refused: the scale is right and the count may not be; the till sells the bag whole (SALE-54).
   *User, 2026-11-29.*
+- **LBL-8** Scanning a weight sticker on the Write-off tab picks its item with the bag's weight and its batch (when
+  that batch still has stock; else oldest first). It only fills the form: the person still chooses the reason and
+  saves. *User, 2026-11-29.*

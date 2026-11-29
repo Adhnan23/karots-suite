@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { Search } from 'lucide-react'
 import { useState } from 'react'
 import type { TillProduct } from '@/api/types.gen'
+import { decodeWeight, type WeightCode } from '@/features/print/labels/weightCode'
 import { money, qtyText } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { searchQuery } from '@/features/till/api'
@@ -9,12 +10,13 @@ import { FIELD } from '@/features/till/ui'
 import { PaneTitle } from './ui'
 
 /** Find a product: type or scan, ↑/↓ to move, Enter to pick. */
-export function ProductFind({ title, sym, picked, onPick, filter }: {
+export function ProductFind({ title, sym, picked, onPick, filter, onWeight }: {
   title: string
   sym: string
   picked: number | null
   onPick: (p: TillProduct) => void
   filter?: (p: TillProduct) => boolean
+  onWeight?: (w: WeightCode) => void // a scanned weight sticker (LBL-8); without it the code is just searched
 }) {
   const [q, setQ] = useState('')
   const [cur, setCur] = useState(0)
@@ -25,6 +27,8 @@ export function ProductFind({ title, sym, picked, onPick, filter }: {
   // A scan types the code and hits Enter before the list catches up: resolve the
   // top hit for exactly what's typed. ↑/↓ means the user chose from what they see.
   const pickEnter = async () => {
+    const w = onWeight && decodeWeight(q)
+    if (w) { setQ(''); return onWeight!(w) }
     if (cur > 0) return pick(items[cur])
     const fresh = (await qc.query(searchQuery(q))).items.filter((p) => !filter || filter(p))
     pick(fresh[0])

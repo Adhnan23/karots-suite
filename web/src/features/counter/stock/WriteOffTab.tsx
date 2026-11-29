@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { Lot, TillProduct, WriteOffRequest } from '@/api/types.gen'
+import type { WeightCode } from '@/features/print/labels/weightCode'
 import { Button } from '@/components/ui/button'
 import { money, num, qtyText } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -25,9 +26,20 @@ const LABEL = 'flex flex-col gap-1.5 text-[13px] font-semibold text-muted-foregr
 export function WriteOffTab() {
   const cfg = useSuspenseQuery(configQuery).data
   const [p, setP] = useState<TillProduct | null>(null)
+  const [bag, setBag] = useState<WeightCode | null>(null) // a scanned weight sticker fills the form (LBL-8)
+  const pick = (x: TillProduct) => { setBag(null); setP(x) }
+  async function weighed(w: WeightCode) {
+    try {
+      const x = await api<TillProduct>(`/till/products/${w.productId}`)
+      setBag(w)
+      setP(x)
+    } catch (err) {
+      toast.error(errMsg(err, 'No item for that weight sticker'))
+    }
+  }
   return (
-    <CounterPage aside={p ? <WriteOffForm key={p.id} p={p} sym={cfg.symbol} onDone={() => setP(null)} /> : <Empty />} flush>
-      <ProductFind title="Write-off" sym={cfg.symbol} picked={p?.id ?? null} onPick={setP} filter={(x) => !x.isService} />
+    <CounterPage aside={p ? <WriteOffForm key={`${p.id}-${bag?.batchId}-${bag?.qty}`} p={p} sym={cfg.symbol} bag={bag} onDone={() => { setP(null); setBag(null) }} /> : <Empty />} flush>
+      <ProductFind title="Write-off" sym={cfg.symbol} picked={p?.id ?? null} onPick={pick} onWeight={(w) => void weighed(w)} filter={(x) => !x.isService} />
     </CounterPage>
   )
 }
@@ -36,12 +48,14 @@ function Empty() {
   return <p className="m-auto max-w-[260px] p-8 text-center text-faint">Pick a product on the left to take it out of stock.</p>
 }
 
-function WriteOffForm({ p, sym, onDone }: { p: TillProduct; sym: string; onDone: () => void }) {
+function WriteOffForm({ p, sym, bag, onDone }: { p: TillProduct; sym: string; bag?: WeightCode | null; onDone: () => void }) {
   const qc = useQueryClient()
   const lots = useQuery({ queryKey: ['till', 'lots', p.id], queryFn: () => api<Lot[]>(`/till/products/${p.id}/lots`) }).data ?? []
-  const [lot, setLot] = useState(0) // 0 = oldest first (FEFO)
+  const [picked, setLot] = useState<number | null>(null)
+  // 0 = oldest first (FEFO); a weight sticker's batch while it still has stock.
+  const lot = picked ?? (bag && lots.some((l) => l.batchId === bag.batchId && num(l.qtyRemaining) > 0) ? bag.batchId : 0)
   const [reason, setReason] = useState<string>('damage')
-  const [qty, setQty] = useState('1')
+  const [qty, setQty] = useState(bag ? String(bag.qty) : '1')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [from, setFrom] = useState<Where>('')
