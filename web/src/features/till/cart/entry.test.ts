@@ -13,3 +13,13 @@ describe('parseEntry', () => {
     expect(parseEntry('   ')).toEqual({ kind: 'empty' })
   })
 })
+
+describe('parseEntry weight stickers (LBL-1)', () => {
+  it('reads KW<product>L<batch>X<thousandths> before the other kinds', () => {
+    expect(parseEntry('KW12L3X500')).toEqual({ kind: 'weight', productId: 12, batchId: 3, qty: 0.5 })
+    expect(parseEntry('kw12l0x1250')).toEqual({ kind: 'weight', productId: 12, batchId: 0, qty: 1.25 })
+    expect(parseEntry('KQ4790001X12').kind).toBe('quick')
+    expect(parseEntry('4790001').kind).toBe('barcode')
+    expect(parseEntry('KW12X1250')).toEqual({ kind: 'search', q: 'KW12X1250' })
+  })
+})
