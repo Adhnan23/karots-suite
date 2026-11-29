@@ -96,9 +96,9 @@ func applyInstalled(c shopconf.Conf, installed map[string]string, open string) (
 	return c, kept
 }
 
-// saveChoices records this PC's kiosk / background pick for the next Update.
+// saveChoices records this PC's kiosk / background pick and its second screen for the next Update.
 func saveChoices(j *Job) error {
-	raw, _ := json.Marshal(map[string]string{"open": j.Conf.Open})
+	raw, _ := json.Marshal(map[string]any{"open": j.Conf.Open, "secondScreen": j.SecondScreen})
 	return os.WriteFile(at(joinOS(j, j.Conf.InstallDir, choicesFile)), raw, 0o644)
 }
 

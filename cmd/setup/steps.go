@@ -34,11 +34,12 @@ type Job struct {
 	Run      Runner
 	Log      io.Writer
 
-	Kept       []string // an Update: settings kept from this PC (shown on the page)
-	FromMode   string   // an Update that changes the mode: the installed one ("file" | "server"), else ""
-	ChangeMode bool     // the person confirmed that mode change (page tick / -change-mode)
-	KeepDir    string   // the Karots backups folder picked on the page ("" = keepDir's default)
-	Restore    string   // a backup file to bring back (a first install, or the before-move one)
+	Kept         []string // an Update: settings kept from this PC (shown on the page)
+	FromMode     string   // an Update that changes the mode: the installed one ("file" | "server"), else ""
+	ChangeMode   bool     // the person confirmed that mode change (page tick / -change-mode)
+	KeepDir      string   // the Karots backups folder picked on the page ("" = keepDir's default)
+	Restore      string   // a backup file to bring back (a first install, or the before-move one)
+	SecondScreen bool     // this PC's choice: a customer-facing page on its second monitor (SET-12)
 
 	Uninstall      bool   // remove Karots from this PC (Steps = uninstallSteps)
 	RemovePostgres bool   // uninstall: PostgreSQL goes too (off unless ticked)
@@ -187,6 +188,9 @@ func Steps(j *Job) []Step {
 		{ID: "open", Title: "Open the till", Applies: always, Do: pick(linuxOpen, windowsOpen),
 			Detail: func(j *Job) string {
 				if j.Role == RoleCashier || j.Conf.Open == "kiosk" {
+					if j.SecondScreen {
+						return "Open the till full-screen when someone signs in to this PC, and the customer screen on the second monitor"
+					}
 					return "Open the till full-screen when someone signs in to this PC"
 				}
 				return "Run in the background, with a Karots Suite shortcut on the desktop"

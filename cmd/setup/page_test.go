@@ -323,3 +323,26 @@ func TestCashierFollowsThisPCsSystem(t *testing.T) {
 		t.Fatalf("same system: %v main %q", err, j.MainOS)
 	}
 }
+
+// SET-12: the page's Second screen tick reaches the job and comes back in the plan.
+func TestPagePlanSecondScreen(t *testing.T) {
+	var p struct {
+		SecondScreen bool
+		Steps        []struct{ ID, Detail string }
+	}
+	rec := call(testPage(Steps), "GET", "/api/plan?role=server&open=kiosk&secondScreen=true", "", true)
+	json.Unmarshal(rec.Body.Bytes(), &p)
+	if !p.SecondScreen {
+		t.Fatalf("secondScreen lost: %s", rec.Body)
+	}
+	for _, s := range p.Steps {
+		if s.ID == "open" && !strings.Contains(s.Detail, "customer screen on the second monitor") {
+			t.Fatalf("open step doesn't say it: %q", s.Detail)
+		}
+	}
+	rec = call(testPage(Steps), "GET", "/api/plan?role=server&open=kiosk", "", true)
+	json.Unmarshal(rec.Body.Bytes(), &p)
+	if p.SecondScreen {
+		t.Fatalf("on with nothing chosen: %s", rec.Body)
+	}
+}

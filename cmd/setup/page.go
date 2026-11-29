@@ -31,8 +31,13 @@ func pageHandler(token string, mk func(Choice) (*Job, error), steps func(*Job) [
 		q := r.URL.Query()
 		keep, _ := strconv.Atoi(q.Get("backupKeep"))
 		yes := func(k string) bool { return q.Get(k) == "true" }
-		j, err := mk(Choice{Role: Role(q.Get("role")), Address: q.Get("address"), Open: q.Get("open"), BackupDir: q.Get("backupDir"), BackupEvery: q.Get("backupEvery"), BackupKeep: keep, CopyDir: q.Get("copyDir"),
-			Uninstall: yes("uninstall"), RemovePostgres: yes("removePostgres"), ChangeMode: yes("changeMode"), Restore: q.Get("restore"), KeepDir: q.Get("keepDir")})
+		ch := Choice{Role: Role(q.Get("role")), Address: q.Get("address"), Open: q.Get("open"), BackupDir: q.Get("backupDir"), BackupEvery: q.Get("backupEvery"), BackupKeep: keep, CopyDir: q.Get("copyDir"),
+			Uninstall: yes("uninstall"), RemovePostgres: yes("removePostgres"), ChangeMode: yes("changeMode"), Restore: q.Get("restore"), KeepDir: q.Get("keepDir")}
+		if v := q.Get("secondScreen"); v != "" {
+			b := v == "true"
+			ch.SecondScreen = &b
+		}
+		j, err := mk(ch)
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, err.Error())
 			return
@@ -58,14 +63,15 @@ func pageHandler(token string, mk func(Choice) (*Job, error), steps func(*Job) [
 			TillURL     string   `json:"tillUrl"`
 			Steps       []step   `json:"steps"`
 
-			FromMode  string        `json:"fromMode"`  // an Update that changes the mode: the installed one
-			KeepDir   string        `json:"keepDir"`   // the Karots backups folder
-			Backups   []foundBackup `json:"backups"`   // newest first
-			MainOS    string        `json:"mainOs"`    // the main PC's system, when this PC runs another
-			LocalDB   bool          `json:"localDb"`   // server mode with PostgreSQL on this PC (uninstall can remove it)
-			CloudNote string        `json:"cloudNote"` // Karots cloud couldn't be listed
+			FromMode  string        `json:"fromMode"`     // an Update that changes the mode: the installed one
+			KeepDir   string        `json:"keepDir"`      // the Karots backups folder
+			Backups   []foundBackup `json:"backups"`      // newest first
+			MainOS    string        `json:"mainOs"`       // the main PC's system, when this PC runs another
+			LocalDB   bool          `json:"localDb"`      // server mode with PostgreSQL on this PC (uninstall can remove it)
+			CloudNote string        `json:"cloudNote"`    // Karots cloud couldn't be listed
+			Second    bool          `json:"secondScreen"` // a customer-facing page on the second monitor (SET-12)
 		}{j.Conf.Shop, j.Conf.InstallID, j.Conf.Mode, j.Conf.Open, j.backupDir(), orDefault(j.Conf.Env["BACKUP_INTERVAL"], "6h"), atoiOr(j.Conf.Env["BACKUP_KEEP"], 28), j.Conf.Env["BACKUP_COPY_DIR"], j.Updating, j.Kept, j.Address, j.Conf.LanAddress, j.tillURL(), nil,
-			j.FromMode, j.keepDir(), findBackups(j), osName(j.MainOS), j.localDB(), ""}
+			j.FromMode, j.keepDir(), findBackups(j), osName(j.MainOS), j.localDB(), "", j.SecondScreen}
 		out.CloudNote = j.cloudNote
 		for _, s := range steps(j) {
 			d := s.Title

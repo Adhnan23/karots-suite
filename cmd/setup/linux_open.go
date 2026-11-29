@@ -37,6 +37,10 @@ func linuxOpen(j *Job) error {
 	fmt.Fprintf(j.Log, "kiosk browser: %s\n", browser)
 	kiosk := joinOS(j, j.Conf.InstallDir, "kiosk.sh")
 	profile := "$HOME/.karots-kiosk"
+	second, stop := "", ""
+	if secondOK(j, family) {
+		second, stop = linuxSecond(browser, family), `touch "$SECOND_EXIT"; `
+	}
 	script := fmt.Sprintf(`#!/usr/bin/env bash
 # Opens the till full-screen once it answers. Written by karots-setup.
 URL=%q
@@ -44,15 +48,15 @@ SENTINEL=/tmp/karots-kiosk-exit
 mkdir -p "%s"
 command -v curl >/dev/null && for _ in $(seq 1 60); do curl -fsS "$URL/health" >/dev/null 2>&1 && break; sleep 2; done
 xset s off -dpms s noblank 2>/dev/null || true
-# Relaunch loop: Alt+F4 or a crash reopens the till. The only way out is the
+%s# Relaunch loop: Alt+F4 or a crash reopens the till. The only way out is the
 # admin / support kiosk-exit hotkey, which writes $SENTINEL and closes the browser.
 rm -f "$SENTINEL"
 while true; do
   %s %s
-  [ -e "$SENTINEL" ] && { rm -f "$SENTINEL"; break; }
+  [ -e "$SENTINEL" ] && { rm -f "$SENTINEL"; %sbreak; }
   sleep 1
 done
-`, j.tillURL(), profile, browser, kioskArgs(family, "$URL", profile))
+`, j.tillURL(), profile, second, browser, kioskArgs(family, "$URL", profile), stop)
 	if err := writeAs(j, kiosk, []byte(script), 0o755); err != nil {
 		return err
 	}

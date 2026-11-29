@@ -56,6 +56,15 @@ foreach ($p in @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${en
 	kiosk := joinOS(j, dir, "kiosk.cmd")
 	// Relaunch loop: Alt+F4 or a crash reopens the till; only the admin / support
 	// kiosk-exit hotkey (it writes %SENTINEL%) lets it stop on the desktop.
+	second, stop := "", ""
+	if secondOK(j, family) {
+		k2 := joinOS(j, dir, "kiosk2.cmd")
+		if err := retryWrite(func() error { return os.WriteFile(at(k2), []byte(windowsSecond(j, browser, family)), 0o644) }); err != nil {
+			return err
+		}
+		second = fmt.Sprintf("if exist \"%%TEMP%%\\%s\" del \"%%TEMP%%\\%s\"\nstart \"\" /b cmd /c \"%s\"\n", secondExit, secondExit, k2)
+		stop = fmt.Sprintf(` & echo.>"%%TEMP%%\%s"`, secondExit)
+	}
 	script := strings.ReplaceAll(fmt.Sprintf(`@echo off
 set SENTINEL=%%TEMP%%\karots-kiosk-exit
 if exist "%%SENTINEL%%" del "%%SENTINEL%%"
@@ -65,13 +74,14 @@ curl -s -o NUL %[1]s/health && goto launch
 timeout /t 2 >NUL
 goto wait
 :launch
+%[5]s:again
 start "" /wait "%[2]s" %[4]s
-if exist "%%SENTINEL%%" ( del "%%SENTINEL%%" & goto end )
+if exist "%%SENTINEL%%" ( del "%%SENTINEL%%"%[6]s & goto end )
 timeout /t 1 >NUL
-goto launch
+goto again
 :end
 exit /b 0
-`, j.tillURL(), browser, profile, kioskArgs(family, j.tillURL(), profile)), "\n", "\r\n")
+`, j.tillURL(), browser, profile, kioskArgs(family, j.tillURL(), profile), second, stop), "\n", "\r\n")
 	if err := retryWrite(func() error { return os.WriteFile(at(kiosk), []byte(script), 0o644) }); err != nil {
 		return err
 	}
@@ -99,4 +109,5 @@ const windowsKioskTask = "KarotsSuiteKiosk"
 
 // noKiosk removes a kiosk set up before (a shop switched to background).
 var noKiosk = `Unregister-ScheduledTask -TaskName '` + windowsKioskTask + `' -Confirm:$false -ErrorAction SilentlyContinue
-Remove-Item -Path (Join-Path ([Environment]::GetFolderPath('CommonStartup')) 'Karots Suite Kiosk.lnk') -ErrorAction SilentlyContinue`
+Remove-Item -Path (Join-Path ([Environment]::GetFolderPath('CommonStartup')) 'Karots Suite Kiosk.lnk') -ErrorAction SilentlyContinue
+New-Item -ItemType File -Force -Path (Join-Path $env:TEMP '` + secondExit + `') | Out-Null`

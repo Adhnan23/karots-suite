@@ -175,13 +175,14 @@ func randToken() string {
 // Choice is what the person at the PC picked on the page (or with -yes flags).
 // Empty Open / BackupDir keep the Shop Builder's defaults.
 type Choice struct {
-	Role        Role   `json:"role"`
-	Address     string `json:"address"`     // cashier PC: the main PC
-	Open        string `json:"open"`        // kiosk | background
-	BackupDir   string `json:"backupDir"`   // where automatic backups go
-	BackupEvery string `json:"backupEvery"` // 1h, 6h, 24h…
-	BackupKeep  int    `json:"backupKeep"`  // newest backups kept
-	CopyDir     string `json:"copyDir"`     // also copy backups here (USB / network folder)
+	Role         Role   `json:"role"`
+	Address      string `json:"address"`      // cashier PC: the main PC
+	Open         string `json:"open"`         // kiosk | background
+	BackupDir    string `json:"backupDir"`    // where automatic backups go
+	BackupEvery  string `json:"backupEvery"`  // 1h, 6h, 24h…
+	BackupKeep   int    `json:"backupKeep"`   // newest backups kept
+	CopyDir      string `json:"copyDir"`      // also copy backups here (USB / network folder)
+	SecondScreen *bool  `json:"secondScreen"` // a customer-facing page on the second monitor (nil = keep this PC's, SET-12)
 
 	Uninstall      bool   `json:"uninstall"`      // remove Karots from this PC
 	RemovePostgres bool   `json:"removePostgres"` // uninstall: PostgreSQL goes too
@@ -217,6 +218,9 @@ func jobIn(dir string, ch Choice) (*Job, error) {
 		return nil, err
 	}
 	j.Updating, j.Kept = updating, kept
+	if ch.SecondScreen == nil { // this PC's own choice, either role (SET-12); the page's tick set it in applyChoice
+		j.SecondScreen = updating && installedSecond(c.InstallDir)
+	}
 	if updating && j.Role != RoleCashier {
 		if m := installedMode(c.InstallDir); m != "" && m != c.Mode {
 			j.FromMode = m
@@ -288,6 +292,9 @@ func applyChoice(c shopconf.Conf, dir string, ch Choice) (*Job, error) {
 	j := &Job{Conf: c, Role: ch.Role, MainOS: mainOS, Dir: dir, Run: osRunner{}, Log: os.Stdout, User: shopUser(),
 		Uninstall: ch.Uninstall, RemovePostgres: ch.RemovePostgres, ChangeMode: ch.ChangeMode,
 		Restore: strings.TrimSpace(ch.Restore), KeepDir: strings.TrimSpace(ch.KeepDir)}
+	if ch.SecondScreen != nil {
+		j.SecondScreen = *ch.SecondScreen
+	}
 	if d := env["BACKUP_COPY_DIR"]; d != "" && sameDir(c.OS, d, j.backupDir()) {
 		return nil, fmt.Errorf("the copy folder is where the backups already are — pick another (a USB stick, a network folder)")
 	}

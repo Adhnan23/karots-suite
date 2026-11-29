@@ -153,6 +153,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
       <div class="addr"><input id="address" placeholder="192.168.1.10" autocomplete="off" spellcheck="false"><button class="btn" id="test">Test</button></div>
       <div class="hint" id="testMsg">The main PC's address on the shop's network, e.g. 192.168.1.10.</div>
     </div>
+    <label class="check" id="secondRow" hidden><input type="checkbox" id="second"><span>Customer screen on the second monitor <small class="hint">(a second monitor facing the customer: it shows the sale, the change and the shop's pictures; needs Chrome or Edge)</small></span></label>
   </section>
   <section class="panel">
     <h2>What will happen</h2>
@@ -190,13 +191,14 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 const $ = (id) => document.getElementById(id)
 const token = new URLSearchParams(location.search).get('t') || ''
 const H = { 'X-Setup-Token': token, 'Content-Type': 'application/json' }
-const st = { role: 'server', plan: null, running: false, open: '', backup: '', uninstall: false, pickFor: 'backupDir', restore: '', allBackups: false }
+const st = { role: 'server', plan: null, running: false, open: '', backup: '', uninstall: false, pickFor: 'backupDir', restore: '', allBackups: false, second: null }
 const choice = () => {
   if (!st.plan) return { role: st.role, address: $('address').value.trim(), open: st.open } // first load: the shop's / this PC's values
+  const second = st.second === null ? {} : { secondScreen: st.second }
   const main = st.role === 'server', d = st.plan.defaults
   const dir = $('backupDir').value.trim(), copyDir = $('copyDir').value.trim(), every = $('every').value, keep = parseInt($('keep').value, 10) || 0
   const keepDir = $('keepDir').value.trim(), restore = $('restorePath').value.trim() || st.restore
-  return { role: st.role, address: $('address').value.trim(), open: st.open,
+  return { ...second, role: st.role, address: $('address').value.trim(), open: st.open,
     backupDir: main && dir !== d.dir ? dir : '', backupEvery: main && every !== d.every ? every : '', backupKeep: main && keep !== d.keep ? keep : 0, copyDir: main && copyDir !== d.copyDir ? copyDir : '',
     uninstall: st.uninstall, removePostgres: st.uninstall && $('removePg').checked, changeMode: $('changeMode').checked,
     restore: main && !st.uninstall && !st.plan.updating ? restore : '', keepDir: keepDir !== d.keepDir ? keepDir : '',
@@ -252,7 +254,7 @@ async function plan() {
   const p = await res.json()
   if (!res.ok) { $('steps').innerHTML = ''; $('testMsg').textContent = p.error; $('testMsg').className = 'hint bad'; $('go').disabled = true; return }
   if (!st.plan) {
-    st.open = p.open; $('backupDir').value = p.backupDir; $('every').value = p.backupEvery; $('keep').value = p.backupKeep; $('keepDir').value = p.keepDir; $('copyDir').value = p.copyDir
+    st.open = p.open; st.second = !!p.secondScreen; $('backupDir').value = p.backupDir; $('every').value = p.backupEvery; $('keep').value = p.backupKeep; $('keepDir').value = p.keepDir; $('copyDir').value = p.copyDir
     p.defaults = { dir: p.backupDir, every: p.backupEvery, keep: p.backupKeep, keepDir: p.keepDir, copyDir: p.copyDir }
     // A backup is there (next to Setup, on this PC, the copy folder, Karots cloud): bring it back —
     // the one next to Setup, else the newest. "Start a new shop" is the last choice.
@@ -261,6 +263,8 @@ async function plan() {
   } else p.defaults = st.plan.defaults
   st.plan = p
   for (const b of document.querySelectorAll('[data-open]')) b.setAttribute('aria-pressed', b.dataset.open === st.open)
+  $('second').checked = !!st.second
+  $('secondRow').hidden = st.uninstall || !(st.role === 'cashier' || st.open === 'kiosk')
   $('shop').textContent = p.shop; document.title = 'Karots Setup — ' + p.shop
   $('serverSub').textContent = p.mainOs ? 'This shop\'s main PC runs ' + p.mainOs + ', so this PC can only be a cashier PC.'
     : p.mode === 'file' ? 'Runs the till, and keeps the shop\'s data on this PC.' : 'Runs the till for the shop.'
@@ -409,6 +413,7 @@ $('pkMake').onclick = async () => {
 $('address').onchange = plan
 $('keepDir').onchange = plan
 $('removePg').onchange = plan
+$('second').onchange = () => { st.second = $('second').checked; plan() }
 $('changeMode').onchange = plan
 $('restorePath').onchange = () => { drawBackups(); plan() }
 $('uninstall').onclick = () => { st.uninstall = !st.uninstall; plan() }
