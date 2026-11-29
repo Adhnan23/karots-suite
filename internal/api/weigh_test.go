@@ -44,7 +44,8 @@ func TestLBL5_WeighSession(t *testing.T) {
 				{http.MethodPost, "/api/v1/admin/stock/adjust"}, {http.MethodGet, "/api/v1/admin/products"}, {http.MethodGet, "/api/v1/till/customers"},
 			} {
 				r := te.on("dev-W", c.method, c.path, map[string]any{}, w)
-				if r.Code != http.StatusForbidden || errMsg(r) != "Weigh & print can't do that" {
+				// A sign-in answer, so a till whose cookie became a weigh session asks to sign in (never stuck).
+				if r.Code != http.StatusUnauthorized || errCode(r) != "UNAUTHORIZED" || errMsg(r) != "Weigh & print can't do that — sign in again" {
 					t.Fatalf("weigh reached %s %s: %d %s", c.method, c.path, r.Code, r.Body)
 				}
 			}

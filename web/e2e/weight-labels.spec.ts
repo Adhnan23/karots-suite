@@ -107,7 +107,7 @@ test('weigh at the bench, sell at the till', async ({ browser }) => {
   expect(await printed(() => bench.getByRole('button', { name: 'Print 0.500 kg' }).click())).toContain('BITMAP 0,0,50,200,0,')
 
   // A bench session can't sell.
-  expect((await bench.request.post('/api/v1/till/sales', { data: {} })).status()).toBe(403)
+  expect((await bench.request.post('/api/v1/till/sales', { data: {} })).status()).toBe(401)
   // The sales person never left the PC till.
   expect((await pc.request.get('/api/v1/till/config')).ok()).toBe(true)
   await pc.reload()

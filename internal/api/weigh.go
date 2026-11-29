@@ -36,7 +36,9 @@ func fromWeigh(c echo.Context) bool { return middleware.TokenApp(c) == weighApp 
 func weighGate(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		if fromWeigh(c) && !slices.Contains(weighRoutes, c.Request().Method+" "+c.Path()) {
-			return apperr.Forbidden("Weigh & print can't do that")
+			// A sign-in answer: a till tab whose cookie became a weigh session goes to
+			// /login instead of being stuck on refusals (never stop a sale).
+			return apperr.Unauthorized("Weigh & print can't do that — sign in again")
 		}
 		return next(c)
 	}

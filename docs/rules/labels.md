@@ -43,7 +43,8 @@ only prints; its stickers are scanned like any weight label.
   On a weight label it is the chosen batch's date.
 - **LBL-4** Packed date is the day the label is printed.
 - **LBL-5** A Weigh & print session reaches only its routes (find products and their lots, label previews and
-  printing, the till config); it is never a device under one person, one device (signing in there never takes the
+  printing, the till config) — any other route answers "sign in again", so a till whose browser signed in at
+  /weigh asks for a sign-in instead of getting stuck; it is never a device under one person, one device (signing in there never takes the
   person off their PC till); a deactivated person can't sign in.
 - **LBL-6** Only a product whose unit allows decimals, active and not a service, gets a weight label.
 - **LBL-7** A weight above what the chosen batch has left (or above the stock, with no batch) is warned about on the
