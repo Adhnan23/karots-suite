@@ -70,8 +70,9 @@ func (h *handlers) Login(c echo.Context) error {
 		return err
 	}
 	token := pair.AccessToken
-	if shelf {
-		if token, err = h.d.Auth.WithApp(token, shelfApp); err != nil {
+	if app, _ := c.Get(loginAppKey).(string); app == shelfApp || app == weighApp {
+		// Karots Shelf and Weigh & print sign in as the person, never as their device.
+		if token, err = h.d.Auth.WithApp(token, app); err != nil {
 			return err
 		}
 	} else if err := h.takeDevice(c, pair.User.ID, label); err != nil {

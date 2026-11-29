@@ -24,7 +24,8 @@ export interface LoginRequest {
    */
   deviceLabel?: string;
   /**
-   * App is "shelf" for Karots Shelf: only a person who may use it signs in,
+   * App is "shelf" for Karots Shelf (only a person who may use it signs in) or
+   * "weigh" for Weigh & print (LBL-5); either is never the person's device,
    * and the sign-in never takes their one device (a till stays where it is).
    */
   app?: string;

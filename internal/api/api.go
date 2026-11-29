@@ -54,7 +54,7 @@ func Register(e *echo.Echo, d Deps) {
 	h.machines = printmachines.NewService(d.DB)
 	h.screens = screens.New(d.DB)
 	printing.SetMachineSender(h.machines.Send)
-	h.protected = []echo.MiddlewareFunc{jwt, shelfGate, middleware.RequireUnlocked(), middleware.RequirePinChosen(), h.onDevice, noMoney, h.machinePrinters}
+	h.protected = []echo.MiddlewareFunc{jwt, shelfGate, weighGate, middleware.RequireUnlocked(), middleware.RequirePinChosen(), h.onDevice, noMoney, h.machinePrinters}
 
 	v1 := e.Group("/api/v1")
 	v1.GET("/auth/login-info", h.LoginInfo)
