@@ -1,0 +1,7 @@
+{
+  "key": "customerscreen",
+  "name": "Customer screen",
+  "import": "karots-suite/plugins/customerscreen",
+  "version": "1.0.0",
+  "description": "A screen facing the customer: the cart, the savings and the total as the cashier rings them up, the change after Pay, and the shop's own pictures and muted videos when nobody's buying. Four designs; the shop sets its colours and lines. A second monitor now, a tablet later."
+}
