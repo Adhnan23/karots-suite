@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LockRouteImport } from './routes/lock'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as SecondScreenRouteImport } from './routes/second-screen'
 import { Route as WeighRouteImport } from './routes/weigh'
 import { Route as AuthedAdminRouteImport } from './routes/_authed/admin'
 import { Route as AuthedTillRouteImport } from './routes/_authed/till'
@@ -125,6 +126,11 @@ const LockRoute = LockRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SecondScreenRoute = SecondScreenRouteImport.update({
+  id: '/second-screen',
+  path: '/second-screen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WeighRoute = WeighRouteImport.update({
@@ -635,6 +641,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/lock': typeof LockRoute
   '/login': typeof LoginRoute
+  '/second-screen': typeof SecondScreenRoute
   '/weigh': typeof WeighRoute
   '/admin': typeof AuthedAdminRouteWithChildren
   '/till': typeof AuthedTillRouteWithChildren
@@ -734,6 +741,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/lock': typeof LockRoute
   '/login': typeof LoginRoute
+  '/second-screen': typeof SecondScreenRoute
   '/weigh': typeof WeighRoute
   '/account/pin': typeof AccountPinRoute
   '/admin/activity': typeof AuthedAdminActivityRoute
@@ -833,6 +841,7 @@ export interface FileRoutesById {
   '/_authed': typeof AuthedRouteWithChildren
   '/lock': typeof LockRoute
   '/login': typeof LoginRoute
+  '/second-screen': typeof SecondScreenRoute
   '/weigh': typeof WeighRoute
   '/_authed/admin': typeof AuthedAdminRouteWithChildren
   '/_authed/till': typeof AuthedTillRouteWithChildren
@@ -934,6 +943,7 @@ export interface FileRouteTypes {
     | '/'
     | '/lock'
     | '/login'
+    | '/second-screen'
     | '/weigh'
     | '/admin'
     | '/till'
@@ -1033,6 +1043,7 @@ export interface FileRouteTypes {
     | '/'
     | '/lock'
     | '/login'
+    | '/second-screen'
     | '/weigh'
     | '/account/pin'
     | '/admin/activity'
@@ -1131,6 +1142,7 @@ export interface FileRouteTypes {
     | '/_authed'
     | '/lock'
     | '/login'
+    | '/second-screen'
     | '/weigh'
     | '/_authed/admin'
     | '/_authed/till'
@@ -1232,6 +1244,7 @@ export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
   LockRoute: typeof LockRoute
   LoginRoute: typeof LoginRoute
+  SecondScreenRoute: typeof SecondScreenRoute
   WeighRoute: typeof WeighRoute
   AccountPinRoute: typeof AccountPinRoute
   XKeySplatRoute: typeof XKeySplatRoute
@@ -1265,6 +1278,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/second-screen': {
+      id: '/second-screen'
+      path: '/second-screen'
+      fullPath: '/second-screen'
+      preLoaderRoute: typeof SecondScreenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/weigh': {
@@ -2154,6 +2174,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
   LockRoute: LockRoute,
   LoginRoute: LoginRoute,
+  SecondScreenRoute: SecondScreenRoute,
   WeighRoute: WeighRoute,
   AccountPinRoute: AccountPinRoute,
   XKeySplatRoute: XKeySplatRoute,

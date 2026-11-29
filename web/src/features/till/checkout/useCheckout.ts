@@ -11,6 +11,7 @@ import { tillReducer, type Action } from '../cart/store'
 import type { SaleType, TillState } from '../cart/types'
 import { printSale } from '../print'
 import { useTill } from '../TillProvider'
+import { tillView } from '../cart/view'
 
 export function useCheckout() {
   const { state, dispatch } = useTill()
@@ -46,6 +47,10 @@ export function useCheckout() {
       const res = await api<SaleResult>('/till/sales', { json: { ...req, clientRef: lastPay.current.ref } })
       lastPay.current = null
       void Promise.allSettled(slots.tillAfterSale.map((fn) => fn({ saleId: res.id, lines: s.lines, customerId: s.customerId, meta: s.meta ?? {} })))
+      const paid = { total: num(res.total), given: num(res.paidAmount), change: num(res.changeGiven), methods: res.methods, customer: res.customerName, saved: tillView(s, '').saved }
+      for (const w of slots.tillWatchers) {
+        try { w.onPaid(paid) } catch { /* a watcher never affects the sale (CSC-4) */ }
+      }
       if (cfg.askToPrint) {
         setDone(res)
       } else {

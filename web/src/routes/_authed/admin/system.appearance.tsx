@@ -7,6 +7,7 @@ import { PaletteEditor } from '@/features/appearance/PaletteEditor'
 import { PalettePicker } from '@/features/appearance/PalettePicker'
 import { Fold } from '@/features/appearance/Fold'
 import { LabelStyles } from '@/features/appearance/LabelStyles'
+import { PluginSections } from '@/features/appearance/PluginSections'
 import { appearanceQuery } from '@/features/appearance/queries'
 import { ReceiptStyles } from '@/features/appearance/ReceiptStyles'
 import { SellLayout } from '@/features/appearance/SellLayout'
@@ -109,6 +110,8 @@ function SystemAppearance() {
       <Fold title="Label styles" hint={labelHint(form.labelStyles ?? {})} remember="appearance.labels">
         <LabelStyles value={form.labelStyles ?? {}} onChange={(labelStyles) => update({ labelStyles })} />
       </Fold>
+
+      <PluginSections />
 
       <button
         type="button"

@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { SaleLine, SupplierView, TillProduct } from '@/api/types.gen'
 import type { CartLine, PayoutInput, SaleType, ServiceLineInput } from '@/features/till/cart/types'
+import type { TillView } from '@/features/till/cart/view'
 import type { SlipKit, StyleKey } from '@/features/print/styles/kit'
 import type { LabelKind } from '@/features/print/labels/kit'
 import type { TokenDef } from '@/theme/palettes/tokens'
@@ -104,7 +105,16 @@ export type TillTender = {
 
 /** A plugin's full-screen page at /x/<key>/*, outside the signed-in shells (no
  * dock, no sign-in guard): it signs people in itself. path = the rest of the URL. */
-export type Surface = { key: string; Surface: ComponentType<{ path: string }> }
+export type Surface = { key: string; Surface: ComponentType<{ path: string }>; /** Shown at /second-screen (Setup opens it on a second monitor); the first one wins. */ secondScreen?: boolean }
+
+export type { TillView, TillViewLine } from '@/features/till/cart/view'
+/** A sale just paid, as the customer should see it (the till's own figures). */
+export type TillPaid = { total: number; given: number; change: number; methods: string[]; customer: string; saved: number }
+/** Follows the till: onView after every change of the sale in progress (an empty view when it's cleared or the
+ * till is left), onPaid once a sale commits. Called inside try / catch: a watcher never affects the sale. */
+export type TillWatcher = { key: string; onView(v: TillView): void; onPaid(p: TillPaid): void }
+/** A plugin's section on the system user's Appearance page (in its own fold); it saves itself. */
+export type AppearanceSection = { key: string; title: string; hint?: string; Section: ComponentType }
 
 /** A till tab (in the More menu) owned by a plugin, served at /till/x/<key>. */
 export type TillTab = { key: string; label: string; Page: ComponentType }
@@ -228,4 +238,6 @@ export const slots = {
   tillBeforeCheckout: [] as ((lines: CartLine[]) => Promise<string | null>)[],
   /** Best-effort bookkeeping after a sale commits; a failure never undoes the sale. */
   tillAfterSale: [] as ((ctx: SaleHookCtx) => Promise<void>)[],
+  tillWatchers: [] as TillWatcher[],
+  appearanceSections: [] as AppearanceSection[],
 }

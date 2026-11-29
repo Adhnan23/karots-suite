@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DrawerState, SaleResult, TillConfig } from '@/api/types.gen'
+import { slots, type TillPaid } from '@/plugins/slots'
 import { configQuery, customersQuery, drawerQuery } from '../api'
 import { TillProvider, useTill } from '../TillProvider'
 import { useCheckout } from './useCheckout'
@@ -34,7 +35,7 @@ describe('useCheckout', () => {
       return new Response(url.endsWith('/till/sales') ? JSON.stringify(sale) : null, { status: url.endsWith('/till/sales') ? 201 : 204 })
     }))
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => { vi.unstubAllGlobals(); slots.tillWatchers.length = 0 })
 
   it('a double Enter / double click posts exactly one sale', async () => {
     const { result } = setup()
@@ -52,5 +53,16 @@ describe('useCheckout', () => {
     await vi.waitFor(() => expect(calls.some((u) => u.endsWith('/till/sales/42/print?kick=1'))).toBe(true)) // once its picture is tried
     expect(result.current.till.state.lines).toEqual([])
     expect(result.current.till.state.postSaleChange).toBe(50)
+  })
+
+  it('tells the till watchers the sale was paid, and a watcher that throws stops nothing (CSC-3, CSC-4)', async () => {
+    const paid: TillPaid[] = []
+    slots.tillWatchers.push({ key: 'bad', onView: () => {}, onPaid: () => { throw new Error('boom') } })
+    slots.tillWatchers.push({ key: 'ok', onView: () => {}, onPaid: (p) => paid.push(p) })
+    const { result } = setup()
+    act(() => result.current.till.dispatch({ type: 'addService', line: { productId: 1, name: 'x', price: 100 } }))
+    await act(async () => { await result.current.co.run() })
+    expect(paid).toEqual([{ total: 100, given: 150, change: 50, methods: ['cash'], customer: '', saved: 0 }])
+    expect(result.current.till.state.lines).toEqual([])
   })
 })
