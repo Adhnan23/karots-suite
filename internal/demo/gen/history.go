@@ -3,7 +3,6 @@ package gen
 import (
 	"context"
 	"fmt"
-	"maps"
 	"math"
 	"math/rand/v2"
 	"slices"
@@ -13,7 +12,6 @@ import (
 	"github.com/shopspring/decimal"
 
 	"karots-suite/internal/features/cashregister"
-	"karots-suite/internal/features/purchases"
 	"karots-suite/internal/features/sales"
 )
 
@@ -223,27 +221,6 @@ func (g *gen) day(day time.Time, ago int, until float64) error {
 	}
 	if g.d.OnDay != nil {
 		g.d.OnDay(Day{Date: day.Format(time.DateOnly), Sales: g.daySales, Takings: g.dayTakings.StringFixed(2), N: g.days - ago + 1, Of: g.days})
-	}
-	return nil
-}
-
-// deliver receives each supplier's lines as one bill, at 07:30.
-func (g *gen) deliver(day time.Time, prefix string, bySup map[int][]purchases.ItemInput) error {
-	for _, sup := range slices.Sorted(maps.Keys(bySup)) { // a fixed order: returns pick from these
-		items := bySup[sup]
-		inv := fmt.Sprintf("%s-%d%03d", prefix, day.YearDay(), sup)
-		g.tm.at(at(day, 7.5))
-		pd, err := purchases.NewService(g.d.DB).Create(g.ctx, purchases.CreateInput{
-			SupplierID: g.s.suppliers[sup], InvoiceNo: &inv, Items: items,
-		}, g.s.owner.id)
-		if err != nil {
-			return fmt.Errorf("delivery: %w", err)
-		}
-		g.owed[sup] = append(g.owed[sup], due{day, pd.Purchase.Total})
-		g.deliveries = append(g.deliveries, delivery{pd.Purchase.ID, sup, day})
-		for len(g.deliveries) > 0 && day.Sub(g.deliveries[0].day) > 75*24*time.Hour { // about two and a half months of drops
-			g.deliveries = g.deliveries[1:]
-		}
 	}
 	return nil
 }

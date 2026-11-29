@@ -205,6 +205,15 @@ func TestOpenOrdersWaiting(t *testing.T) {
 	}
 }
 
+// An order placed on Saturday expects its delivery on Monday, once moved into the past.
+func TestOrderDatesMoveWithTheOrder(t *testing.T) {
+	d, _ := grocery(t)
+	if n := count(t, d, `SELECT count(*) FROM purchases p WHERE status <> 'draft' AND expected_date IS NOT NULL
+		AND expected_date <> (p.created_at AT TIME ZONE 'Asia/Colombo')::date + 2`); n != 0 {
+		t.Errorf("%d received orders expected on a day other than the Monday after", n)
+	}
+}
+
 func TestLowStockAndAutoLevels(t *testing.T) {
 	d, _ := grocery(t)
 	if n := count(t, d, `SELECT count(*) FROM products WHERE reorder_level > 0`); n < 10 {
@@ -278,12 +287,16 @@ func TestBackOffice(t *testing.T) {
 	d, now := grocery(t)
 	monthAgo := localDay(now).AddDate(0, -2, 0)
 	for what, q := range map[string]string{
-		"supplier payments":      `SELECT count(*) FROM supplier_payments`,
-		"customer payments":      `SELECT count(*) FROM customer_payments`,
-		"expenses in two months": `SELECT count(*) FROM expenses WHERE expense_date >= '` + monthAgo.Format("2006-01-02") + `'`,
-		"returns":                `SELECT count(*) FROM sale_returns`,
-		"damage write-offs":      `SELECT count(*) FROM stock_movements WHERE type = 'damage'`,
-		"products below reorder": `SELECT count(*) FROM products p WHERE p.reorder_level > 0 AND (SELECT COALESCE(sum(qty_remaining), 0) FROM stock_batches b WHERE b.product_id = p.id) < p.reorder_level`,
+		"supplier payments":        `SELECT count(*) FROM supplier_payments`,
+		"customer payments":        `SELECT count(*) FROM customer_payments`,
+		"expenses in two months":   `SELECT count(*) FROM expenses WHERE expense_date >= '` + monthAgo.Format("2006-01-02") + `'`,
+		"returns":                  `SELECT count(*) FROM sale_returns`,
+		"damage write-offs":        `SELECT count(*) FROM stock_movements WHERE type = 'damage'`,
+		"deliveries on an order":   `SELECT count(DISTINCT purchase_id) FROM purchase_items WHERE ordered_qty IS NOT NULL`,
+		"deliveries with no order": `SELECT count(*) FROM purchases p WHERE status <> 'draft' AND NOT EXISTS (SELECT 1 FROM purchase_items i WHERE i.purchase_id = p.id AND i.ordered_qty IS NOT NULL)`,
+		"short deliveries":         `SELECT count(*) FROM purchase_items WHERE quantity < ordered_qty`,
+		"goods sent back":          `SELECT count(*) FROM purchase_returns`,
+		"products below reorder":   `SELECT count(*) FROM products p WHERE p.reorder_level > 0 AND (SELECT COALESCE(sum(qty_remaining), 0) FROM stock_batches b WHERE b.product_id = p.id) < p.reorder_level`,
 	} {
 		if n := count(t, d, q); n == 0 {
 			t.Errorf("no %s", what)

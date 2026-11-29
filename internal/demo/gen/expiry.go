@@ -63,5 +63,5 @@ func (g *gen) shortDated(day time.Time) error {
 	if len(bySup) == 0 {
 		return nil
 	}
-	return g.deliver(day, "SD", bySup)
+	return g.deliver(day, "SD", bySup, false)
 }
