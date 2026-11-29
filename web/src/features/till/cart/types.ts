@@ -19,6 +19,8 @@ export type CartLine = {
   batchRemaining: number
   batchLabel: string
   allowOversell: boolean // found-at-till confirmed for this line
+  /** A weighed bag (SALE-54): sells whole — what no lot covers stays on the line, found at till. */
+  whole?: boolean
   discount: string
   discountType: DiscountType // fixed is PER UNIT
   trackSerial: boolean

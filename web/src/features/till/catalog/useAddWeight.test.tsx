@@ -76,6 +76,32 @@ describe('useAddWeight (SALE-54, SALE-55)', () => {
     await act(() => result.current.add({ productId: 12, batchId: 5, qty: 1.25 }))
     expect(result.current.till.state.lines).toMatchObject([{ batchId: 5, qty: 2.5, allowOversell: true }])
   })
+  it('the next lot too small: the bag still sells whole, the rest found at till (SALE-54)', async () => {
+    lots = [lot(5, '220.00', '1.5'), lot(6, '200.00', '0.2')]
+    const { result } = setup({})
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 2 }))
+    const ls = result.current.till.state.lines
+    expect(ls.reduce((n, l) => n + l.qty, 0)).toBeCloseTo(2)
+    expect(ls[0]).toMatchObject({ batchId: 5, qty: 1.5 })
+  })
+  it('the next lot already in the cart: the bag still sells whole', async () => {
+    lots = [lot(5, '220.00', '1.5'), lot(6, '200.00', '3')]
+    const { result } = setup({})
+    await act(() => result.current.add({ productId: 12, batchId: 6, qty: 1 }))
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 2 }))
+    expect(result.current.till.state.lines.reduce((n, l) => n + l.qty, 0)).toBeCloseTo(3)
+  })
+  it('a recalled next lot takes none of the bag', async () => {
+    lots = [lot(5, '220.00', '1.5'), { ...lot(6, '200.00', '3'), recalled: true }]
+    const { result } = setup({})
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 2 }))
+    expect(result.current.till.state.lines).toMatchObject([{ batchId: 5, qty: 2, allowOversell: true }])
+  })
+  it('a bag the batch covers is not marked found at till', async () => {
+    const { result } = setup({ 12: lots })
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 1.25 }))
+    expect(result.current.till.state.lines[0].allowOversell).toBeFalsy()
+  })
   it('gone batch with prices disagreeing: the price question, with the label quantity', async () => {
     const { result } = setup({ 12: lots })
     await act(() => result.current.add({ productId: 12, batchId: 99, qty: 1.25 }))

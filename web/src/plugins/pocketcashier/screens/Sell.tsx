@@ -63,11 +63,10 @@ export function Sell({ copy, cart, dispatch, live }: { copy: TillCopy; cart: Til
     if (w) {
       setText('')
       const p = copy.products.find((x) => x.id === w.productId)
-      const inCart = cart.lines.filter((l) => l.productId === w.productId && l.batchId === w.batchId).reduce((n, l) => n + l.qty, 0)
-      const step = p && weightFlow(copy, p, w, inCart)
+      const step = p && weightFlow(copy, p, w)
       if (!p || !step) return setMiss(NOT_BY_WEIGHT)
       setMiss('')
-      if (step.kind === 'add') dispatch({ type: 'add', product: p, lot: step.lot, lots: step.lots, units: step.units, oversell: step.oversell })
+      if (step.kind === 'add') dispatch({ type: 'add', product: p, lot: step.lot, lots: step.lots, units: step.units, whole: step.whole })
       else setPick({ ...step, product: p })
       return
     }
@@ -86,7 +85,7 @@ export function Sell({ copy, cart, dispatch, live }: { copy: TillCopy; cart: Til
       if (/^\d+$/.test(c.trim())) setUnknown(c.trim())
       else setQuick({ name: c.trim(), barcode: '' })
     }
-  }, [copy, cart.lines, add, dispatch])
+  }, [copy, add, dispatch])
   const inCart = (id: number) => cart.lines.filter((l) => l.productId === id).reduce((n, l) => n + l.qty, 0)
   const rows = search(copy, text, cat)
 

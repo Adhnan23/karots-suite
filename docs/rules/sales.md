@@ -146,8 +146,8 @@ methods and tax don't move stock. `— c`: a held sale or ticket is not a sale u
 - **SALE-54** A weight sticker (LBL-1) adds its product × quantity: from its batch at that batch's price, with no "which
   price?", when that batch is in stock, not expired and not recalled; otherwise through the normal add with that
   quantity (the pop-up when it would show). Two of the same sticker add up on one line; more than the batch has left
-  splits onto the next lot as any add does. With no other lot in stock the bag still sells whole: the line keeps the
-  sticker's weight at the batch's price and is marked found at till (SALE-6: the batch's count is corrected up first),
+  splits onto the next lots as any add does (never onto an expired or recalled one), and what no lot covers stays on
+  the last line, marked found at till (SALE-6: that lot's count is corrected up first): the bag always sells whole,
   never cut down to what the count shows. Same on Pocket Cashier, online and offline (a phone's sale replayed later
   whose lot has run short sells from what's left and is flagged, SALE-14). *User, 2026-11-29.*
 - **SALE-55** A weight sticker for a product that can't be sold by weight now (unit without decimals, inactive,

@@ -38,12 +38,11 @@ describe('weight stickers on the phone', () => {
   const rice = product({ unitAllowDecimal: true, packs: [box] as CopyProduct['packs'] })
   it('the label batch in the copy: added from it with the label quantity', () => {
     const lots = [lot(1, '100.00'), lot(2, '120.00')]
-    expect(weightFlow(copy(lots), rice, { productId: 7, batchId: 2, qty: 1.25 })).toEqual({ kind: 'add', lot: lots[1], lots, units: 1.25, oversell: false })
+    expect(weightFlow(copy(lots), rice, { productId: 7, batchId: 2, qty: 1.25 })).toEqual({ kind: 'add', lot: lots[1], lots, units: 1.25, whole: true })
   })
-  it('heavier than the batch with no other lot: the whole bag, found at till (SALE-54)', () => {
+  it('the label batch in the copy: a whole line, never cut down (SALE-54)', () => {
     const lots = [lot(2, '120.00')] // 5 left
-    expect(weightFlow(copy(lots), rice, { productId: 7, batchId: 2, qty: 3 }, 2.5)).toEqual({ kind: 'add', lot: lots[0], lots, units: 3, oversell: true })
-    expect(weightFlow(copy(lots), rice, { productId: 7, batchId: 2, qty: 3 })).toEqual({ kind: 'add', lot: lots[0], lots, units: 3, oversell: false })
+    expect(weightFlow(copy(lots), rice, { productId: 7, batchId: 2, qty: 6 })).toEqual({ kind: 'add', lot: lots[0], lots, units: 6, whole: true })
   })
   it('batch not in the copy, lots disagree: Which price? with the label quantity', () => {
     const lots = [lot(1, '100.00'), lot(2, '120.00')]

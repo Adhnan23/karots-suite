@@ -18,7 +18,7 @@ export const initialState = (saleType: SaleType): TillState => ({
 })
 
 export type Action =
-  | { type: 'add'; product: TillProduct; lot?: Lot; lots: Lot[]; units?: number; plugin?: Record<string, unknown>; discount?: { value: string; type: DiscountType }; oversell?: boolean }
+  | { type: 'add'; product: TillProduct; lot?: Lot; lots: Lot[]; units?: number; plugin?: Record<string, unknown>; discount?: { value: string; type: DiscountType }; whole?: boolean }
   | { type: 'saleMeta'; key: string; value: unknown }
   | { type: 'linePacks'; key: number; packs: LinePack[]; qty?: number }
   | { type: 'quickSet'; product: TillProduct; qty: number }
@@ -69,7 +69,7 @@ const mapLine = (s: TillState, key: number, f: (l: TillState['lines'][number]) =
 export function tillReducer(s: TillState, a: Action): TillState {
   switch (a.type) {
     case 'add': {
-      const r = addProduct(s.lines, s.seq, a.product, s.saleType, a.lot, a.lots, a.units, a.plugin, a.oversell)
+      const r = addProduct(s.lines, s.seq, a.product, s.saleType, a.lot, a.lots, a.units, a.plugin, a.whole)
       // A plugin's discount lands on the line(s) just added: with plugin data, every line of
       // that product carrying it (lots may split it); otherwise the added line.
       const tag = JSON.stringify(a.plugin ?? null)

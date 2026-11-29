@@ -4,7 +4,7 @@ import { lotsFor, sellableByWeight, weightLot } from '@/features/till/cart/lines
 import { num } from '@/lib/money'
 
 export type AddStep =
-  | { kind: 'add'; lots: Lot[]; units?: number; lot?: Lot; oversell?: boolean }
+  | { kind: 'add'; lots: Lot[]; units?: number; lot?: Lot; whole?: boolean }
   | { kind: 'price'; lots: Lot[]; units?: number }
   | { kind: 'pack'; lots: Lot[] }
 
@@ -22,18 +22,14 @@ export function addFlow(copy: TillCopy, p: CopyProduct, packId?: number): AddSte
 }
 
 /** A weight sticker over the copy (SALE-54): its batch when the copy has it in
- * stock and not warned — found at till when the bag (with `inCart` of that batch
- * already in the cart) is heavier than its count and no other lot has stock; else
- * the add above with the label's quantity (no pack question). null = not sold by
- * weight now (SALE-55). */
-export function weightFlow(copy: TillCopy, p: CopyProduct, w: WeightCode, inCart = 0): AddStep | null {
+ * stock and not warned — a whole line, never cut down (what no lot covers is found
+ * at till); else the add above with the label's quantity (no pack question).
+ * null = not sold by weight now (SALE-55). */
+export function weightFlow(copy: TillCopy, p: CopyProduct, w: WeightCode): AddStep | null {
   if (!sellableByWeight(p)) return null
   const all = copy.priceOptions?.[String(p.id)] ?? []
   const lot = weightLot(all, w.batchId)
-  if (lot) {
-    const others = all.some((o) => o.batchId !== lot.batchId && num(o.qtyRemaining) > 0)
-    return { kind: 'add', lot, lots: all, units: w.qty, oversell: !others && inCart + w.qty > num(lot.qtyRemaining) + 1e-9 }
-  }
+  if (lot) return { kind: 'add', lot, lots: all, units: w.qty, whole: true }
   const lots = lotsFor(copy.priceOptions, p.id)
   return lots.length ? { kind: 'price', lots, units: w.qty } : { kind: 'add', lots, units: w.qty }
 }
