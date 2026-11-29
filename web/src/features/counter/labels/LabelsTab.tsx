@@ -61,6 +61,9 @@ export function WeightPanel({ title, onClear, children }: { title: string; onCle
         <div>
           <h2 className="font-display text-xl font-bold">{title}</h2>
           <p className="text-[13px] text-muted-foreground">Pick the batch once, then weigh each bag, type it and print.</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            At the bench on a phone: <a href="/weigh" target="_blank" rel="noopener" className="font-semibold text-foreground underline">{location.host}/weigh ↗</a>
+          </p>
         </div>
         {onClear && <button type="button" aria-label="Clear product" onClick={onClear} className="text-faint hover:text-foreground"><X size={18} /></button>}
       </div>
