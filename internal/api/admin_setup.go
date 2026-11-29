@@ -36,7 +36,7 @@ func setupSteps(ctx context.Context, q sqlx.QueryerContext) []SetupStep {
 		// recorded at close; the default locker makes the till pre-pick it.
 		{"locker", "Set up a cash safe", "Add a locker, then make it the default in Settings", "/admin/lockers",
 			yes(`SELECT default_locker_id IS NOT NULL FROM settings WHERE id = 1`)},
-		{"printer", "Set up the receipt printer", "Pick it in Settings and print a test slip", "/admin/settings",
+		{"printer", "Set up the receipt printer", "Pick it on Printing and print a test slip", "/admin/printing",
 			yes(`SELECT btrim(receipt_printer) <> '' FROM settings WHERE id = 1`)},
 		{"sale", "Make your first sale", "Ring one up at the till", "/till",
 			yes(`SELECT EXISTS (SELECT 1 FROM sales)`)},

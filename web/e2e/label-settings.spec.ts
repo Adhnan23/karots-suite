@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures'
 
-// Settings → Printers & labels (spec 2026-10-26): "Print labels as" Image / Classic
+// Printing → Printers & labels (spec 2026-10-26): "Print labels as" Image / Classic
 // with a live label preview of unsaved choices; the A4 sheet follows the switch.
 test.describe.configure({ mode: 'serial' })
 
@@ -26,7 +26,7 @@ test.afterAll(async ({ browser }) => {
 test('the switch and the live label preview', async ({ page }) => {
   await asManager(page)
   await setLabelsAs(page, 'classic')
-  await page.goto('/admin/settings')
+  await page.goto('/admin/printing')
   const sec = page.getByRole('region', { name: 'Printers & labels' })
   const classicSvg = sec.getByRole('img', { name: 'Label preview' })
   const picture = sec.getByRole('img', { name: 'Label as it prints' })

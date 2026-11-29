@@ -114,6 +114,13 @@ func TestAdminSettingsSheet(t *testing.T) {
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "install_id,"+before.InstallID+",no") {
 		t.Fatalf("export: %d %.200s", rec.Code, rec.Body)
 	}
+	// What the Printing page edits travels in the sheet too (it moved off Settings, 2026-11-29).
+	for _, col := range []string{"receipt_footer", "receipt_thanks", "receipt_width", "receipt_text_size", "receipt_style", "ask_to_print", "logo_url",
+		"label_print_as", "label_styles", "label_width_mm", "label_height_mm", "label_gap_mm", "label_name_lines", "label_bottom_lines", "label_name_font", "label_bottom_font"} {
+		if !strings.Contains(rec.Body.String(), "\n"+col+",") {
+			t.Errorf("export has no %s", col)
+		}
+	}
 	sheet := "Key,Value\ninstall_id,DEADBEEF\nreceipt_footer,Thank you — sheet\nno_such_setting,1\nreceipt_printer,tcp://x:9100\n"
 	rec = te.upload("/api/v1/admin/data/settings/import", "file", "s.csv", []byte(sheet), ck)
 	if rec.Code != http.StatusOK {

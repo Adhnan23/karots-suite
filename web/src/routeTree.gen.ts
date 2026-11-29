@@ -27,6 +27,7 @@ import { Route as AuthedAdminDenominationsRouteImport } from './routes/_authed/a
 import { Route as AuthedAdminFinanceRouteImport } from './routes/_authed/admin/finance'
 import { Route as AuthedAdminGroupsRouteImport } from './routes/_authed/admin/groups'
 import { Route as AuthedAdminLabelsRouteImport } from './routes/_authed/admin/labels'
+import { Route as AuthedAdminPrintingRouteImport } from './routes/_authed/admin/printing'
 import { Route as AuthedAdminReceiptsRouteImport } from './routes/_authed/admin/receipts'
 import { Route as AuthedAdminReorderRouteImport } from './routes/_authed/admin/reorder'
 import { Route as AuthedAdminSalesRouteImport } from './routes/_authed/admin/sales'
@@ -195,6 +196,11 @@ const AuthedAdminGroupsRoute = AuthedAdminGroupsRouteImport.update({
 const AuthedAdminLabelsRoute = AuthedAdminLabelsRouteImport.update({
   id: '/labels',
   path: '/labels',
+  getParentRoute: () => AuthedAdminRoute,
+} as any)
+const AuthedAdminPrintingRoute = AuthedAdminPrintingRouteImport.update({
+  id: '/printing',
+  path: '/printing',
   getParentRoute: () => AuthedAdminRoute,
 } as any)
 const AuthedAdminReceiptsRoute = AuthedAdminReceiptsRouteImport.update({
@@ -642,6 +648,7 @@ export interface FileRoutesByFullPath {
   '/admin/finance': typeof AuthedAdminFinanceRoute
   '/admin/groups': typeof AuthedAdminGroupsRoute
   '/admin/labels': typeof AuthedAdminLabelsRoute
+  '/admin/printing': typeof AuthedAdminPrintingRoute
   '/admin/receipts': typeof AuthedAdminReceiptsRouteWithChildren
   '/admin/reorder': typeof AuthedAdminReorderRoute
   '/admin/sales': typeof AuthedAdminSalesRoute
@@ -738,6 +745,7 @@ export interface FileRoutesByTo {
   '/admin/finance': typeof AuthedAdminFinanceRoute
   '/admin/groups': typeof AuthedAdminGroupsRoute
   '/admin/labels': typeof AuthedAdminLabelsRoute
+  '/admin/printing': typeof AuthedAdminPrintingRoute
   '/admin/receipts': typeof AuthedAdminReceiptsRouteWithChildren
   '/admin/reorder': typeof AuthedAdminReorderRoute
   '/admin/sales': typeof AuthedAdminSalesRoute
@@ -838,6 +846,7 @@ export interface FileRoutesById {
   '/_authed/admin/finance': typeof AuthedAdminFinanceRoute
   '/_authed/admin/groups': typeof AuthedAdminGroupsRoute
   '/_authed/admin/labels': typeof AuthedAdminLabelsRoute
+  '/_authed/admin/printing': typeof AuthedAdminPrintingRoute
   '/_authed/admin/receipts': typeof AuthedAdminReceiptsRouteWithChildren
   '/_authed/admin/reorder': typeof AuthedAdminReorderRoute
   '/_authed/admin/sales': typeof AuthedAdminSalesRoute
@@ -938,6 +947,7 @@ export interface FileRouteTypes {
     | '/admin/finance'
     | '/admin/groups'
     | '/admin/labels'
+    | '/admin/printing'
     | '/admin/receipts'
     | '/admin/reorder'
     | '/admin/sales'
@@ -1034,6 +1044,7 @@ export interface FileRouteTypes {
     | '/admin/finance'
     | '/admin/groups'
     | '/admin/labels'
+    | '/admin/printing'
     | '/admin/receipts'
     | '/admin/reorder'
     | '/admin/sales'
@@ -1133,6 +1144,7 @@ export interface FileRouteTypes {
     | '/_authed/admin/finance'
     | '/_authed/admin/groups'
     | '/_authed/admin/labels'
+    | '/_authed/admin/printing'
     | '/_authed/admin/receipts'
     | '/_authed/admin/reorder'
     | '/_authed/admin/sales'
@@ -1351,6 +1363,13 @@ declare module '@tanstack/react-router' {
       path: '/labels'
       fullPath: '/admin/labels'
       preLoaderRoute: typeof AuthedAdminLabelsRouteImport
+      parentRoute: typeof AuthedAdminRoute
+    }
+    '/_authed/admin/printing': {
+      id: '/_authed/admin/printing'
+      path: '/printing'
+      fullPath: '/admin/printing'
+      preLoaderRoute: typeof AuthedAdminPrintingRouteImport
       parentRoute: typeof AuthedAdminRoute
     }
     '/_authed/admin/receipts': {
@@ -1930,6 +1949,7 @@ interface AuthedAdminRouteChildren {
   AuthedAdminFinanceRoute: typeof AuthedAdminFinanceRoute
   AuthedAdminGroupsRoute: typeof AuthedAdminGroupsRoute
   AuthedAdminLabelsRoute: typeof AuthedAdminLabelsRoute
+  AuthedAdminPrintingRoute: typeof AuthedAdminPrintingRoute
   AuthedAdminReceiptsRoute: typeof AuthedAdminReceiptsRouteWithChildren
   AuthedAdminReorderRoute: typeof AuthedAdminReorderRoute
   AuthedAdminSalesRoute: typeof AuthedAdminSalesRoute
@@ -1997,6 +2017,7 @@ const AuthedAdminRouteChildren: AuthedAdminRouteChildren = {
   AuthedAdminFinanceRoute: AuthedAdminFinanceRoute,
   AuthedAdminGroupsRoute: AuthedAdminGroupsRoute,
   AuthedAdminLabelsRoute: AuthedAdminLabelsRoute,
+  AuthedAdminPrintingRoute: AuthedAdminPrintingRoute,
   AuthedAdminReceiptsRoute: AuthedAdminReceiptsRouteWithChildren,
   AuthedAdminReorderRoute: AuthedAdminReorderRoute,
   AuthedAdminSalesRoute: AuthedAdminSalesRoute,

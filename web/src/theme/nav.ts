@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Banknote, BarChart3, Barcode, CalendarClock, ChefHat, ClipboardCheck, Coins, Database, FolderTree, HandCoins, History, Home as HomeIcon, LayoutDashboard, LayoutGrid, ListChecks, Package, PackageCheck, Puzzle, ReceiptText, RefreshCw, Ruler, ScanBarcode, ScrollText, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Shuffle, Store, TrendingUp, Truck, Undo2, UserCog, Users, Vault, Wallet, Warehouse, Wrench } from 'lucide-react'
+import { ArrowLeftRight, Banknote, BarChart3, Barcode, CalendarClock, ChefHat, ClipboardCheck, Coins, Database, FolderTree, HandCoins, History, Home as HomeIcon, LayoutDashboard, LayoutGrid, ListChecks, Package, PackageCheck, Printer, Puzzle, ReceiptText, RefreshCw, Ruler, ScanBarcode, ScrollText, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Shuffle, Store, TrendingUp, Truck, Undo2, UserCog, Users, Vault, Wallet, Warehouse, Wrench } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Me } from '@/api/types.gen'
 import { REPORTS } from '@/features/reports/hub'
@@ -74,7 +74,8 @@ export const adminNav: NavArea[] = [
       { to: '/admin/denominations', icon: Coins, label: 'Denominations', description: 'Notes and coins for the drawer count' },
       { to: '/admin/labels', icon: Barcode, label: 'Barcode labels', description: 'Print product labels' },
       { to: '/admin/users', icon: UserCog, label: 'Users', description: 'Staff accounts & roles', gate: 'admin' },
-      { to: '/admin/settings', icon: Settings, label: 'Settings', description: 'Shop name, receipt, tax, till cash rules, printers' },
+      { to: '/admin/printing', icon: Printer, label: 'Printing', description: 'Receipts, logo, printers, labels and cashier PCs\' printers' },
+      { to: '/admin/settings', icon: Settings, label: 'Settings', description: 'Shop name, tax, till cash rules, stock, staff sign-in' },
       { to: '/admin/data', icon: Database, label: 'Data', description: 'Backups, restore and spreadsheets in and out', gate: 'admin' },
       { to: '/admin/activity', icon: History, label: 'Activity', description: 'Who did what — changes, stock, the drawer and lockers', gate: 'admin' },
     ],

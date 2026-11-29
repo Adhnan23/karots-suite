@@ -147,7 +147,7 @@ test('if the picture fails, that slip prints as text, once', async ({ page }) =>
       await expect(el, where).toBeVisible()
       await expect.poll(() => el.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth), { message: where }).toBeGreaterThan(0)
       const w = (await el.boundingBox())!.width
-      expect(w, `${where}: ${w}px`).toBeGreaterThan(250) // the 80 mm roll (≈ 400 px) or the width its box allows (Settings' 340 px column) — never a sliver
+      expect(w, `${where}: ${w}px`).toBeGreaterThan(250) // the 80 mm roll (≈ 400 px) or the width its box allows (Printing's 340 px column) — never a sliver
       await page.screenshot({ path: `shots/receipt-previews/${where}.png` })
     }
 
@@ -172,7 +172,7 @@ test('if the picture fails, that slip prints as text, once', async ({ page }) =>
     await page.getByRole('button', { name: /^S-\d+/ }).first().click()
     await wide('sale-sheet', page.getByRole('dialog'))
 
-    await page.goto('/admin/settings')
-    await wide('settings', page.locator('body'))
+    await page.goto('/admin/printing')
+    await wide('printing', page.locator('body'))
   })
 }

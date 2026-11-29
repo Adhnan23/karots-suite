@@ -70,17 +70,18 @@ test('data: a manager can’t reach Data; a bad file is refused and nothing is r
 
 test('settings: save one card, the receipt preview follows; stock-take off hides its page; logo up and away', async ({ page }) => {
   await signIn(page)
-  await open(page, '/admin/settings')
-  const shop = page.getByRole('region', { name: 'Shop & receipt' })
+  await open(page, '/admin/printing')
+  const shop = page.getByRole('region', { name: 'Receipt', exact: true })
   const footer = shop.getByLabel('Receipt footer')
   const old = await footer.inputValue()
   await footer.fill(`Thank you ${tag}`)
   await shop.getByRole('button', { name: 'Save' }).click()
-  await toast(page, /Shop & receipt saved/)
+  await toast(page, /Receipt saved/)
   await expect(page.getByRole('complementary', { name: 'Receipt preview' }).getByRole('img', { name: 'Receipt preview' })).toBeVisible()
   const sample = await (await page.request.post('/api/v1/admin/settings/sample-slip?preview=1')).text()
   expect(sample).toContain(`Thank you ${tag}`)
 
+  await open(page, '/admin/settings')
   const stock = page.getByRole('region', { name: 'Stock' })
   await stock.getByText('Stock-take & intake').click()
   await stock.getByRole('button', { name: 'Save' }).click()
@@ -92,8 +93,9 @@ test('settings: save one card, the receipt preview follows; stock-take off hides
   await page.getByRole('region', { name: 'Stock' }).getByText('Stock-take & intake').click()
   await page.getByRole('region', { name: 'Stock' }).getByRole('button', { name: 'Save' }).click()
   await toast(page, /Stock saved/)
-  await page.getByRole('region', { name: 'Shop & receipt' }).getByLabel('Receipt footer').fill(old)
-  await page.getByRole('region', { name: 'Shop & receipt' }).getByRole('button', { name: 'Save' }).click()
+  await open(page, '/admin/printing')
+  await page.getByRole('region', { name: 'Receipt', exact: true }).getByLabel('Receipt footer').fill(old)
+  await page.getByRole('region', { name: 'Receipt', exact: true }).getByRole('button', { name: 'Save' }).click()
 
   // A 1×1 PNG.
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
@@ -147,12 +149,12 @@ test('products export: Skip disabled off adds a disabled one with active = no; a
   expect(again.total).toBe(1) // matched, not added again
 })
 
-test('setup checklist on the dashboard; Data and Settings fit a phone', async ({ page }) => {
+test('setup checklist on the dashboard; Data, Settings and Printing fit a phone', async ({ page }) => {
   await signIn(page)
   await open(page, '/admin')
   await expect(page.getByRole('region', { name: 'Get the shop ready' })).toBeVisible()
   await page.setViewportSize({ width: 360, height: 780 })
-  for (const path of ['/admin/data', '/admin/settings']) {
+  for (const path of ['/admin/data', '/admin/settings', '/admin/printing']) {
     await open(page, path)
     await noSideScroll(page)
   }

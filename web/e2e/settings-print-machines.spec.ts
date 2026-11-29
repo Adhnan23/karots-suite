@@ -11,7 +11,7 @@ test('a cashier PC asks, is approved and gets its printer', async ({ page, reque
   await page.getByLabel('PIN').fill('1234')
   await page.getByRole('button', { name: /sign in/i }).click()
   await page.waitForURL(/\/(till|admin)/)
-  await page.goto('/admin/settings')
+  await page.goto('/admin/printing')
   const card = page.getByRole('region', { name: "Cashier PCs' printers" })
   await expect(card.getByText('Waiting for your OK')).toBeVisible()
   await card.getByLabel('Counter laptop Receipt printer').selectOption('XP80')
