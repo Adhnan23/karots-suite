@@ -1,9 +1,10 @@
 import { slots } from '@/plugins/slots'
 import type { LabelKind, LabelPaper, LabelStyle } from './kit'
 import { PRICE_KIND } from './price'
+import { WEIGHT_KIND } from './weight'
 
-/** Every label kind in this build: core's price label, then the plugins'. */
-export const labelKinds = (): LabelKind[] => [PRICE_KIND, ...slots.labelTemplates]
+/** Every label kind in this build: core's price and weight labels, then the plugins'. */
+export const labelKinds = (): LabelKind[] => [PRICE_KIND, WEIGHT_KIND, ...slots.labelTemplates]
 
 export const kindOf = (kind: string): LabelKind | undefined => labelKinds().find((k) => k.kind === kind)
 

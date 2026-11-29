@@ -17,6 +17,17 @@ export type PriceLabel = {
   secondSize: string
 }
 
+/** A weight sticker (LBL-2): the weight with its unit (`1.250 kg`) above or below one
+ * other text, never a price; `code` is its 20-digit Code 128 (LBL-1). */
+export type WeightLabel = {
+  weight: string
+  weightFirst: boolean
+  other: Slot
+  code: string
+  otherLines: number
+  otherSize: string
+}
+
 /** The sticker: millimetres and printer dots (8 per mm, 203 dpi). */
 export type LabelPaper = { wMm: number; hMm: number; w: number; h: number }
 
