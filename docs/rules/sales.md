@@ -47,6 +47,7 @@ Columns: **Sell** (total, payment, change) · **Ret** (return part / rest / whol
 | Held sale / ticket | SALE-13 | — c | — c | — c | — c | — c | — c | SALE-52 |
 | Review (offline replay) | SALE-14 | RET-1 | DRAW-1 | TEND-12 | SALE-20 | SALE-38 | SALE-40 | SALE-50,51 |
 | Sales person (prepared by) | SALE-15 | RET-1 | DRAW-1 | — a | SALE-20 | SALE-39 | SALE-40 | SALE-50 |
+| Weight sticker (scanned) | SALE-54,55 | RET-7 | DRAW-1 | — a | SALE-22 | SALE-30 | SALE-40 | SALE-50 |
 
 `— a`: only an on-account / cheque / kept-change tender touches a customer's balance (rows TEND). `— b`: payment
 methods and tax don't move stock. `— c`: a held sale or ticket is not a sale until it's paid; nothing is booked.
@@ -141,6 +142,13 @@ methods and tax don't move stock. `— c`: a held sale or ticket is not a sale u
 - **SALE-53** Holding asks for an optional note ("gone to the ATM"); the held list shows it. With no note the held
   sale is named after its customer, else its first item. A note never stops the hold: Enter or F4 again holds at once,
   and a note past 120 characters is cut, never refused. *User, 2026-11-26.*
+- **SALE-54** A weight sticker (LBL-1) adds its product × quantity: from its batch at that batch's price, with no "which
+  price?", when that batch is in stock, not expired and not recalled; otherwise through the normal add with that
+  quantity (the pop-up when it would show). Two of the same sticker add up on one line; more than the batch has left
+  splits onto the next lot as any add does. Same on Pocket Cashier, online and offline. *User, 2026-11-29.*
+- **SALE-55** A weight sticker for a product that can't be sold by weight now (unit without decimals, inactive,
+  service, gone) adds nothing and says why: "This weight sticker is for an item that can't be sold by weight now".
+  Never a guessed product.
 
 ### The till's screen vs the server
 

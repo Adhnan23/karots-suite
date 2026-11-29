@@ -1,0 +1,46 @@
+# Labels: what a label carries
+
+Code: `web/src/features/print/labels/` (kinds, styles, `weightCode.ts`), `web/src/features/counter/labels/` (the label
+pages' choices), `web/src/features/weigh/` (Weigh & print), `internal/api/counter_labels.go` (Classic TSPL),
+`internal/api/weigh.go` (the Weigh & print session).
+
+A label holds no money and moves no stock. What it must never do is **carry a wrong code, a price that will go stale on
+a weight sticker, or a date the shop didn't mean**. How a label *looks* (its styles) is look-and-feel, not a rule.
+Selling a weight sticker is in [sales.md](sales.md) (SALE-54, SALE-55).
+
+## The words the rules use
+
+- **Price label** — the product's own barcode, two texts (name, price, fields, …).
+- **Weight label / sticker** — a bag weighed in the shop: a Code 128 `KW<productId>L<batchId>X<thousandths>` and two
+  texts, one always the weight.
+- **Weigh & print** — the `/weigh` bench page, signed in on its own (`App = "weigh"`).
+
+## The grid
+
+Columns: **Print** (what the label carries) · **Till scan** (the PC till) · **Phone scan** (Pocket Cashier, online and
+offline) · **Later sale** (the batch or product changed after printing).
+
+| Feature | Print | Till scan | Phone scan | Later sale |
+|---|---|---|---|---|
+| Price label | LBL-3,4 | — a | — a | — a |
+| Weight label | LBL-1,2,3,4,6 | SALE-54 | SALE-54 | SALE-54,55 |
+| Weigh & print | LBL-5,6 | — b | — b | SALE-54,55 |
+
+a — a price label carries the product's own barcode; scanning it is any barcode scan (nothing new). b — Weigh & print
+only prints; its stickers are scanned like any weight label.
+
+## Rules
+
+- **LBL-1** A weight sticker's code is `KW<productId>L<batchId>X<thousandths>` (case doesn't matter; `L0` = no batch;
+  quantity 0.001–999.999). Encoding then decoding gives back the same product, batch and quantity; anything else is not
+  a weight code (it stays a barcode or a search).
+- **LBL-2** A weight label never shows a price; one of its two texts is always the weight with the unit (`1.250 kg`).
+  *User, 2026-11-29: prices change; the till charges today's.*
+- **LBL-3** Expiry on a label: offered only for a product that tracks expiry; one batch date in stock → used; several
+  → the person picks the batch (default the one sold first); none → the line prints empty and the page says so first.
+  On a weight label it is the chosen batch's date.
+- **LBL-4** Packed date is the day the label is printed.
+- **LBL-5** A Weigh & print session reaches only its routes (find products and their lots, label previews and
+  printing, the till config); it is never a device under one person, one device (signing in there never takes the
+  person off their PC till); a deactivated person can't sign in.
+- **LBL-6** Only a product whose unit allows decimals, active and not a service, gets a weight label.
