@@ -29,7 +29,7 @@ Columns: **Do** · **Screen** (what a following screen shows) · **Till** (core'
 | Feature | Do | Screen | Till | Backup | Faults |
 |---|---|---|---|---|---|
 | Pair a screen | CSC-1 | CSC-2 | — a | CSC-10 | CSC-1, PLG-5,6 |
-| Push the view (every cart change) | CSC-3 | CSC-2,3 | CSC-4 | CSC-5 | CSC-4 |
+| Push the view (every cart change) | CSC-3, 12 | CSC-2,3,12 | CSC-4 | CSC-5 | CSC-4 |
 | Paid (after a sale) | CSC-3 | CSC-2 | CSC-4 | CSC-5 | CSC-4 |
 | Sign out / lock / hold / New Sale | CSC-11 | CSC-2 | — a | — b | CSC-4 |
 | Stream to a screen | CSC-9 | CSC-2 | — a | — b | CSC-9 |
@@ -44,9 +44,11 @@ a — not touched. b — nothing stored.
 
 ```
 CSC-1  A pairing code is 6 digits, shown by a screen that follows no till, valid 10 minutes and used once;
-       typing it on a till links that screen to that till device. One screen follows one till; a till may
-       have several screens. A wrong, used or expired code is refused and links nothing.
-       Checked by: example, ledgercheck (no two live codes alike; a linked screen names its device).
+       typing it on a till links that screen to that till PC — its address on the shop's network (the main PC's
+       own till is "this PC"), the way a cashier PC's printers are found, since a kiosk's browser forgets
+       itself at every start. One screen follows one till PC; a till PC may have several screens. A wrong, used
+       or expired code is refused and links nothing.
+       Checked by: example, ledgercheck (no two live codes alike; a linked screen names its till PC).
 
 CSC-2  A screen shows idle while its till's view has no lines (or it has none yet), selling while it has
        lines, and paid for paid_seconds after a sale, then idle. A new line during paid shows selling at
@@ -94,4 +96,9 @@ CSC-10 Settings, the slideshow list and the screens are in the plugin's data gro
 
 CSC-11 Signing out, locking, holding the sale and New Sale send an empty view: the screen goes idle.
        Checked by: example.
+
+CSC-12 A shop has many cashiers: each till PC's screens show only that PC's sale, never another till's, and
+       name the cashier who made its last change (several cashiers taking turns on one PC each show as they
+       serve).
+       Checked by: example, battle (two tills, two screens, both selling at once).
 ```

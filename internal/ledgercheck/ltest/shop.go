@@ -126,7 +126,18 @@ func (s *Shop) Audit(t T) {
 type Client struct {
 	h      http.Handler
 	device string
+	addr   string // its PC's address on the shop's network ("" = this PC, 127.0.0.1)
 	cookie []*http.Cookie
+}
+
+// From makes c call from another PC on the shop's network (host:port), as a cashier PC does.
+func (c *Client) From(addr string) *Client { c.addr = addr; return c }
+
+func (c *Client) remote() string {
+	if c.addr == "" {
+		return "127.0.0.1:1"
+	}
+	return c.addr
 }
 
 // NewClient signs in phone / pin on h.
@@ -150,7 +161,7 @@ func (c *Client) Do(method, path string, in, out any) error {
 		body = bytes.NewReader(b)
 	}
 	req := httptest.NewRequest(method, path, body)
-	req.RemoteAddr = "127.0.0.1:1"
+	req.RemoteAddr = c.remote()
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Ks-Device", c.device)
 	for _, k := range c.cookie {
@@ -189,7 +200,7 @@ func (c *Client) Upload(path, name string, data []byte, out any) error {
 		return err
 	}
 	req := httptest.NewRequest("POST", path, &b)
-	req.RemoteAddr = "127.0.0.1:1"
+	req.RemoteAddr = c.remote()
 	req.Header.Set("Content-Type", w.FormDataContentType())
 	req.Header.Set("X-Ks-Device", c.device)
 	for _, k := range c.cookie {

@@ -17,7 +17,7 @@ export function Screens() {
           <Monitor className="size-5 shrink-0 text-muted-foreground" aria-hidden />
           <div className="min-w-0 flex-1 text-sm">
             <div className="font-semibold">{s.name || `Screen ${s.id}`}</div>
-            <div className="truncate text-[13px] text-muted-foreground">Linked {ago(s.linkedAt)} · last seen {ago(s.lastSeen)}</div>
+            <div className="truncate text-[13px] text-muted-foreground">Follows the till on {s.device === 'this PC' ? 'the main PC' : s.device} · last seen {ago(s.lastSeen)}</div>
           </div>
           <ConfirmButton plain label="Unlink" title="Unlink this screen?" body="It stops showing that till and shows a new code to link again."
             confirm="Unlink" className="h-9 px-3" onConfirm={async () => { await unlinkScreen(s.id); await qc.invalidateQueries({ queryKey: screensQuery.queryKey }) }} />

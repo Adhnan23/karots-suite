@@ -182,7 +182,8 @@ func TestUnlinkCutsTheStreamAndAnotherTillIsNotSeen(t *testing.T) {
 	s.Must(t, s.Cashier.Do("POST", "/api/v1/x/customerscreen/pair", map[string]string{"code": k.Code}, nil))
 	ev, _ := stream(t, srv, getTicket(t, s, k.Key).Ticket)
 	next(t, ev, "look")
-	// The admin's own till (another device) pushes: this screen hears nothing of it.
+	// The admin's till on another PC pushes: this screen hears nothing of it.
+	s.Admin.From("192.168.1.20:5000")
 	s.Must(t, s.Admin.Do("PUT", "/api/v1/x/customerscreen/view", map[string]any{"lines": []any{}, "total": 7}, nil))
 	var screens []struct{ ID int64 }
 	s.Must(t, s.Admin.Do("GET", "/api/v1/x/customerscreen/screens", nil, &screens))
@@ -201,3 +202,67 @@ func TestUnlinkCutsTheStreamAndAnotherTillIsNotSeen(t *testing.T) {
 }
 
 func jsonID(id int64) string { b, _ := json.Marshal(id); return string(b) }
+
+// CSC-1: the kiosk's browser forgets itself at every start (a new browser id), but the till PC is the same:
+// its screen still follows it.
+func TestATillKeepsItsScreenAfterItsBrowserRestarts(t *testing.T) {
+	s := ltest.NewShop(t)
+	srv := httptest.NewServer(s.H)
+	t.Cleanup(srv.Close)
+	k := newScreen(t, s)
+	s.Must(t, s.Cashier.Do("POST", base+"/pair", map[string]string{"code": k.Code}, nil))
+	again, err := ltest.NewClient(s.H, "0770000002", "1234", "a-fresh-browser-id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var n struct{ Screens int }
+	s.Must(t, again.Do("GET", base+"/linked", nil, &n))
+	if n.Screens != 1 {
+		t.Fatalf("after a restart the till has %d screens", n.Screens)
+	}
+	ev, _ := stream(t, srv, getTicket(t, s, k.Key).Ticket)
+	next(t, ev, "look")
+	s.Must(t, again.Do("PUT", base+"/view", map[string]any{"lines": []any{}, "total": 42}, nil))
+	if got := next(t, ev, "view"); !strings.Contains(got, `"total":42`) {
+		t.Fatalf("view = %s", got)
+	}
+}
+
+// CSC-12: two cashier PCs selling at once: each screen shows only its own till's sale and cashier.
+func TestTwoTillsTwoScreens(t *testing.T) {
+	s := ltest.NewShop(t)
+	srv := httptest.NewServer(s.H)
+	t.Cleanup(srv.Close)
+	s.Must(t, s.Admin.Do("POST", "/api/v1/admin/users", map[string]any{"name": "Kamala", "phone": "0770000008", "role": "cashier", "pin": "4321"}, nil))
+	s.DB.MustExec(`UPDATE users SET must_change_pin = false WHERE phone = '0770000008'`)
+	pc1 := s.Cashier.From("192.168.1.21:4000")
+	pc2, err := ltest.NewClient(s.H, "0770000008", "4321", "pc2-browser")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pc2.From("192.168.1.22:4000")
+	k1, k2 := newScreen(t, s), newScreen(t, s)
+	s.Must(t, pc1.Do("POST", base+"/pair", map[string]string{"code": k1.Code}, nil))
+	s.Must(t, pc2.Do("POST", base+"/pair", map[string]string{"code": k2.Code}, nil))
+	ev1, _ := stream(t, srv, getTicket(t, s, k1.Key).Ticket)
+	ev2, _ := stream(t, srv, getTicket(t, s, k2.Key).Ticket)
+	next(t, ev1, "look")
+	next(t, ev2, "look")
+	s.Must(t, pc1.Do("PUT", base+"/view", map[string]any{"lines": []any{}, "total": 111}, nil))
+	s.Must(t, pc2.Do("PUT", base+"/view", map[string]any{"lines": []any{}, "total": 222}, nil))
+	if got := next(t, ev1, "view"); !strings.Contains(got, `"total":111`) || !strings.Contains(got, `"cashier":"Till One"`) {
+		t.Fatalf("screen 1: %s", got)
+	}
+	if got := next(t, ev2, "view"); !strings.Contains(got, `"total":222`) || !strings.Contains(got, `"cashier":"Kamala"`) {
+		t.Fatalf("screen 2: %s", got)
+	}
+	s.Must(t, pc2.Do("POST", base+"/paid", map[string]any{"change": 9}, nil))
+	if got := next(t, ev2, "paid"); !strings.Contains(got, `"change":9`) {
+		t.Fatalf("screen 2 paid: %s", got)
+	}
+	select { // screen 1 heard nothing of till 2
+	case e := <-ev1:
+		t.Fatalf("screen 1 got till 2's %s %s", e[0], e[1])
+	case <-time.After(100 * time.Millisecond):
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"sync"
 	"time"
@@ -18,8 +19,6 @@ import (
 
 	"github.com/labstack/echo/v4"
 )
-
-const deviceHeader = "X-Ks-Device"
 
 // maxView bounds a till's view (a long cart is still far under it).
 const maxView = 256 << 10
@@ -71,12 +70,21 @@ func (t *tickets) take(tk string) int64 {
 
 type handlers struct{ p *Plugin }
 
+// device is the till PC a request came from: its socket address on the shop's network, the way core finds a
+// cashier PC's printers (a kiosk's browser forgets its own id at every start; a header can't move it). Every
+// loopback form is the main PC's own till.
 func device(c echo.Context) (string, error) {
-	d := c.Request().Header.Get(deviceHeader)
-	if d == "" || len(d) > 200 {
-		return "", apperr.BadRequest("this till has no device id")
+	host, _, err := net.SplitHostPort(c.Request().RemoteAddr)
+	if err != nil {
+		host = c.Request().RemoteAddr
 	}
-	return d, nil
+	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+		return "this PC", nil
+	}
+	if host == "" {
+		return "", apperr.BadRequest("this till has no address")
+	}
+	return host, nil
 }
 
 // view: the till's latest view (core's TillView), kept in memory only (CSC-5), sent to its screens.
