@@ -150,9 +150,13 @@ export function Designer({ p, sym, defSize, onClear, kinds }: { p: LabelProduct 
 
       {kinds}
       <div className="rounded-[var(--radius-sm)] bg-muted py-5">
-        {p && !barcode
-          ? <div className="mx-auto grid aspect-[2/1] w-[min(300px,80%)] place-items-center rounded-md border-2 border-dashed border-border text-center text-sm font-semibold text-muted-foreground">No barcode yet</div>
-          : <LabelPreview req={req} />}
+        {/* No barcode yet: the label still previews its texts; the empty middle says why. */}
+        <div className="relative">
+          <LabelPreview req={req} />
+          {p && !barcode && (
+            <span className="absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-pill border-2 border-dashed border-warning bg-card px-3 py-1 text-[13px] font-semibold text-warning">No barcode yet</span>
+          )}
+        </div>
       </div>
 
       {p && !barcode && (
