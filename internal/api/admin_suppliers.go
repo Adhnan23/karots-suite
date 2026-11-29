@@ -125,7 +125,7 @@ func (h *handlers) AdminSupplier(c echo.Context) error {
 	}
 	out := AdminSupplierDetail{AdminSupplierRow: adminSupplierRow(*sup), Invoices: []SupplierInvoice{}, Orders: []SupplierOrder{}, Money: []SupplierMoneyRow{}, Products: n, ProductsByRule: byRule}
 	for _, p := range inv {
-		row := SupplierInvoice{ID: p.ID, InvoiceNo: strOr(p.InvoiceNo), Date: p.CreatedAt.Format(time.RFC3339), Total: dec2(p.Total), Balance: dec2(p.Balance())}
+		row := SupplierInvoice{ID: p.ID, InvoiceNo: strOr(p.InvoiceNo), Date: p.Day().Format(time.RFC3339), Total: dec2(p.Total), Balance: dec2(p.Balance())}
 		if p.DueDate != nil {
 			row.DueDate = p.DueDate.Format("2006-01-02")
 		}

@@ -97,7 +97,7 @@ func (h *handlers) CounterSupplier(c echo.Context) error {
 		}
 	}
 	for _, p := range inv {
-		row := SupplierInvoice{ID: p.ID, InvoiceNo: strOr(p.InvoiceNo), Date: p.CreatedAt.Format(time.RFC3339), Total: dec2(p.Total), Balance: dec2(p.Balance())}
+		row := SupplierInvoice{ID: p.ID, InvoiceNo: strOr(p.InvoiceNo), Date: p.Day().Format(time.RFC3339), Total: dec2(p.Total), Balance: dec2(p.Balance())}
 		if p.DueDate != nil {
 			row.DueDate = p.DueDate.Format("2006-01-02")
 		}

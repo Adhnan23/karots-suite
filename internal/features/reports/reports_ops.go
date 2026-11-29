@@ -107,7 +107,7 @@ func (s *Service) SupplierSpend(ctx context.Context, from, to time.Time) ([]Supp
 		       COALESCE(SUM(pu.paid_amount),0) AS paid,
 		       COALESCE(SUM(pu.total - pu.paid_amount - pu.credited_amount),0) AS due
 		FROM purchases pu JOIN suppliers sup ON sup.id = pu.supplier_id
-		WHERE pu.status <> 'draft' AND pu.created_at >= $1 AND pu.created_at < $2
+		WHERE pu.status <> 'draft' AND pu.received_at >= $1 AND pu.received_at < $2
 		GROUP BY sup.id, sup.name
 		ORDER BY spend DESC`, from, to); err != nil {
 		return nil, apperr.Internal("failed to compute supplier spend", err)

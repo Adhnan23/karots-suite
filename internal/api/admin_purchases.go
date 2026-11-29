@@ -46,7 +46,7 @@ func ymd(t *time.Time) string {
 
 func purchaseRow(p purchases.Purchase) PurchaseRow {
 	return PurchaseRow{ID: p.ID, SupplierID: p.SupplierID, SupplierName: p.SupplierName, InvoiceNo: strOr(p.InvoiceNo), Status: p.Status,
-		Date: p.CreatedAt.Format(time.RFC3339), ExpectedDate: ymd(p.ExpectedDate), DueDate: ymd(p.DueDate), Total: dec2(p.Total),
+		Date: p.Day().Format(time.RFC3339), ExpectedDate: ymd(p.ExpectedDate), DueDate: ymd(p.DueDate), Total: dec2(p.Total),
 		Paid: dec2(p.PaidAmount), Credited: dec2(p.CreditedAmount), Balance: dec2(p.Balance()), By: strOr(p.ReceivedByName)}
 }
 

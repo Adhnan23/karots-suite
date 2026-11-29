@@ -97,7 +97,7 @@ func demo(db *sqlx.DB) error {
 		if err != nil {
 			return fmt.Errorf("demo purchase from %s: %w", supplier, err)
 		}
-		return touch(db, `UPDATE purchases SET created_at=$1 WHERE id=$2`, day(daysAgo, 9), d.Purchase.ID)
+		return touch(db, `UPDATE purchases SET created_at=$1, received_at=$1 WHERE id=$2`, day(daysAgo, 9), d.Purchase.ID)
 	}
 	if err := mkPurchase("Colombo Distributors (Pvt) Ltd", 12, []pin{
 		{ProductID: prods["1000000000017"], Quantity: "50", CostPrice: "230", SellingPrice: "250"}, // Sugar

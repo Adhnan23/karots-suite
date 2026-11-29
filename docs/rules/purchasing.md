@@ -40,7 +40,7 @@ statement, Owing, payables) · **Faults** (two at once, power cut, sent twice).
 | Opening adjusted | SUP-2 | — a | — a | — b | SUP-2 | SUP-10 | SUP-8 |
 | Order saved / edited / deleted / from reorder | PUR-5 | PUR-5 | — a | PUR-5 | PUR-5 | PUR-5 | — e |
 | Delivery with no order (Receive now, walk-in) | PUR-1,2 | PUR-2,4 | — a | PUR-11 | PUR-9 | SUP-10 | PUR-2 |
-| Order received (keep the rest on order) | PUR-6 | PUR-2,4 | — a | PUR-11 | PUR-9 | SUP-10 | PUR-6 |
+| Order received (keep the rest on order) | PUR-6 | PUR-2,4 | — a | PUR-11 | PUR-9 | SUP-10, PUR-15 | PUR-6 |
 | Free units, line discount, bill discount, packs | PUR-1 | PUR-3,4 | — a | PUR-11 | PUR-9 | SUP-10 | — e |
 | Bill with no lines (a plugin's seam) | PUR-1 | — a | — a | PUR-11 | — d | SUP-10 | — e |
 | New bill settled out of the supplier's credit | PUR-8 | — a | — a | PUR-8,12 | — d | SUP-10 | PUR-8 |
@@ -123,6 +123,11 @@ statement, Owing, payables) · **Faults** (two at once, power cut, sent twice).
 - **PUR-14** Goods sent back that were saved are answered as done: nothing read after the save can turn the send-back
   into an error (it would be sent back twice, the supplier credited twice). A failure before the save changes
   nothing. *Found by the failure sweep, 2026-11-21. sweep.*
+- **PUR-15** A bill is dated the moment its goods came in (`received_at`), never the day it was ordered: the Received
+  list (shown and sorted), the bill's page and goods received note, the supplier's page and statement, the Purchases
+  report and supplier spend (RPT-21), supplier dues' oldest unpaid, and paying bills oldest first (SUP-4) all read it.
+  An order keeps the day it was placed. Bills from before this rule are dated as they were (their order day).
+  *User, 2026-11-29: an order placed Saturday and delivered Monday read "Received Saturday".* *example.*
 
 ### Supplier balance and money
 

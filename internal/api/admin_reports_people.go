@@ -214,14 +214,14 @@ func (h *handlers) ReportPurchases(c echo.Context) error {
 	out := PurchasesReport{From: fs, To: ts, Count: len(rows), Rows: make([]PurchaseReportRow, 0, len(rows))}
 	var total, paid, cred, due decimal.Decimal
 	for _, p := range rows {
-		out.Rows = append(out.Rows, PurchaseReportRow{ID: p.ID, When: p.CreatedAt.Format(time.RFC3339), Supplier: p.SupplierName, Invoice: strOr(p.InvoiceNo),
+		out.Rows = append(out.Rows, PurchaseReportRow{ID: p.ID, When: p.Day().Format(time.RFC3339), Supplier: p.SupplierName, Invoice: strOr(p.InvoiceNo),
 			Total: dec2(p.Total), Paid: dec2(p.PaidAmount), Credited: dec2(p.CreditedAmount), Due: dec2(p.Balance())})
 		total, paid, cred, due = total.Add(p.Total), paid.Add(p.PaidAmount), cred.Add(p.CreditedAmount), due.Add(p.Balance())
 	}
 	if wantsSheet(c) {
 		sheet := make([][]string, 0, len(rows))
 		for _, p := range rows {
-			sheet = append(sheet, []string{datetime.Date(p.CreatedAt), p.SupplierName, strOr(p.InvoiceNo), dec2(p.Total), dec2(p.PaidAmount), dec2(p.CreditedAmount), dec2(p.Balance())})
+			sheet = append(sheet, []string{datetime.Date(p.Day()), p.SupplierName, strOr(p.InvoiceNo), dec2(p.Total), dec2(p.PaidAmount), dec2(p.CreditedAmount), dec2(p.Balance())})
 		}
 		return writeSheet(c, "purchases_"+fs+"_"+ts, []string{"Date", "Supplier", "Invoice", "Total", "Paid", "Credited", "Due"}, sheet)
 	}

@@ -32,9 +32,19 @@ type Purchase struct {
 	ReceivedBy     *int64          `db:"received_by" json:"received_by,omitempty"`
 	Notes          *string         `db:"notes"       json:"notes,omitempty"`
 	CreatedAt      time.Time       `db:"created_at"  json:"created_at"`
+	ReceivedAt     *time.Time      `db:"received_at" json:"received_at,omitempty"` // when the goods came in; nil = still an order (PUR-15)
 	// joined
 	SupplierName   string  `db:"supplier_name"   json:"supplier_name"`
 	ReceivedByName *string `db:"received_by_name" json:"received_by_name,omitempty"`
+}
+
+// Day is when this purchase happened: the goods came in for a bill, it was
+// placed for an order (PUR-15).
+func (p Purchase) Day() time.Time {
+	if p.ReceivedAt != nil {
+		return *p.ReceivedAt
+	}
+	return p.CreatedAt
 }
 
 // Balance is what is still owed on this purchase: the total less what was paid
@@ -93,8 +103,8 @@ func (r *Repository) InsertPurchase(ctx context.Context, p purchaseRow) (int64, 
 	var id int64
 	err := r.q.GetContext(ctx, &id, `
 		INSERT INTO purchases
-			(supplier_id, invoice_no, status, subtotal, discount, discount_type, discount_value, total, paid_amount, due_date, expected_date, received_by, notes)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NULLIF($12::bigint, 0),$13) RETURNING id`,
+			(supplier_id, invoice_no, status, subtotal, discount, discount_type, discount_value, total, paid_amount, due_date, expected_date, received_by, notes, received_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NULLIF($12::bigint, 0),$13, CASE WHEN $3::purchase_status <> 'draft' THEN now() END) RETURNING id`,
 		p.SupplierID, p.InvoiceNo, p.Status, p.Subtotal, p.Discount, p.DiscountType, p.DiscountValue, p.Total, p.Paid, p.DueDate, p.ExpectedDate, p.ReceivedBy, p.Notes)
 	return id, err
 }
@@ -193,7 +203,7 @@ func (r *Repository) OpenBySupplier(ctx context.Context, supplierID int64) ([]Pu
 		LEFT JOIN users u ON u.id = pu.received_by
 		WHERE pu.supplier_id = $1 AND pu.status <> 'draft'
 		  AND pu.total > pu.paid_amount + pu.credited_amount
-		ORDER BY pu.created_at`, supplierID)
+		ORDER BY COALESCE(pu.received_at, pu.created_at), pu.id`, supplierID)
 	return rows, err
 }
 
@@ -266,8 +276,8 @@ func (r *Repository) ListBetween(ctx context.Context, from, to time.Time) ([]Pur
 		FROM purchases pu
 		JOIN suppliers s ON s.id = pu.supplier_id
 		LEFT JOIN users u ON u.id = pu.received_by
-		WHERE pu.status <> 'draft' AND pu.created_at >= $1 AND pu.created_at < $2
-		ORDER BY pu.created_at DESC`, from, to)
+		WHERE pu.status <> 'draft' AND pu.received_at >= $1 AND pu.received_at < $2
+		ORDER BY pu.received_at DESC`, from, to)
 	return rows, err
 }
 
@@ -298,7 +308,8 @@ func (r *Repository) UpdateHeader(ctx context.Context, id int64, h purchaseRow) 
 	_, err := r.q.ExecContext(ctx, `
 		UPDATE purchases
 		SET invoice_no = $2, status = $3, subtotal = $4, discount = $5, discount_type = $6, discount_value = $7,
-		    total = $8, paid_amount = $9, due_date = $10, expected_date = $11, received_by = $12, notes = $13
+		    total = $8, paid_amount = $9, due_date = $10, expected_date = $11, received_by = $12, notes = $13,
+		    received_at = CASE WHEN $3::purchase_status = 'draft' THEN NULL ELSE COALESCE(received_at, now()) END
 		WHERE id = $1`,
 		id, h.InvoiceNo, h.Status, h.Subtotal, h.Discount, h.DiscountType, h.DiscountValue, h.Total, h.Paid, h.DueDate, h.ExpectedDate, h.ReceivedBy, h.Notes)
 	return err

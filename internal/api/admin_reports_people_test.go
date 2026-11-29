@@ -72,10 +72,10 @@ func TestPeopleReports(t *testing.T) {
 	// unpaid; the 95-day-old 500 bill is, and is past 30 credit days.
 	var sup int64
 	te.db.Get(&sup, `INSERT INTO suppliers (name, outstanding_balance, credit_days) VALUES ('T rpe dist', 500, 30) RETURNING id`) //nolint:errcheck
-	te.db.MustExec(`INSERT INTO purchases (supplier_id, status, total, paid_amount, credited_amount, created_at) VALUES
-		($1, 'received', 1000, 200, 800, now() - interval '120 days'),
-		($1, 'received', 500, 0, 0, now() - interval '95 days'),
-		($1, 'received', 300, 100, 50, '2098-07-05T10:00:00+05:30')`, sup)
+	te.db.MustExec(`INSERT INTO purchases (supplier_id, status, total, paid_amount, credited_amount, created_at, received_at) VALUES
+		($1, 'received', 1000, 200, 800, now() - interval '120 days', now() - interval '120 days'),
+		($1, 'received', 500, 0, 0, now() - interval '95 days', now() - interval '95 days'),
+		($1, 'received', 300, 100, 50, '2098-07-05T10:00:00+05:30', '2098-07-05T10:00:00+05:30')`, sup)
 	sd := decode[DuesReport](t, te.do(http.MethodGet, "/api/v1/admin/reports/supplier-dues", nil, admin))
 	for _, r := range sd.Rows {
 		if r.Name == "T rpe dist" && (r.AgeDays != 95 || !r.Flag) {

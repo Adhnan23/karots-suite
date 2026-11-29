@@ -118,7 +118,7 @@ func (s *Service) Find(ctx context.Context, f Filter) ([]Purchase, int, error) {
 	limit := max(1, min(f.Limit, 200))
 	var rows []Purchase
 	err := s.db.SelectContext(ctx, &rows, `SELECT pu.*, s.name AS supplier_name, u.name AS received_by_name`+from+
-		` ORDER BY pu.created_at DESC, pu.id DESC LIMIT `+strconv.Itoa(limit)+` OFFSET `+strconv.Itoa((max(f.Page, 1)-1)*limit), args...)
+		` ORDER BY COALESCE(pu.received_at, pu.created_at) DESC, pu.id DESC LIMIT `+strconv.Itoa(limit)+` OFFSET `+strconv.Itoa((max(f.Page, 1)-1)*limit), args...)
 	if err != nil {
 		return nil, 0, apperr.Internal("failed to list purchases", err)
 	}

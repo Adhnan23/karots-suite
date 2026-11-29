@@ -45,7 +45,7 @@ func (r *Repository) Owing(ctx context.Context) ([]OwingRow, error) {
 	var rows []OwingRow
 	err := r.q.SelectContext(ctx, &rows, `
 		SELECT s.*,
-		       (SELECT MIN(pu.created_at) FROM purchases pu
+		       (SELECT MIN(pu.received_at) FROM purchases pu
 		         WHERE pu.supplier_id = s.id AND pu.status <> 'draft' AND pu.total > pu.paid_amount + pu.credited_amount) AS oldest_unpaid
 		FROM suppliers s
 		WHERE s.outstanding_balance > 0

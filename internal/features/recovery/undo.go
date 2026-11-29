@@ -150,7 +150,7 @@ func holdUnchanged(ctx context.Context, tx *sqlx.Tx, r *undoRow) error {
 	}
 	var later bool
 	if err := tx.GetContext(ctx, &later, `SELECT
-		EXISTS (SELECT 1 FROM purchases WHERE supplier_id = $1 AND status <> 'draft' AND created_at > $2)
+		EXISTS (SELECT 1 FROM purchases WHERE supplier_id = $1 AND status <> 'draft' AND received_at > $2)
 		OR EXISTS (SELECT 1 FROM supplier_payments WHERE supplier_id = $1 AND created_at > $2)
 		OR EXISTS (SELECT 1 FROM purchase_returns WHERE supplier_id = $1 AND created_at > $2)
 		OR EXISTS (SELECT 1 FROM supplier_refunds WHERE supplier_id = $1 AND created_at > $2)

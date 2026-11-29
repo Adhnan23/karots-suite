@@ -49,12 +49,12 @@ func (s *Service) Statement(ctx context.Context, id int64) (*Statement, error) {
 
 	var purchases []evRow
 	if err := s.db.SelectContext(ctx, &purchases, `
-		SELECT created_at,
+		SELECT received_at AS created_at,
 		       COALESCE(NULLIF(invoice_no, ''), 'PO #' || id::text) AS ref,
 		       total AS amount
 		FROM purchases
 		WHERE supplier_id = $1 AND status <> 'draft'
-		ORDER BY created_at`, id); err != nil {
+		ORDER BY received_at`, id); err != nil {
 		return nil, apperr.Internal("failed to load purchases", err)
 	}
 	var returns []evRow

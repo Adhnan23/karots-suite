@@ -57,6 +57,8 @@ Low stock tab, and a low group shows as one block with an order split across its
   margin at the current price. Receiving prints a **GRN**.
 - Pay now or leave it on credit. The **Received** tab shows each delivery and what's still owed
   on it.
+- A delivery is dated the day its goods came in, even when the order went out days before: the
+  Received list, the GRN, the supplier's statement, what's owed and the reports all use that day.
 - Things counted in pieces take whole numbers only, on an order, a delivery or a return. A pack
   size is a whole number too (a card of 12, not 12.5). Loose goods (kg, litres) take parts.
 
