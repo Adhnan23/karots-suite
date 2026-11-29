@@ -2,6 +2,8 @@ package gen
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"time"
 
@@ -29,7 +31,22 @@ var requestNames = []string{"Nimal", "Shirani", "Faiz", "Kamal", "Dilrukshi", "R
 
 var declineReasons = []string{"Supplier doesn't carry it", "Too slow to keep in stock", "Too dear for our customers", "Only sold in cartons — too many"}
 
+// openReq is an open request as the owner remembers it (the database's dates
+// are only moved into the past at the end of each week's batch).
+type openReq struct {
+	note  string
+	first time.Time
+	asks  int
+}
+
 func requestsDaily(g *gen, day time.Time, until float64) error {
+	if day.Weekday() == time.Saturday && until > 19 { // the weekly look down the list
+		for _, id := range slices.Sorted(maps.Keys(g.reqs)) {
+			if q := g.reqs[id]; q.asks >= 2 && day.Sub(q.first) > 14*24*time.Hour {
+				g.decide(day, id, q.note)
+			}
+		}
+	}
 	if g.r.IntN(3) != 0 {
 		return nil
 	}
@@ -49,19 +66,30 @@ func requestsDaily(g *gen, day time.Time, until float64) error {
 	if err := g.d.DB.GetContext(g.ctx, &open, `SELECT id FROM requests WHERE note = $1 AND status = 'open' ORDER BY id LIMIT 1`, note); err != nil {
 		who["note"] = note
 		var made struct{ ID int64 }
-		return g.admin.Do("POST", "/api/v1/x/requests", who, &made)
+		if err := g.admin.Do("POST", "/api/v1/x/requests", who, &made); err != nil {
+			return err
+		}
+		if g.reqs == nil {
+			g.reqs = map[int64]*openReq{}
+		}
+		g.reqs[made.ID] = &openReq{note: note, first: day, asks: 1}
+		return nil
 	}
 	if err := g.admin.Do("POST", fmt.Sprintf("/api/v1/x/requests/%d/asks", open), who, nil); err != nil {
 		return err
 	}
-	var asks int
-	if err := g.d.DB.GetContext(g.ctx, &asks, `SELECT 1 + count(*) FROM request_asks WHERE request_id = $1`, open); err != nil {
-		return err
-	}
-	if asks == 2+int(open%3) { // enough people asked: the owner decides in a few days
-		g.soon(day, 1, 4, func(d time.Time) error { return g.decideRequest(d, open, note) })
+	if q := g.reqs[open]; q != nil {
+		if q.asks++; q.asks == 2+int(open%3) { // enough people asked: the owner decides in a few days
+			g.decide(day, open, note)
+		}
 	}
 	return nil
+}
+
+// decide puts the owner's decision on a request a few days out, once.
+func (g *gen) decide(day time.Time, id int64, note string) {
+	delete(g.reqs, id)
+	g.soon(day, 1, 4, func(d time.Time) error { return g.decideRequest(d, id, note) })
 }
 
 // decideRequest: one in three gets stocked (the first one too), the rest are
