@@ -132,8 +132,11 @@ func (h *handlers) Unlock(c echo.Context) error {
 	if u.ID != claims.UserID && u.Role != auth.RoleAdmin {
 		return apperr.Forbidden("Only " + claims.Name + " or an admin can unlock this terminal")
 	}
-	if err := h.takeDevice(c, claims.UserID, label); err != nil {
-		return err
+	// Karots Shelf and Weigh & print are never the person's device, locked or not (LBL-5).
+	if claims.App == "" {
+		if err := h.takeDevice(c, claims.UserID, label); err != nil {
+			return err
+		}
 	}
 	token, err := h.d.Auth.ReissueLocked(claims, false)
 	if err != nil {

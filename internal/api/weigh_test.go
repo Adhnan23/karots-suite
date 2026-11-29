@@ -70,3 +70,22 @@ func errMsg(rec *httptest.ResponseRecorder) string {
 	json.Unmarshal(rec.Body.Bytes(), &b) //nolint:errcheck
 	return b.Error.Message
 }
+
+// LBL-5: a weigh session locked and unlocked stays a weigh session that is never the
+// person's device — their PC till keeps working.
+func TestLBL5_WeighUnlockKeepsTheTill(t *testing.T) {
+	te := newTestEnv(t)
+	oneDevice(t, holdTill)
+	ph := devPhone()
+	te.seedUser(t, ph, "cashier")
+	pc := te.signIn(t, "dev-PC", "Counter PC", ph)
+	w := sessionCookie(t, te.on("dev-W", http.MethodPost, "/api/v1/auth/login", LoginRequest{Phone: ph, Pin: "1234", App: weighApp}, nil))
+	locked := sessionCookie(t, te.on("dev-W", http.MethodPost, "/api/v1/auth/lock", nil, w))
+	r := te.on("dev-W", http.MethodPost, "/api/v1/auth/unlock", LoginRequest{Phone: ph, Pin: "1234"}, locked)
+	if r.Code != http.StatusOK && r.Code != http.StatusNoContent {
+		t.Fatalf("unlock: %d %s", r.Code, r.Body)
+	}
+	if r := te.on("dev-PC", http.MethodGet, "/api/v1/till/config", nil, pc); r.Code != http.StatusOK {
+		t.Fatalf("unlocking the bench took the person off their PC till: %d %s", r.Code, r.Body)
+	}
+}
