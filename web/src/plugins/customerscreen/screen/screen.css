@@ -1,0 +1,14 @@
+/* The customer screen's own motion: slides fade in, the ticker moves, a new line and After Pay pop. */
+@keyframes cs-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes cs-tick { from { transform: translateX(0) } to { transform: translateX(-100%) } }
+@keyframes cs-pop { from { opacity: 0; transform: scale(.96) } to { opacity: 1; transform: none } }
+
+.cs-fade { animation: cs-fade var(--dur-slow) var(--ease) both }
+.cs-tick { padding-left: 100%; animation-name: cs-tick; animation-timing-function: linear; animation-iteration-count: infinite }
+.cs-pop { animation: cs-pop var(--dur) var(--ease-spring) both }
+.cs-new { animation: cs-fade var(--dur) var(--ease) both }
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-fade, .cs-pop, .cs-new { animation: none }
+  .cs-tick { animation: none; padding-left: 0 }
+}

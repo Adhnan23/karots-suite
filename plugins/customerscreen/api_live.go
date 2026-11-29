@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"karots-suite/internal/apperr"
+	"karots-suite/internal/features/settings"
 	"karots-suite/internal/middleware"
 
 	"github.com/labstack/echo/v4"
@@ -182,7 +183,34 @@ func (h handlers) lookJSON(ctx context.Context) ([]byte, error) {
 	for i := range ms {
 		ms[i].Missing = !h.p.core.Uploads.Exists(ms[i].URL)
 	}
-	return json.Marshal(map[string]any{"settings": st, "media": ms})
+	cfg, err := h.p.core.Settings.Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	shop := shopInfo{Name: cfg.ShopName, Logo: cfg.LogoData, Palette: settings.ValidSkin(cfg.Skin)}
+	if cfg.ShopNameSi != nil {
+		shop.NameLocal = *cfg.ShopNameSi
+	}
+	if cfg.Address != nil {
+		shop.Address = *cfg.Address
+	}
+	if cfg.Phone != nil {
+		shop.Phone = *cfg.Phone
+	}
+	if shop.Logo == "" && cfg.LogoURL != nil {
+		shop.Logo = *cfg.LogoURL
+	}
+	return json.Marshal(map[string]any{"settings": st, "media": ms, "shop": shop})
+}
+
+// shopInfo is what the customer already sees on a receipt, plus the shop's palette.
+type shopInfo struct {
+	Name      string `json:"name"`
+	NameLocal string `json:"nameLocal"`
+	Address   string `json:"address"`
+	Phone     string `json:"phone"`
+	Logo      string `json:"logo"`
+	Palette   string `json:"palette"`
 }
 
 // relook sends the look to every open screen after a change (best effort: a screen re-reads it on reconnect).

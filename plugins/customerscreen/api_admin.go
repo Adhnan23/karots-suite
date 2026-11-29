@@ -52,7 +52,7 @@ func (h handlers) unlink(c echo.Context) error {
 }
 
 var colourKeys = map[string]bool{"bg": true, "text": true, "muted": true, "panel": true, "panelText": true,
-	"accent": true, "save": true, "highlight": true, "strip": true, "stripText": true}
+	"accent": true, "accentText": true, "save": true, "highlight": true, "strip": true, "stripText": true}
 
 // colourValue: a hex colour or a colour function (rgb, hsl, oklch…), nothing that could load or run anything.
 var colourValue = regexp.MustCompile(`^(#[0-9a-fA-F]{3,8}|(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\([0-9a-zA-Z.,%/ +-]{1,60}\))$`)

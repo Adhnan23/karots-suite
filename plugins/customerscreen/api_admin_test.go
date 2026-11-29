@@ -216,3 +216,17 @@ func TestAChangeReachesTheOpenScreens(t *testing.T) {
 		t.Fatalf("look = %s", got)
 	}
 }
+
+func TestTheLookCarriesTheShop(t *testing.T) {
+	s := ltest.NewShop(t)
+	s.DB.MustExec(`UPDATE settings SET shop_name = 'Iman Pharmacy', address = 'Main St, Kalpitiya', phone = '077 123 4567', logo_data = 'data:image/png;base64,AAAA'`)
+	srv := httptest.NewServer(s.H)
+	t.Cleanup(srv.Close)
+	ev, _ := stream(t, srv, getTicket(t, s, newScreen(t, s).Key).Ticket)
+	got := next(t, ev, "look")
+	for _, want := range []string{`"name":"Iman Pharmacy"`, `"address":"Main St, Kalpitiya"`, `"phone":"077 123 4567"`, `"logo":"data:image/png;base64,AAAA"`, `"palette":"`} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("look lacks %s: %s", want, got)
+		}
+	}
+}
