@@ -146,7 +146,11 @@ export function Designer({ p, sym, defSize, onClear, kinds }: { p: LabelProduct 
       </div>
 
       {kinds}
-      <div className="rounded-[var(--radius-sm)] bg-muted py-5"><LabelPreview req={req} /></div>
+      <div className="rounded-[var(--radius-sm)] bg-muted py-5">
+        {p && !barcode
+          ? <div className="mx-auto grid aspect-[2/1] w-[min(300px,80%)] place-items-center rounded-md border-2 border-dashed border-border text-center text-sm font-semibold text-muted-foreground">No barcode yet</div>
+          : <LabelPreview req={req} />}
+      </div>
 
       {p && !barcode && (
         <div className="flex items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-warning px-3 py-2 text-[13px]">
