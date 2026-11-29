@@ -25,6 +25,12 @@ const (
 
 var errMedia = errors.New("that file isn't a picture (PNG, JPEG, WebP) or a video (MP4, WebM)")
 
+// errPictureSize: more than maxPixels, read from the picture's header before anything is decoded (a small
+// file could otherwise take gigabytes of a 2 GB shop PC's memory).
+var errPictureSize = errors.New("that picture is too large — 40 megapixels at most (e.g. 8000 × 5000)")
+
+const maxPixels = 40_000_000
+
 // videoExt names a video by its first bytes and its file name, which must agree: MP4 has an ftyp box
 // at byte 4, WebM starts with the EBML mark. "" = not a video we play.
 func videoExt(head []byte, name string) string {
@@ -41,6 +47,13 @@ func videoExt(head []byte, name string) string {
 // scalePicture decodes a PNG / JPEG / WebP, scales it to fit maxPx and re-encodes it: JPEG, or PNG when
 // it has see-through parts.
 func scalePicture(src []byte) (out []byte, ext string, err error) {
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(src))
+	if err != nil {
+		return nil, "", errMedia
+	}
+	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width*cfg.Height > maxPixels {
+		return nil, "", errPictureSize
+	}
 	img, _, err := image.Decode(bytes.NewReader(src))
 	if err != nil {
 		return nil, "", errMedia

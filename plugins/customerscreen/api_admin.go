@@ -209,7 +209,7 @@ func (h handlers) upload(c echo.Context) error {
 		}
 		pic, ext, perr := scalePicture(data)
 		if perr != nil {
-			return apperr.Validation(errMedia.Error())
+			return apperr.Validation(perr.Error())
 		}
 		m.Kind = "picture"
 		m.URL, m.Size, err = up.Save("customerscreen", ext, bytes.NewReader(pic), maxPicture)
