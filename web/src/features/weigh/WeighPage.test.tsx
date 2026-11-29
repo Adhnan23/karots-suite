@@ -16,15 +16,17 @@ const rice: TillProduct = {
 }
 const err = (status: number, code: string) => Response.json({ error: { code, message: code } }, { status })
 let signedIn: boolean
+let pinReset = false
 let posts: { url: string; body: unknown }[]
 
 beforeEach(() => {
-  signedIn = false; posts = []; printLabel.mockReset()
+  signedIn = false; pinReset = false; posts = []; printLabel.mockReset()
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') posts.push({ url, body: JSON.parse(String(init.body ?? 'null')) })
     if (url.endsWith('/auth/login')) { signedIn = true; return Response.json({ user: { id: 1, name: 'Nimal', role: 'cashier' } }) }
     if (!signedIn) return err(401, 'UNAUTHORIZED')
-    if (url.endsWith('/me')) return Response.json({ user: { id: 1, name: 'Nimal', role: 'cashier' }, shopName: 'Karots Mart' })
+    if (url.endsWith('/me')) return Response.json({ user: { id: 1, name: 'Nimal', role: 'cashier' }, shopName: 'Karots Mart', mustChangePin: pinReset })
+    if (pinReset) return err(403, 'PIN_CHANGE_REQUIRED')
     if (url.endsWith('/till/config')) return Response.json(cfg)
     if (url.includes('/till/products/barcode/4790000000999')) return Response.json(rice)
     if (url.includes('/till/products?search=')) return Response.json({ items: [rice, { ...rice, id: 13, name: 'Red Soap', unitAllowDecimal: false }], total: 2 })
@@ -103,5 +105,10 @@ describe('Weigh & print (LBL-5)', () => {
     printLabel.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await weighAndPrint('1')
     expect(await screen.findByText("The PC can't be reached — nothing was printed")).toBeTruthy()
+  })
+  it('a person whose PIN was reset is told to change it at the PC, not shown a blank page', async () => {
+    signedIn = true; pinReset = true
+    show()
+    expect(await screen.findByText('Choose your new PIN at the PC first, then come back here.')).toBeTruthy()
   })
 })

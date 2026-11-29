@@ -24,7 +24,9 @@ export function WeighPage() {
   return (
     <main className="min-h-screen bg-background text-foreground">
       <div className="absolute top-4 right-4"><ModeToggle /></div>
-      {me.isPending ? null : me.isError || again ? <WeighSignIn onDone={fresh} /> : (
+      {me.isPending ? null : me.isError || again ? <WeighSignIn onDone={fresh} /> : me.data.mustChangePin ? (
+        <p className="mx-auto max-w-[440px] p-8 pt-16 text-center font-semibold">Choose your new PIN at the PC first, then come back here.</p>
+      ) : (
         <Suspense fallback={null}>
           <Bench name={me.data.user.name} onEnded={() => void me.refetch()} onSwitch={() => setAgain(true)} />
         </Suspense>

@@ -7,7 +7,7 @@ const OWN_SIGN_IN = ['/weigh']
 /** Any query/mutation hitting an expired/locked/forced-PIN session navigates away. */
 function onSessionError(err: unknown) {
   const to = redirectFor(err)
-  if (OWN_SIGN_IN.includes(window.location.pathname)) return
+  if (OWN_SIGN_IN.some((p) => window.location.pathname === p || window.location.pathname.startsWith(`${p}/`))) return
   if (to && window.location.pathname !== to) window.location.assign(to)
 }
 
