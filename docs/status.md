@@ -34,9 +34,8 @@ screen plugin.
   the lawyer). **PC:** minimum Core 2 Duo / 2 GB, recommended i3 2nd gen / 4 GB (`docs/guide/install.md`; bench
   results in `/mnt/nvme_512GB/karots/bench/results.jsonl`).
 
-**Last full run (2026-11-26, on fef40579):** all green — Go, Vitest, Playwright (276), check-core (568 s); recorded
-for Release. The run before it on the same commit had 5 Playwright failures under load (lots, receipt styles, sales
-person ×2, Pocket's cart move) that passed alone (22/22) and in the next whole run.
+**Last full run (2026-11-29, on 73dd0880):** all green — Go, Vitest (1305), Playwright (278), check-core (621 s);
+recorded for Release.
 
 ## Next — the user's call
 
