@@ -113,8 +113,9 @@ doing it again"**. Look at the till or the record it touched before redoing it.
 **Phones → What came in** lists every batch a phone sent, with each action and its flags. A flagged sale opens in
 **Sales**, which is also where a mistaken sale is returned.
 
-A reload past the float isn't flagged: as at the till, it goes through and the float shows red on the Reload page, asking
-for a count.
+A reload past the float still goes through (the money already moved on the SIM), and on What came in its sale is
+flagged **float short**, naming the device and where its float went; the float shows red on the Reload page, asking for a
+count.
 
 **One person, one device:** whichever sign-in came last holds them. Someone who signed in on the phone during a cut stays
 on it when the PC is back; someone who has gone back to the PC stays there.

@@ -5,11 +5,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 
 	"karots-suite/internal/apperr"
 	"karots-suite/internal/features/cashflow"
+	"karots-suite/internal/features/sales"
 	"karots-suite/internal/money"
 	"karots-suite/internal/plugin"
 
@@ -50,6 +52,7 @@ func (p *Plugin) recordSale(ctx context.Context, tx *sqlx.Tx, ev plugin.SaleLine
 	if err := lockDevices(ctx, tx, devices...); err != nil {
 		return err
 	}
+	var drawn []*Device // devices the sale took float from (RCH-12)
 	for i, l := range ev.Lines {
 		ld := lds[i]
 		if ld.Kind == "charge" {
@@ -97,9 +100,36 @@ func (p *Plugin) recordSale(ctx context.Context, tx *sqlx.Tx, ev plugin.SaleLine
 		if _, err := recordWithCommission(ctx, tx, in, comm); err != nil {
 			return err
 		}
+		if in.FloatDelta.IsNegative() && !slices.ContainsFunc(drawn, func(x *Device) bool { return x.ID == dv.ID }) {
+			drawn = append(drawn, dv)
+		}
+	}
+	if ev.Review {
+		return flagShort(ctx, tx, ev.SaleID, drawn)
 	}
 	return nil
 }
+
+// flagShort marks a review sale whose lines took a device's float below zero
+// (RCH-12): booked as found, one flag per device naming its balance after.
+func flagShort(ctx context.Context, tx *sqlx.Tx, saleID int64, devices []*Device) error {
+	for _, dv := range devices {
+		b, err := balance(ctx, tx, dv.ID)
+		if err != nil {
+			return err
+		}
+		if !b.IsNegative() {
+			continue
+		}
+		if err := sales.AddFlag(ctx, tx, saleID, FlagFloatShort, "the float on "+dv.Carrier+" · "+dv.Label+" went to "+b.StringFixed(2)+" — count it"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// FlagFloatShort: a review sale's reload the device's float didn't cover (RCH-12).
+const FlagFloatShort = "float_short"
 
 // bankLeg moves a bill paid from (or a cash out into) a bank locker through core
 // cashflow, as already done in the bank's app (Recorded: no overdraw refusal),

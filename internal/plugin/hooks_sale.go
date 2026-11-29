@@ -27,6 +27,7 @@ type SaleLines struct {
 	ActorID    int64
 	Lines      []SaleLine
 	Data       json.RawMessage // the sale's own data under Key (the till's sale meta), nil when none
+	Review     bool            // rung elsewhere and taken rather than refused: flag (sales.AddFlag) what the hook would refuse
 }
 
 // SaleLine is a tagged line: its sale_items row, product, qty, net amount and

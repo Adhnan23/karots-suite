@@ -66,7 +66,7 @@ func NewServices(db *sqlx.DB, cfg *config.Config, systemPIN func(pin string, now
 	// Tagged cart lines: each plugin's hook gets the lines carrying its key, in the sale's tx.
 	lineHook := func(ctx context.Context, tx *sqlx.Tx, ev sales.TaggedSale) error {
 		for _, h := range plugin.SaleLineHooks() {
-			out := plugin.SaleLines{SaleID: ev.SaleID, CustomerID: ev.CustomerID, ActorID: ev.ActorID, Data: ev.Plugin[h.Key]}
+			out := plugin.SaleLines{SaleID: ev.SaleID, CustomerID: ev.CustomerID, ActorID: ev.ActorID, Data: ev.Plugin[h.Key], Review: ev.Review}
 			for _, l := range ev.Lines {
 				if d, ok := l.Plugin[h.Key]; ok {
 					out.Lines = append(out.Lines, plugin.SaleLine{ItemID: l.ItemID, ProductID: l.ProductID, Quantity: l.Quantity, Amount: l.Amount, Gross: l.Gross, Data: d})

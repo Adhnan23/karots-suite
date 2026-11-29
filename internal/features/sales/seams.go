@@ -57,6 +57,7 @@ type TaggedSale struct {
 	ActorID    int64
 	Lines      []TaggedLine
 	Plugin     map[string]json.RawMessage // the sale's own plugin data (CreateInput.Plugin)
+	Review     bool                       // taken rather than refused (CreateInput.Review): flag what's wrong
 }
 
 // LineHook lets plugins record what their tagged lines mean (a repair job picked

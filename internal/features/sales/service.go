@@ -410,7 +410,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput, cashierID int64) (
 		}
 
 		if s.lineHook != nil {
-			ev := TaggedSale{SaleID: saleID, CustomerID: in.CustomerID, ActorID: cashierID, Plugin: in.Plugin}
+			ev := TaggedSale{SaleID: saleID, CustomerID: in.CustomerID, ActorID: cashierID, Plugin: in.Plugin, Review: in.Review}
 			for i, it := range in.Items { // buildSaleLines makes one line per item, in order
 				if len(it.Plugin) > 0 {
 					ev.Lines = append(ev.Lines, TaggedLine{ItemID: lines[i].ID, ProductID: it.ProductID, Quantity: lines[i].Quantity,

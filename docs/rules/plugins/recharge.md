@@ -34,8 +34,8 @@ report) · **Faults**.
 |---|---|---|---|---|---|---|---|
 | Carriers, devices, rates | RCH-1 | RCH-1 | — a | RCH-1 | — a | — a | PLG-3,4,5,6 |
 | Packages (admin / added at the till) | RCH-2 | RCH-2 | — a | — a | — a | — a | PLG-5,6 |
-| Reload / package | RCH-3 | RCH-3 | RCH-3 | RCH-4 | RCH-6 | RCH-9 | PLG-4,6 |
-| Bill payment / wallet deposit (device) | RCH-3 | RCH-3 | RCH-3 | RCH-4 | RCH-6 | RCH-9 | PLG-4,6 |
+| Reload / package | RCH-3 | RCH-3 | RCH-3 | RCH-4,12 | RCH-6 | RCH-9 | PLG-4,6 |
+| Bill payment / wallet deposit (device) | RCH-3 | RCH-3 | RCH-3 | RCH-4,12 | RCH-6 | RCH-9 | PLG-4,6 |
 | Bill payment / cash out (bank) | RCH-5 | RCH-3 | RCH-5 | — a | RCH-6 | — a | PLG-4 |
 | Cash out (device) | RCH-3 | RCH-3 | RCH-3 | RCH-4 | — b | RCH-9 | PLG-4 |
 | Wallet tender (sale / credit payment) | RCH-7 | RCH-7 | RCH-7 | RCH-4 | — c | RCH-9 | PLG-4,5 |
@@ -109,4 +109,10 @@ RCH-10 A refill is one change: a core supplier bill for the amount (with the dea
 
 RCH-11 A product merge moves a carrier's product and the plugin's own products to the kept one (PLG-2).
        Checked by: example, ledgercheck (no row names a merged-away product).
+
+RCH-12 A sale taken for review (one rung elsewhere and counted when it arrives: a phone's sale replayed)
+       whose lines take a device's float below zero is still booked (RCH-3) and flagged `float_short`, naming
+       the device and its balance after it, once per device — so it shows on the sale and under What came in.
+       At the till it isn't flagged: the cashier sees the float red and is asked for a count (user, 2026-11-29).
+       Checked by: example.
 ```
