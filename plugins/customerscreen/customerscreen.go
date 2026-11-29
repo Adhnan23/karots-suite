@@ -8,6 +8,7 @@ package customerscreen
 import (
 	"io/fs"
 
+	"karots-suite/internal/middleware"
 	"karots-suite/internal/plugin"
 	"karots-suite/plugins/customerscreen/migrations"
 )
@@ -43,7 +44,15 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 	pub.POST("/customerscreen/screens", h.newScreen)
 	pub.POST("/customerscreen/ticket", h.ticket)
 	pub.GET("/customerscreen/stream", h.stream)
-	a := reg.Admin()
+	a := reg.Admin() // admin + manager: the screen's colours, lines, slideshow and screens (CSC-7)
+	a.GET("/customerscreen/settings", h.getSettings)
+	a.PUT("/customerscreen/settings", h.putSettings)
+	a.GET("/customerscreen/media", h.media)
+	a.POST("/customerscreen/media", h.upload)
+	a.PUT("/customerscreen/media/order", h.order)
+	a.PUT("/customerscreen/media/:id", h.seconds)
+	a.DELETE("/customerscreen/media/:id", h.deleteMedia)
 	a.GET("/customerscreen/screens", h.screens)
 	a.DELETE("/customerscreen/screens/:id", h.unlink)
+	a.PUT("/customerscreen/design", h.putDesign, middleware.RequireSystemUser()) // the system user's (CSC-6)
 }
