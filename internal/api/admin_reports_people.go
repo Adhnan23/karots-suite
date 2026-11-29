@@ -77,10 +77,9 @@ func (h *handlers) ReportReturnLines(c echo.Context) error {
 	return c.JSON(http.StatusOK, out)
 }
 
-// dues ages each row by its oldest unpaid date and totals the buckets.
-// ponytail: whole-balance aging by the oldest date, not per bill —
-// per-bill buckets if a shop mixes very old and fresh debt on one account.
-func dues(rows []DueRow, balances []decimal.Decimal) DuesReport {
+// dues totals the rows; buckets[i] is row i's balance by debt age (a
+// customer's split by bill, CUST-18; a supplier's whole in its oldest bill's).
+func dues(rows []DueRow, balances []decimal.Decimal, buckets [][4]decimal.Decimal) DuesReport {
 	out := DuesReport{Count: len(rows), Rows: rows}
 	var total, flagged decimal.Decimal
 	var b [4]decimal.Decimal
@@ -91,15 +90,8 @@ func dues(rows []DueRow, balances []decimal.Decimal) DuesReport {
 			flagged = flagged.Add(balances[i])
 		}
 		out.OldestDays = max(out.OldestDays, r.AgeDays)
-		switch {
-		case r.AgeDays <= 30:
-			b[0] = b[0].Add(balances[i])
-		case r.AgeDays <= 60:
-			b[1] = b[1].Add(balances[i])
-		case r.AgeDays <= 90:
-			b[2] = b[2].Add(balances[i])
-		default:
-			b[3] = b[3].Add(balances[i])
+		for j := range b {
+			b[j] = b[j].Add(buckets[i][j])
 		}
 	}
 	out.Total, out.FlaggedSum = dec2(total), dec2(flagged)
@@ -107,6 +99,12 @@ func dues(rows []DueRow, balances []decimal.Decimal) DuesReport {
 		out.Buckets[i] = dec2(b[i])
 	}
 	return out
+}
+
+// wholeBucket puts a balance in its age's bucket: 0–30, 31–60, 61–90, 90+.
+func wholeBucket(age int, bal decimal.Decimal) (b [4]decimal.Decimal) {
+	b[customers.Bucket(age)] = bal
+	return b
 }
 
 // ageOf is whole shop-time days since t (0 when unknown).
@@ -128,19 +126,19 @@ func duesSheet(c echo.Context, name, terms string, d DuesReport) error {
 // ReportCustomerDues is who owes us. Advances are
 // not dues; a deactivated debtor still is.
 func (h *handlers) ReportCustomerDues(c echo.Context) error {
-	rows, err := customers.NewService(h.d.DB).Owing(c.Request().Context())
+	rows, err := customers.NewService(h.d.DB).Dues(c.Request().Context(), time.Now())
 	if err != nil {
 		return err
 	}
-	out, bal := make([]DueRow, 0, len(rows)), make([]decimal.Decimal, 0, len(rows))
+	out, bal, bk := make([]DueRow, 0, len(rows)), make([]decimal.Decimal, 0, len(rows)), make([][4]decimal.Decimal, 0, len(rows))
 	for _, r := range rows {
-		oldest, age := ageOf(r.OldestCredit)
+		oldest, age := ageOf(r.Oldest)
 		over := r.CreditLimit.IsPositive() && r.OutstandingBalance.GreaterThan(r.CreditLimit)
 		out = append(out, DueRow{ID: r.ID, Name: r.Name, Phone: strOr(r.Phone), Balance: dec2(r.OutstandingBalance), Terms: dec2(r.CreditLimit),
 			Oldest: oldest, AgeDays: age, Flag: over, Disabled: !r.IsActive})
-		bal = append(bal, r.OutstandingBalance)
+		bal, bk = append(bal, r.OutstandingBalance), append(bk, r.Buckets)
 	}
-	d := dues(out, bal)
+	d := dues(out, bal, bk)
 	if wantsSheet(c) {
 		return duesSheet(c, "customer_dues_"+datetime.Date(time.Now()), "Credit limit", d)
 	}
@@ -154,14 +152,14 @@ func (h *handlers) ReportSupplierDues(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	out, bal := make([]DueRow, 0, len(rows)), make([]decimal.Decimal, 0, len(rows))
+	out, bal, bk := make([]DueRow, 0, len(rows)), make([]decimal.Decimal, 0, len(rows)), make([][4]decimal.Decimal, 0, len(rows))
 	for _, r := range rows {
 		oldest, age := ageOf(r.OldestUnpaid)
 		out = append(out, DueRow{ID: r.ID, Name: r.Name, Phone: strOr(r.Phone), Balance: dec2(r.OutstandingBalance), Terms: strconv.Itoa(r.CreditDays),
 			Oldest: oldest, AgeDays: age, Flag: r.CreditDays > 0 && r.OldestUnpaid != nil && age > r.CreditDays, Disabled: !r.IsActive})
-		bal = append(bal, r.OutstandingBalance)
+		bal, bk = append(bal, r.OutstandingBalance), append(bk, wholeBucket(age, r.OutstandingBalance))
 	}
-	d := dues(out, bal)
+	d := dues(out, bal, bk)
 	if wantsSheet(c) {
 		return duesSheet(c, "supplier_dues_"+datetime.Date(time.Now()), "Credit days", d)
 	}

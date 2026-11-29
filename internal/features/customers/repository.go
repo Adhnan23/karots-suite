@@ -6,7 +6,6 @@ import (
 	"context"
 	"database/sql"
 	"strings"
-	"time"
 
 	"karots-suite/internal/db"
 
@@ -39,25 +38,12 @@ func (r *Repository) AllActive(ctx context.Context) ([]Customer, error) {
 	return rows, err
 }
 
-// OwingRow is a customer with an outstanding balance, plus the date of their
-// oldest unpaid credit sale (a proxy for aging — the system tracks an aggregate
-// balance, not per-invoice allocation).
-type OwingRow struct {
-	Customer
-	OldestCredit *time.Time `db:"oldest_credit" json:"oldest_credit,omitempty"`
-}
-
 // Owing lists customers who currently owe money, biggest balance first — a
 // deactivated one too: the debt is still owed and Finance's receivables count it.
-func (r *Repository) Owing(ctx context.Context) ([]OwingRow, error) {
-	var rows []OwingRow
+func (r *Repository) Owing(ctx context.Context) ([]Customer, error) {
+	var rows []Customer
 	err := r.q.SelectContext(ctx, &rows, `
-		SELECT c.*,
-		       (SELECT MIN(s.created_at) FROM sales s
-		         WHERE s.customer_id = c.id AND s.status = 'credit') AS oldest_credit
-		FROM customers c
-		WHERE c.outstanding_balance > 0
-		ORDER BY c.outstanding_balance DESC`)
+		SELECT * FROM customers WHERE outstanding_balance > 0 ORDER BY outstanding_balance DESC`)
 	return rows, err
 }
 

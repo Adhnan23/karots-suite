@@ -113,15 +113,6 @@ func (s *Service) AllActive(ctx context.Context) ([]Customer, error) {
 	return rows, nil
 }
 
-// Owing lists customers with an outstanding balance (for the dues report).
-func (s *Service) Owing(ctx context.Context) ([]OwingRow, error) {
-	rows, err := s.repo.Owing(ctx)
-	if err != nil {
-		return nil, apperr.Internal("failed to list customer dues", err)
-	}
-	return rows, nil
-}
-
 // on is the repository on ctx's transaction when it carries one (db.InTx: a
 // caller making a customer as one part of a bigger change), else the pool's.
 func (s *Service) on(ctx context.Context) *Repository {
