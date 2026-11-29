@@ -94,3 +94,45 @@ func TestRPT20_BucketsByBillAge(t *testing.T) {
 		t.Errorf("RPT-20 buckets %v, want 200.00 fresh and 300.00 over 90 days", d.Buckets)
 	}
 }
+
+// CUST-19: overdue past the shop's days (30 at first), or the customer's own;
+// 0 = never. The dues list, the dashboard and the customer's page agree.
+func TestCUST19_OverdueDays(t *testing.T) {
+	t.Parallel()
+	s := newShop(t)
+	s.open(t, s.till1)
+	late, own := s.newCustomer(t, "0712000191", "100000", ""), s.newCustomer(t, "0712000192", "100000", "")
+	for _, id := range []int64{late, own} {
+		r, err := s.onAccount(t, id, 3, "0", nil)
+		s.must(t, err)
+		s.backdate(t, r.ID, 45)
+	}
+	s.must(t, s.admin.Do("PUT", fmt.Sprintf("/api/v1/admin/customers/%d", own), map[string]any{"name": "Customer 0712000192",
+		"phone": "0712000192", "creditLimit": "100000", "overdueDays": 60}, nil))
+	check := func(when string, wantLate, wantOwn bool) {
+		t.Helper()
+		d := s.dues(t)
+		l, _ := d.row(late)
+		o, _ := d.row(own)
+		if l.Overdue != wantLate || o.Overdue != wantOwn {
+			t.Errorf("CUST-19 %s: dues overdue %v / %v, want %v / %v", when, l.Overdue, o.Overdue, wantLate, wantOwn)
+		}
+		var page struct {
+			Overdue      bool
+			OverdueAfter int
+			AgeDays      int
+		}
+		s.must(t, s.admin.Do("GET", fmt.Sprintf("/api/v1/admin/customers/%d", late), nil, &page))
+		if page.Overdue != wantLate || page.AgeDays != 45 {
+			t.Errorf("CUST-19 %s: customer page %+v, want overdue %v at 45 days", when, page, wantLate)
+		}
+		var dash struct{ Overdue int }
+		s.must(t, s.admin.Do("GET", "/api/v1/admin/dashboard", nil, &dash))
+		if n := map[bool]int{true: 1}[wantLate] + map[bool]int{true: 1}[wantOwn]; dash.Overdue != n {
+			t.Errorf("CUST-19 %s: dashboard overdue %d, want %d", when, dash.Overdue, n)
+		}
+	}
+	check("shop's 30 days", true, false)
+	s.must(t, sqlxExec(t.Context(), s.db, `UPDATE settings SET customer_overdue_days = 0`))
+	check("shop's 0 = never", false, false)
+}

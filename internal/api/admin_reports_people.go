@@ -81,7 +81,7 @@ func (h *handlers) ReportReturnLines(c echo.Context) error {
 // customer's split by bill, CUST-18; a supplier's whole in its oldest bill's).
 func dues(rows []DueRow, balances []decimal.Decimal, buckets [][4]decimal.Decimal) DuesReport {
 	out := DuesReport{Count: len(rows), Rows: rows}
-	var total, flagged decimal.Decimal
+	var total, flagged, overdue decimal.Decimal
 	var b [4]decimal.Decimal
 	for i, r := range rows {
 		total = total.Add(balances[i])
@@ -89,12 +89,16 @@ func dues(rows []DueRow, balances []decimal.Decimal, buckets [][4]decimal.Decima
 			out.Flagged++
 			flagged = flagged.Add(balances[i])
 		}
+		if r.Overdue {
+			out.Overdue++
+			overdue = overdue.Add(balances[i])
+		}
 		out.OldestDays = max(out.OldestDays, r.AgeDays)
 		for j := range b {
 			b[j] = b[j].Add(buckets[i][j])
 		}
 	}
-	out.Total, out.FlaggedSum = dec2(total), dec2(flagged)
+	out.Total, out.FlaggedSum, out.OverdueSum = dec2(total), dec2(flagged), dec2(overdue)
 	for i := range b {
 		out.Buckets[i] = dec2(b[i])
 	}
@@ -135,7 +139,7 @@ func (h *handlers) ReportCustomerDues(c echo.Context) error {
 		oldest, age := ageOf(r.Oldest)
 		over := r.CreditLimit.IsPositive() && r.OutstandingBalance.GreaterThan(r.CreditLimit)
 		out = append(out, DueRow{ID: r.ID, Name: r.Name, Phone: strOr(r.Phone), Balance: dec2(r.OutstandingBalance), Terms: dec2(r.CreditLimit),
-			Oldest: oldest, AgeDays: age, Flag: over, Disabled: !r.IsActive})
+			Oldest: oldest, AgeDays: age, Flag: over, Overdue: r.Overdue(), Disabled: !r.IsActive})
 		bal, bk = append(bal, r.OutstandingBalance), append(bk, r.Buckets)
 	}
 	d := dues(out, bal, bk)

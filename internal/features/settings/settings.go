@@ -91,6 +91,8 @@ type Settings struct {
 	ReorderRanAt       *time.Time `db:"reorder_ran_at"       json:"-"`
 	// ExpiryWarnDays: lots warn this many days before expiry, unless their supplier has its own.
 	ExpiryWarnDays int `db:"expiry_warn_days" json:"expiry_warn_days"`
+	// CustomerOverdueDays: a customer's debt is overdue past this many days, unless they have their own; 0 = never (CUST-19).
+	CustomerOverdueDays int `db:"customer_overdue_days" json:"customer_overdue_days"`
 }
 
 // Known appearance values. Anything else falls back to the first (default) so a
@@ -196,6 +198,7 @@ type UpdateInput struct {
 	ReorderDefaultDays     int   `json:"reorder_default_days" form:"reorder_default_days" validate:"min=1,max=90"`
 	ReorderSafetyDays      int   `json:"reorder_safety_days"  form:"reorder_safety_days"  validate:"min=0,max=60"`
 	ExpiryWarnDays         int   `json:"expiry_warn_days" form:"expiry_warn_days" validate:"min=0,max=730"`
+	CustomerOverdueDays    int   `json:"customer_overdue_days" form:"customer_overdue_days" validate:"min=0,max=730"`
 }
 
 // LogoSrc returns the logo to use: the uploaded, self-contained image (works
@@ -273,7 +276,8 @@ func (r *Repository) Update(ctx context.Context, in UpdateInput) error {
 			label_name_lines=$29, label_bottom_lines=$30,
 			label_name_font=$31, label_bottom_font=$32,
 			reorder_default_days=$33, reorder_safety_days=$34,
-			label_print_as=$35, expiry_warn_days=$36, receipt_thanks=$37
+			label_print_as=$35, expiry_warn_days=$36, receipt_thanks=$37,
+			customer_overdue_days=$38
 		WHERE id = 1`,
 		in.ShopName, in.ShopNameSi, in.Address, in.Phone,
 		in.CurrencyCode, in.CurrencySymbol, in.ReceiptFooter,
@@ -289,7 +293,8 @@ func (r *Repository) Update(ctx context.Context, in UpdateInput) error {
 		nameLines, bottomLines,
 		nameFont, bottomFont,
 		in.ReorderDefaultDays, in.ReorderSafetyDays,
-		in.LabelPrintAs, in.ExpiryWarnDays, strings.TrimSpace(in.ReceiptThanks))
+		in.LabelPrintAs, in.ExpiryWarnDays, strings.TrimSpace(in.ReceiptThanks),
+		in.CustomerOverdueDays)
 	return err
 }
 

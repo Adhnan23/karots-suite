@@ -164,6 +164,7 @@ type DueRow struct {
 	Oldest   string `json:"oldest"` // oldest unpaid credit sale / bill, shop date; "" when none
 	AgeDays  int    `json:"ageDays"`
 	Flag     bool   `json:"flag"`
+	Overdue  bool   `json:"overdue"` // a customer past their overdue days (CUST-19); suppliers use Flag
 	Disabled bool   `json:"disabled"`
 }
 
@@ -175,6 +176,8 @@ type DuesReport struct {
 	Flagged    int       `json:"flagged"`
 	FlaggedSum string    `json:"flaggedSum"`
 	OldestDays int       `json:"oldestDays"`
+	Overdue    int       `json:"overdue"`    // customers past their overdue days (CUST-19)
+	OverdueSum string    `json:"overdueSum"` // what they owe
 	Buckets    [4]string `json:"buckets"`
 	Rows       []DueRow  `json:"rows"`
 }

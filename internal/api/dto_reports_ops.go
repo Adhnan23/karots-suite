@@ -321,17 +321,19 @@ type NoTillSale struct {
 // and owed to the shop, today's payment mix, what needs attention, and the
 // latest sales.
 type Dashboard struct {
-	Today     DashboardDay       `json:"today"`
-	Yesterday DashboardDay       `json:"yesterday"`
-	Spark     []FinancePoint     `json:"spark"`
-	TillCash  string             `json:"tillCash"`
-	OpenTills int                `json:"openTills"`
-	Owed      string             `json:"owed"`
-	Owing     int                `json:"owing"`
-	Paid      []FinanceSlice     `json:"paid"`
-	Attention DashboardAttention `json:"attention"`
-	Recent    []AdminSaleRow     `json:"recent"`
-	Cheques   ChequeSummary      `json:"cheques"` // Cheques to deposit / Your cheques due
+	Today      DashboardDay       `json:"today"`
+	Yesterday  DashboardDay       `json:"yesterday"`
+	Spark      []FinancePoint     `json:"spark"`
+	TillCash   string             `json:"tillCash"`
+	OpenTills  int                `json:"openTills"`
+	Owed       string             `json:"owed"`
+	Owing      int                `json:"owing"`
+	Overdue    int                `json:"overdue"`    // customers past their overdue days (CUST-19)
+	OverdueSum string             `json:"overdueSum"` // what they owe
+	Paid       []FinanceSlice     `json:"paid"`
+	Attention  DashboardAttention `json:"attention"`
+	Recent     []AdminSaleRow     `json:"recent"`
+	Cheques    ChequeSummary      `json:"cheques"` // Cheques to deposit / Your cheques due
 }
 
 // DashboardCharts is the chart range (7 / 14 /

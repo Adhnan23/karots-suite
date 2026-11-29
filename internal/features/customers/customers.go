@@ -26,6 +26,7 @@ type Customer struct {
 	OutstandingBalance decimal.Decimal `db:"outstanding_balance" json:"outstanding_balance"`
 	OpeningBalance     decimal.Decimal `db:"opening_balance"     json:"opening_balance"`
 	OpeningUnlinked    decimal.Decimal `db:"opening_unlinked"    json:"opening_unlinked"`
+	OverdueDays        *int            `db:"overdue_days"        json:"overdue_days,omitempty"` // nil = the shop's (CUST-19)
 	IsActive           bool            `db:"is_active"           json:"is_active"`
 	CreatedAt          time.Time       `db:"created_at"          json:"created_at"`
 }
@@ -50,6 +51,8 @@ type CreateInput struct {
 	// OpeningBalance is the amount this customer already owed at onboarding. It is
 	// applied once, at creation, and ignored thereafter (Update never touches it).
 	OpeningBalance string `json:"opening_balance" form:"opening_balance"`
+	// OverdueDays: nil follows the shop's number (CUST-19).
+	OverdueDays *int `json:"overdue_days" form:"overdue_days" validate:"omitempty,min=0,max=730"`
 }
 
 type UpdateInput = CreateInput
@@ -162,7 +165,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Customer, bool, 
 	} else if !errors.Is(ferr, sql.ErrNoRows) {
 		return nil, false, apperr.Internal("failed to check for an existing customer", ferr)
 	}
-	c, err := s.on(ctx).Create(ctx, strings.TrimSpace(in.Name), &phone, in.Address, limit, opening)
+	c, err := s.on(ctx).Create(ctx, strings.TrimSpace(in.Name), &phone, in.Address, limit, opening, in.OverdueDays)
 	if err != nil {
 		return nil, false, apperr.Internal("failed to create customer", err)
 	}
@@ -210,7 +213,7 @@ func (s *Service) Update(ctx context.Context, id int64, in UpdateInput) error {
 	if err := s.phoneFree(ctx, id, phone); err != nil {
 		return err
 	}
-	err = s.repo.Update(ctx, id, strings.TrimSpace(in.Name), phone, in.Address, limit)
+	err = s.repo.Update(ctx, id, strings.TrimSpace(in.Name), phone, in.Address, limit, in.OverdueDays)
 	if errors.Is(err, sql.ErrNoRows) {
 		return apperr.NotFound("customer")
 	}
@@ -311,7 +314,7 @@ func (s *Service) ImportOne(ctx context.Context, in ImportRow) (ImportResult, er
 					limit = existing.CreditLimit
 				}
 			}
-			if uerr := r.Update(ctx, existing.ID, name, phone, address, limit); uerr != nil {
+			if uerr := r.Update(ctx, existing.ID, name, phone, address, limit, existing.OverdueDays); uerr != nil {
 				return uerr
 			}
 			res.Action = "updated"
@@ -320,7 +323,7 @@ func (s *Service) ImportOne(ctx context.Context, in ImportRow) (ImportResult, er
 			}
 			return nil
 		}
-		if _, cerr := r.Create(ctx, name, phone, address, in.CreditLimit, in.OpeningBalance); cerr != nil {
+		if _, cerr := r.Create(ctx, name, phone, address, in.CreditLimit, in.OpeningBalance, nil); cerr != nil {
 			return cerr
 		}
 		res.Action = "created"

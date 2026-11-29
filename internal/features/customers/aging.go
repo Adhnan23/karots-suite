@@ -73,10 +73,30 @@ func Age(st *Statement, now time.Time) Aging {
 // Bucket is a debt age's bucket: 0–30, 31–60, 61–90, over 90 days.
 func Bucket(days int) int { return min(max(days-1, 0)/30, 3) }
 
-// Due is a customer who owes, and for how long.
+// Due is a customer who owes, for how long, and when that is overdue.
 type Due struct {
 	Customer
 	Aging
+	After int // overdue past this many days: their own, else the shop's; 0 = never (CUST-19)
+}
+
+// Overdue is CUST-19: the oldest unpaid is older than After.
+func (d Due) Overdue() bool { return d.After > 0 && d.Oldest != nil && d.Days > d.After }
+
+// DueOf ages one customer's statement with the shop's overdue days.
+func DueOf(st *Statement, shopDays int, now time.Time) Due {
+	after := shopDays
+	if st.Customer.OverdueDays != nil {
+		after = *st.Customer.OverdueDays
+	}
+	return Due{Customer: st.Customer, Aging: Age(st, now), After: after}
+}
+
+// ShopOverdueDays is the shop's number of days before a debt is overdue.
+func (s *Service) ShopOverdueDays(ctx context.Context) (int, error) {
+	var n int
+	err := s.db.GetContext(ctx, &n, `SELECT customer_overdue_days FROM settings WHERE id = 1`)
+	return n, err
 }
 
 // Dues is every customer who owes (disabled ones too), biggest balance first,
@@ -88,13 +108,17 @@ func (s *Service) Dues(ctx context.Context, now time.Time) ([]Due, error) {
 	if err != nil {
 		return nil, apperr.Internal("failed to list customer dues", err)
 	}
+	shop, err := s.ShopOverdueDays(ctx)
+	if err != nil {
+		return nil, apperr.Internal("failed to read the overdue days", err)
+	}
 	out := make([]Due, 0, len(rows))
 	for _, c := range rows {
 		st, err := s.Statement(ctx, c.ID)
 		if err != nil {
 			return nil, apperr.Internal("failed to age customer dues", err)
 		}
-		out = append(out, Due{Customer: c, Aging: Age(st, now)})
+		out = append(out, DueOf(st, shop, now))
 	}
 	return out, nil
 }

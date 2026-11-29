@@ -2008,6 +2008,7 @@ export interface AdminCustomerRow {
   owed: string;
   oldDebt: string;
   overLimit: boolean;
+  overdueDays?: number /* int */; // their own overdue days; null = the shop's (CUST-19)
   active: boolean;
 }
 export interface AdminCustomerList {
@@ -2026,6 +2027,10 @@ export interface AdminCustomerList {
  */
 export interface AdminCustomerDetail extends AdminCustomerRow {
   since: string;
+  oldest: string; // oldest unpaid debt (CUST-18), shop date; "" when nothing is owed
+  ageDays: number /* int */; // days since Oldest
+  overdueAfter: number /* int */; // their own days, else the shop's; 0 = never
+  overdue: boolean;
   recent: StatementLine[];
 }
 /**
@@ -2037,6 +2042,7 @@ export interface CustomerRequest {
   address: string;
   creditLimit: string;
   openingBalance: string;
+  overdueDays?: number /* int */; // null = the shop's
 }
 /**
  * CustomerPayRequest collects a credit repayment in the back office. Source is
@@ -2682,6 +2688,7 @@ export interface DueRow {
   oldest: string; // oldest unpaid credit sale / bill, shop date; "" when none
   ageDays: number /* int */;
   flag: boolean;
+  overdue: boolean; // a customer past their overdue days (CUST-19); suppliers use Flag
   disabled: boolean;
 }
 /**
@@ -2694,6 +2701,8 @@ export interface DuesReport {
   flagged: number /* int */;
   flaggedSum: string;
   oldestDays: number /* int */;
+  overdue: number /* int */; // customers past their overdue days (CUST-19)
+  overdueSum: string; // what they owe
   buckets: string[];
   rows: DueRow[];
 }
@@ -3201,6 +3210,8 @@ export interface Dashboard {
   openTills: number /* int */;
   owed: string;
   owing: number /* int */;
+  overdue: number /* int */; // customers past their overdue days (CUST-19)
+  overdueSum: string; // what they owe
   paid: FinanceSlice[];
   attention: DashboardAttention;
   recent: AdminSaleRow[];
@@ -3450,6 +3461,7 @@ export interface ShopSettings {
   reorderDefaultDays: number /* int */; // supplier rhythm when nothing is known
   reorderSafetyDays: number /* int */;
   expiryWarnDays: number /* int */; // lots warn this long before expiry, unless their supplier has its own
+  customerOverdueDays: number /* int */; // a customer's debt is overdue past this, unless they have their own; 0 = never
 }
 /**
  * SettingsLocker is an active locker for the default-locker picker.

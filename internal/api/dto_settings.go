@@ -41,7 +41,8 @@ type ShopSettings struct {
 	LabelBottomFont        string `json:"labelBottomFont"`    // "1".."4"
 	ReorderDefaultDays     int    `json:"reorderDefaultDays"` // supplier rhythm when nothing is known
 	ReorderSafetyDays      int    `json:"reorderSafetyDays"`
-	ExpiryWarnDays         int    `json:"expiryWarnDays"` // lots warn this long before expiry, unless their supplier has its own
+	ExpiryWarnDays         int    `json:"expiryWarnDays"`      // lots warn this long before expiry, unless their supplier has its own
+	CustomerOverdueDays    int    `json:"customerOverdueDays"` // a customer's debt is overdue past this, unless they have their own; 0 = never
 }
 
 // SettingsLocker is an active locker for the default-locker picker.

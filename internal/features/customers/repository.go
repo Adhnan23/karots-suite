@@ -92,11 +92,11 @@ func (r *Repository) FindPhonelessByName(ctx context.Context, name string) (*Cus
 	return &c, nil
 }
 
-func (r *Repository) Create(ctx context.Context, name string, phone, address *string, limit, opening decimal.Decimal) (*Customer, error) {
+func (r *Repository) Create(ctx context.Context, name string, phone, address *string, limit, opening decimal.Decimal, overdueDays *int) (*Customer, error) {
 	var c Customer
 	err := r.q.GetContext(ctx, &c, `
-		INSERT INTO customers (name, phone, address, credit_limit, opening_balance, outstanding_balance, opening_unlinked)
-		VALUES ($1,$2,$3,$4,$5,$5,$5) RETURNING *`, name, phone, address, limit, opening)
+		INSERT INTO customers (name, phone, address, credit_limit, opening_balance, outstanding_balance, opening_unlinked, overdue_days)
+		VALUES ($1,$2,$3,$4,$5,$5,$5,$6) RETURNING *`, name, phone, address, limit, opening, overdueDays)
 	if err != nil {
 		return nil, err
 	}
@@ -195,10 +195,10 @@ func (r *Repository) SetCreditLimit(ctx context.Context, id int64, limit decimal
 	return nil
 }
 
-func (r *Repository) Update(ctx context.Context, id int64, name string, phone, address *string, limit decimal.Decimal) error {
+func (r *Repository) Update(ctx context.Context, id int64, name string, phone, address *string, limit decimal.Decimal, overdueDays *int) error {
 	res, err := r.q.ExecContext(ctx,
-		`UPDATE customers SET name=$1, phone=$2, address=$3, credit_limit=$4 WHERE id=$5 AND is_active=true`,
-		name, phone, address, limit, id)
+		`UPDATE customers SET name=$1, phone=$2, address=$3, credit_limit=$4, overdue_days=$5 WHERE id=$6 AND is_active=true`,
+		name, phone, address, limit, overdueDays, id)
 	if err != nil {
 		return err
 	}

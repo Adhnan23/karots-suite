@@ -55,6 +55,7 @@ func toShopSettings(s *settings.Settings) ShopSettings {
 		LabelNameLines: s.LabelNameLines, LabelBottomLines: s.LabelBottomLines,
 		LabelNameFont: s.LabelNameFont, LabelBottomFont: s.LabelBottomFont,
 		ReorderDefaultDays: s.ReorderDefaultDays, ReorderSafetyDays: s.ReorderSafetyDays, ExpiryWarnDays: s.ExpiryWarnDays,
+		CustomerOverdueDays: s.CustomerOverdueDays,
 	}
 	if s.DefaultLockerID != nil {
 		out.DefaultLockerID = *s.DefaultLockerID
@@ -124,6 +125,7 @@ func (h *handlers) AdminSettingsSave(c echo.Context) error {
 		AllowUntrackedCash: in.AllowUntrackedCash, DefaultLockerID: in.DefaultLockerID,
 		AllowContinueLastCount: in.AllowContinueLastCount,
 		ReorderDefaultDays:     in.ReorderDefaultDays, ReorderSafetyDays: in.ReorderSafetyDays, ExpiryWarnDays: in.ExpiryWarnDays,
+		CustomerOverdueDays: in.CustomerOverdueDays,
 	}
 	if err := c.Validate(&up); err != nil {
 		return err

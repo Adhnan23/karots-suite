@@ -44,7 +44,7 @@ func TestSetCreditLimitPersists(t *testing.T) {
 	defer tx.Rollback() //nolint:errcheck // leave no trace
 
 	svc := &Service{repo: NewRepository(tx)}
-	cust, err := svc.repo.Create(ctx, "TEST credit edit", nil, nil, decimal.NewFromInt(100), decimal.Zero)
+	cust, err := svc.repo.Create(ctx, "TEST credit edit", nil, nil, decimal.NewFromInt(100), decimal.Zero, nil)
 	must(t, err)
 
 	if err := svc.SetCreditLimit(ctx, cust.ID, "5000"); err != nil {
@@ -66,7 +66,7 @@ func TestSetCreditLimitRejectsNegativeAndLeavesItUnchanged(t *testing.T) {
 	defer tx.Rollback() //nolint:errcheck
 
 	svc := &Service{repo: NewRepository(tx)}
-	cust, err := svc.repo.Create(ctx, "TEST credit neg", nil, nil, decimal.NewFromInt(100), decimal.Zero)
+	cust, err := svc.repo.Create(ctx, "TEST credit neg", nil, nil, decimal.NewFromInt(100), decimal.Zero, nil)
 	must(t, err)
 
 	if err := svc.SetCreditLimit(ctx, cust.ID, "-50"); err == nil {

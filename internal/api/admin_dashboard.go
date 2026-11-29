@@ -10,6 +10,7 @@ import (
 	"karots-suite/internal/datetime"
 	"karots-suite/internal/features/auth"
 	"karots-suite/internal/features/cashregister"
+	"karots-suite/internal/features/customers"
 	"karots-suite/internal/features/products"
 	"karots-suite/internal/features/reports"
 	"karots-suite/internal/features/sales"
@@ -112,7 +113,18 @@ func (h *handlers) AdminDashboard(c echo.Context) error {
 	if middleware.CurrentRole(c) != auth.RoleAdmin {
 		out.Attention.BackupCopies = []string{} // the Data page is the admin's
 	}
-	_ = h.d.DB.GetContext(ctx, &out.Owing, `SELECT COUNT(*) FROM customers WHERE outstanding_balance > 0`)
+	dues, err := customers.NewService(h.d.DB).Dues(ctx, time.Now())
+	if err != nil {
+		return err
+	}
+	overdue := decimal.Zero
+	for _, d := range dues {
+		if d.Overdue() {
+			out.Overdue++
+			overdue = overdue.Add(d.OutstandingBalance)
+		}
+	}
+	out.Owing, out.OverdueSum = len(dues), dec2(overdue)
 	sm, err := h.cheques().Summary(ctx, time.Now())
 	if err != nil {
 		return err

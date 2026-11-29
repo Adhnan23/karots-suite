@@ -41,6 +41,7 @@ type AdminCustomerRow struct {
 	Owed        string `json:"owed"`
 	OldDebt     string `json:"oldDebt"`
 	OverLimit   bool   `json:"overLimit"`
+	OverdueDays *int   `json:"overdueDays"` // their own overdue days; null = the shop's (CUST-19)
 	Active      bool   `json:"active"`
 }
 
@@ -58,6 +59,10 @@ type AdminCustomerList struct {
 type AdminCustomerDetail struct {
 	AdminCustomerRow `tstype:",extends"`
 	Since            string          `json:"since"`
+	Oldest           string          `json:"oldest"`       // oldest unpaid debt (CUST-18), shop date; "" when nothing is owed
+	AgeDays          int             `json:"ageDays"`      // days since Oldest
+	OverdueAfter     int             `json:"overdueAfter"` // their own days, else the shop's; 0 = never
+	Overdue          bool            `json:"overdue"`
 	Recent           []StatementLine `json:"recent"`
 }
 
@@ -68,6 +73,7 @@ type CustomerRequest struct {
 	Address        string `json:"address"`
 	CreditLimit    string `json:"creditLimit"`
 	OpeningBalance string `json:"openingBalance"`
+	OverdueDays    *int   `json:"overdueDays"` // null = the shop's
 }
 
 // CustomerPayRequest collects a credit repayment in the back office. Source is

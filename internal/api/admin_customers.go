@@ -37,7 +37,7 @@ func (h *handlers) registerAdminCustomers(g *echo.Group) {
 func adminCustomerRow(c customers.Customer) AdminCustomerRow {
 	return AdminCustomerRow{ID: c.ID, Name: c.Name, Phone: strOr(c.Phone), Address: strOr(c.Address), CreditLimit: dec2(c.CreditLimit),
 		Owed: dec2(c.OutstandingBalance), OldDebt: dec2(c.OpeningUnlinked),
-		OverLimit: c.CreditLimit.IsPositive() && c.OutstandingBalance.GreaterThan(c.CreditLimit), Active: c.IsActive}
+		OverLimit: c.CreditLimit.IsPositive() && c.OutstandingBalance.GreaterThan(c.CreditLimit), OverdueDays: c.OverdueDays, Active: c.IsActive}
 }
 
 // AdminCustomers lists customers: search on name
@@ -97,12 +97,19 @@ func (h *handlers) AdminCustomer(c echo.Context) error {
 	if err != nil {
 		return err
 	}
+	shop, err := h.t.customers.ShopOverdueDays(c.Request().Context())
+	if err != nil {
+		return err
+	}
+	due := customers.DueOf(st, shop, time.Now())
+	oldest, age := ageOf(due.Oldest)
 	lines := customerStatement(st).Lines
 	recent := make([]StatementLine, 0, min(len(lines), 30))
 	for i := len(lines) - 1; i >= 0 && len(recent) < 30; i-- {
 		recent = append(recent, lines[i])
 	}
-	return c.JSON(http.StatusOK, AdminCustomerDetail{AdminCustomerRow: adminCustomerRow(st.Customer), Since: st.Customer.CreatedAt.Format("2006-01-02"), Recent: recent})
+	return c.JSON(http.StatusOK, AdminCustomerDetail{AdminCustomerRow: adminCustomerRow(st.Customer), Since: st.Customer.CreatedAt.Format("2006-01-02"),
+		Oldest: oldest, AgeDays: age, OverdueAfter: due.After, Overdue: due.Overdue(), Recent: recent})
 }
 
 func (h *handlers) AdminCustomerStatement(c echo.Context) error {
@@ -124,7 +131,7 @@ func bindCustomer(c echo.Context) (customers.CreateInput, error) {
 	}
 	phone := strings.TrimSpace(req.Phone)
 	in := customers.CreateInput{Name: strings.TrimSpace(req.Name), Phone: &phone, Address: optStr(req.Address),
-		CreditLimit: strings.TrimSpace(req.CreditLimit), OpeningBalance: strings.TrimSpace(req.OpeningBalance)}
+		CreditLimit: strings.TrimSpace(req.CreditLimit), OpeningBalance: strings.TrimSpace(req.OpeningBalance), OverdueDays: req.OverdueDays}
 	return in, c.Validate(&in)
 }
 
