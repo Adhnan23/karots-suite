@@ -18,5 +18,8 @@ func (g *gen) today(now time.Time) error {
 	if err := g.heldCarts(day, until); err != nil {
 		return err
 	}
+	if err := g.orders(day, until*0.6); err != nil {
+		return err
+	}
 	return g.tm.shift(g.ctx)
 }

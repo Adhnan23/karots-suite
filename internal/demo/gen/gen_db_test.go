@@ -195,6 +195,16 @@ func TestTodayHasOpenTill(t *testing.T) {
 	}
 }
 
+// Purchases opens on Orders: the demo shop has next delivery's orders waiting,
+// dated today, due on a later day, and none received yet.
+func TestOpenOrdersWaiting(t *testing.T) {
+	d, now := grocery(t)
+	if n := count(t, d, `SELECT count(*) FROM purchases WHERE status = 'draft' AND created_at >= $1 AND created_at <= $2
+		AND expected_date > $1::date`, localDay(now), now); n == 0 {
+		t.Error("no open orders waiting to come in")
+	}
+}
+
 func TestLowStockAndAutoLevels(t *testing.T) {
 	d, _ := grocery(t)
 	if n := count(t, d, `SELECT count(*) FROM products WHERE reorder_level > 0`); n < 10 {

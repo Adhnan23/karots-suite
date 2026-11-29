@@ -227,42 +227,6 @@ func (g *gen) day(day time.Time, ago int, until float64) error {
 	return nil
 }
 
-// restock orders about two weeks of each product that's running low, from its
-// supplier; the first delivery fills the empty shop.
-func (g *gen) restock(day time.Time, opening bool) error {
-	bySup := map[int][]purchases.ItemInput{}
-	for i, it := range g.s.items {
-		if _, loose := g.s.bagFor(i); loose || it.service {
-			continue // services hold no stock; loose rice comes out of the bags
-		}
-		week, have := g.weekly(it)+it.use, g.stock[it.id]
-		for _, c := range g.s.convs {
-			if c.from == i { // a bag: enough for its loose bin too
-				to := g.s.items[c.to]
-				week += g.weekly(to) / c.ratio
-				have += g.stock[to.id] / c.ratio
-			}
-		}
-		want := week * 2.2
-		if opening {
-			want = week * 3
-		}
-		if !opening && have > week*1.2 {
-			continue
-		}
-		qty := math.Ceil(want - have)
-		if qty <= 0 {
-			continue
-		}
-		bySup[it.supplier] = append(bySup[it.supplier], purchases.ItemInput{
-			ProductID: it.id, Quantity: fmt.Sprint(qty), CostPrice: it.cost.String(), SellingPrice: it.price.String(),
-			ExpiryDate: g.shelfLife(it),
-		})
-		g.stock[it.id] += qty
-	}
-	return g.deliver(day, "INV", bySup)
-}
-
 // deliver receives each supplier's lines as one bill, at 07:30.
 func (g *gen) deliver(day time.Time, prefix string, bySup map[int][]purchases.ItemInput) error {
 	for _, sup := range slices.Sorted(maps.Keys(bySup)) { // a fixed order: returns pick from these
