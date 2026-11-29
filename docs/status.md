@@ -17,8 +17,11 @@ in (RCH-12); on a phone, Pharmacy's patient name and Print & Copy's total get th
 recharge lines in order (RCH-6 — was the flaky `TestRCH6_AmountBack`). **Weight labels** (LBL-1–6, SALE-54/55): a
 second core label kind whose 20-digit Code 128 (`98` + product + batch + weight) the till and Pocket (offline too) sell
 at that batch's price with no "Which price?"; shop name / packed / expiry as label texts; **Weigh & print** (`/weigh`,
-its own sign-in, never a device). Next: Karots Shelf gets Weigh & print + its Users tick split (own design), then the
-overdue credit list, then the customer screen plugin.
+its own sign-in, never a device); a heavy bag sells whole, found at till; Write-off reads a sticker (LBL-7, LBL-8).
+**Setup → Printing** (receipt, logo, printers, labels, cashier PCs' printers + the receipt preview) is its own page;
+Settings is two columns. **Karots Shelf** has a Weigh & print button that opens `/weigh` in the browser (no tick
+split — user, 2026-11-29); its APK needs a new build handed out. Next: the overdue credit list, then the customer
+screen plugin.
 
 - **Iman's catalogue is ready for a fresh start** (user: reset Iman's database, then import):
   `/mnt/nvme_512GB/Downloads/Karots/iman-reset/` (`suppliers.csv`, `products.csv` 1,723, `cashier-menu.csv`,

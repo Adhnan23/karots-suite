@@ -38,6 +38,12 @@ The Karots team installs Karots Shelf on your staff's phones. The first time, it
 shop's address and then the person's **phone number and PIN**, the same ones they use at the till.
 The phone must be on the shop's Wi-Fi for that first sign-in.
 
+## Weigh & print
+
+The **scale** button at the top opens [Weigh & print](printing.md#weigh--print) in the phone's browser, at the
+shop's own address. It signs in on its own there (phone and PIN, once per phone), prints weight stickers through the
+PC, and needs the shop's Wi-Fi.
+
 ## Without the network
 
 After the first sign-in Shelf works anywhere in the shop, even where the Wi-Fi doesn't reach.
