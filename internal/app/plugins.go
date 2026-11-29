@@ -14,6 +14,7 @@ import (
 	"karots-suite/internal/features/products"
 	"karots-suite/internal/features/stock"
 	"karots-suite/internal/plugin"
+	"karots-suite/internal/uploads"
 
 	"github.com/jmoiron/sqlx"
 	"github.com/labstack/echo/v4"
@@ -36,6 +37,7 @@ func startPlugins(e *echo.Echo, db *sqlx.DB, cfg *config.Config, svc *Services) 
 		Stock:        stock.NewService(db),
 		Cashflow:     svc.Cashflow,
 		Lockers:      lockers.NewService(db),
+		Uploads:      uploads.Dir{Root: cfg.UploadsFolder()},
 
 		ProductSheetNameTaken: api.ProductSheetNameTaken,
 		Auth:                  svc.Auth,

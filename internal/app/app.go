@@ -16,6 +16,7 @@ import (
 	appmw "karots-suite/internal/middleware"
 	"karots-suite/internal/plugin"
 	"karots-suite/internal/spa"
+	"karots-suite/internal/uploads"
 	"karots-suite/internal/validator"
 	"karots-suite/migrations"
 
@@ -83,9 +84,15 @@ func BuildServer(sqlxDB *sqlx.DB, cfg *config.Config, systemPIN func(pin string,
 	svc := NewServices(sqlxDB, cfg, systemPIN)
 	mountPlugins := startPlugins(e, sqlxDB, cfg, svc)
 	api.Register(e, api.Deps{DB: sqlxDB, Cfg: cfg, Auth: svc.Auth, Settings: svc.Settings, CashRegister: svc.CashRegister, Cashflow: svc.Cashflow, Sales: svc.Sales, KickDrawer: svc.KickDrawer, MountPlugins: mountPlugins})
+	mountUploads(e, cfg)
 	e.GET("/*", spa.Handler(spa.Dist()))
 
 	return e
+}
+
+// mountUploads serves the plugins' files folder (internal/uploads) ahead of the SPA's catch-all.
+func mountUploads(e *echo.Echo, cfg *config.Config) {
+	e.GET("/uploads/*", uploads.Dir{Root: cfg.UploadsFolder()}.Handler)
 }
 
 // versionHeader stamps every response with the binary's version, so an open

@@ -43,6 +43,9 @@ type Config struct {
 	BackupCopyDir string
 	// Cloud is the vendor's Karots cloud backup — set only in paying shops' builds.
 	Cloud CloudBackup
+	// UploadsDir is the files folder plugins keep outside the database (UPLOADS_DIR; ./uploads, next to
+	// the program at a shop, when unset). Never backed up.
+	UploadsDir string
 	// FileDataDir is the data folder of a file-mode shop (its own PostgreSQL);
 	// empty in server mode.
 	FileDataDir string
@@ -68,6 +71,7 @@ func Load() *Config {
 		BackupInterval: mustDuration("BACKUP_INTERVAL", 6*time.Hour),
 		BackupKeep:     mustInt("BACKUP_KEEP", 28),
 		BackupCopyDir:  getEnv("BACKUP_COPY_DIR", ""),
+		UploadsDir:     getEnv("UPLOADS_DIR", ""),
 		Cloud: CloudBackup{URL: getEnv("CLOUD_BACKUP_URL", ""), KeyID: getEnv("CLOUD_BACKUP_KEY_ID", ""),
 			Secret: getEnv("CLOUD_BACKUP_SECRET", ""), Folder: getEnv("CLOUD_BACKUP_FOLDER", ""),
 			Crypt: getEnv("CLOUD_BACKUP_CRYPT", ""), On: getEnv("CLOUD_BACKUP", "") == "on"},
@@ -102,6 +106,14 @@ func (c *Config) BackupFolder() string {
 		return c.BackupDir
 	}
 	return "backups"
+}
+
+// UploadsFolder is UPLOADS_DIR, or ./uploads: the working folder is the install folder at a shop.
+func (c *Config) UploadsFolder() string {
+	if c.UploadsDir != "" {
+		return c.UploadsDir
+	}
+	return "uploads"
 }
 
 func mustEnv(key string) string {

@@ -16,6 +16,7 @@ import (
 	"karots-suite/internal/features/sales"
 	"karots-suite/internal/features/settings"
 	"karots-suite/internal/features/stock"
+	"karots-suite/internal/uploads"
 
 	"github.com/jmoiron/sqlx"
 )
@@ -49,6 +50,9 @@ type Core struct {
 	// Auth claims or releases a person's one device; Held parks carts.
 	Auth *auth.Service
 	Held *heldsales.Service
+	// Uploads is the files folder next to the program (uploads/<plugin key>/), served at /uploads/*;
+	// never backed up.
+	Uploads uploads.Dir
 	// TillCopy is everything a till sells from (the API's TillCopy as JSON-ready
 	// data, no admin or system PIN hashes); TillCopyVersion changes whenever it does.
 	TillCopy        func(ctx context.Context) (any, error)

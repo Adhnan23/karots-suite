@@ -21,3 +21,4 @@ deploy/docker/.env
 deploy/docker/karots.env
 deploy/docker/karots-suite
 
+/uploads/
