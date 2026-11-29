@@ -15,8 +15,10 @@ import (
 func init() { plugin.Register(&Plugin{}) }
 
 type Plugin struct {
-	core  plugin.Core
-	store *Store
+	core    plugin.Core
+	store   *Store
+	hub     *hub
+	tickets tickets
 }
 
 func (p *Plugin) Name() string                { return "Customer screen" }
@@ -26,6 +28,22 @@ func (p *Plugin) Migrations() (fs.FS, string) { return migrations.FS, "customers
 func (p *Plugin) Setup(reg *plugin.Registry) {
 	p.core = reg.Core
 	p.store = NewStore(reg.Core.DB)
+	p.hub = newHub()
+	p.tickets = tickets{}
 	reg.AddDataGroup(plugin.DataGroup{Key: "customerscreen", Name: "Customer screen",
 		Tables: []string{"cs_settings", "cs_media", "cs_screens"}})
+
+	h := handlers{p}
+	t := reg.Cashier() // anyone at a till: its view, pairing a screen
+	t.PUT("/customerscreen/view", h.view)
+	t.POST("/customerscreen/paid", h.paid)
+	t.POST("/customerscreen/pair", h.pair)
+	t.GET("/customerscreen/linked", h.linked)
+	pub := reg.Public() // the screen itself: nobody signs in on it; its key and one-time tickets
+	pub.POST("/customerscreen/screens", h.newScreen)
+	pub.POST("/customerscreen/ticket", h.ticket)
+	pub.GET("/customerscreen/stream", h.stream)
+	a := reg.Admin()
+	a.GET("/customerscreen/screens", h.screens)
+	a.DELETE("/customerscreen/screens/:id", h.unlink)
 }

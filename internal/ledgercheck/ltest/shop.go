@@ -9,6 +9,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -29,6 +30,7 @@ type Shop struct {
 	H              http.Handler
 	Admin, Cashier *Client
 	Cat            int64
+	Uploads        string // this shop's own uploads folder (a temp folder, removed after)
 }
 
 // NewShop opens a shop; skipped with -short, as the battle is.
@@ -44,10 +46,15 @@ func NewShop(t T) *Shop {
 func NewShopOn(t T, db *sqlx.DB) *Shop {
 	helper(t)
 	ctx := context.Background()
-	cfg := &config.Config{Env: "production", JWTSecret: strings.Repeat("x", 40), JWTAccessTTL: time.Hour, JWTRefreshTTL: time.Hour}
+	up, err := os.MkdirTemp("", "ks-uploads-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(up) })
+	cfg := &config.Config{Env: "production", JWTSecret: strings.Repeat("x", 40), JWTAccessTTL: time.Hour, JWTRefreshTTL: time.Hour, UploadsDir: up}
 	v := app.SystemPINValidator(nil)
 	svc := app.NewServices(db, cfg, v)
-	s := &Shop{DB: db, H: app.BuildServer(db, cfg, v)}
+	s := &Shop{DB: db, H: app.BuildServer(db, cfg, v), Uploads: up}
 	for _, u := range []struct{ name, phone, role string }{{"Admin", "0770000001", "admin"}, {"Till One", "0770000002", "cashier"}} {
 		if _, err := svc.Auth.CreateUser(ctx, auth.CreateUserInput{Name: u.name, Phone: u.phone, Role: u.role, PIN: "1234",
 			CanManageCredit: "on", CanSeeCost: "on"}); err != nil {
@@ -57,7 +64,6 @@ func NewShopOn(t T, db *sqlx.DB) *Shop {
 	if _, err := db.ExecContext(ctx, `UPDATE users SET must_change_pin = false`); err != nil {
 		t.Fatal(err)
 	}
-	var err error
 	if s.Admin, err = NewClient(s.H, "0770000001", "1234", fmt.Sprintf("shop-%p-a", s)); err != nil {
 		t.Fatal(err)
 	}

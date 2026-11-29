@@ -55,7 +55,13 @@ type Screen struct {
 // ErrCode is a pairing code that is wrong, used or expired (CSC-1).
 var ErrCode = errors.New("that code isn't right, or it has run out — read it off the screen again")
 
+// ErrTooManyWaiting: too many screens wait to be paired (the new-screen route is public).
+var ErrTooManyWaiting = errors.New("too many screens are waiting to be linked — link or close some first")
+
 const codeLife = 10 * time.Minute
+
+// maxWaiting bounds the screens waiting to be paired; TidyWaiting forgets ones idle a day.
+const maxWaiting = 50
 
 type Store struct{ db *sqlx.DB }
 
@@ -148,6 +154,13 @@ func newCode() string {
 
 // NewScreen makes a screen that follows no till yet: its key (shown once) and a pairing code.
 func (s *Store) NewScreen(ctx context.Context) (id int64, key, code string, err error) {
+	var waiting int
+	if err := s.db.GetContext(ctx, &waiting, `SELECT count(*) FROM cs_screens WHERE device IS NULL`); err != nil {
+		return 0, "", "", err
+	}
+	if waiting >= maxWaiting {
+		return 0, "", "", ErrTooManyWaiting
+	}
 	b := make([]byte, 32)
 	_, _ = rand.Read(b)
 	key = hex.EncodeToString(b)
@@ -170,6 +183,18 @@ const screenCols = `id, name, COALESCE(code, '') AS code, COALESCE(code_until, '
 func (s *Store) ScreenByKey(ctx context.Context, key string) (Screen, error) {
 	var sc Screen
 	return sc, s.db.GetContext(ctx, &sc, `SELECT `+screenCols+` FROM cs_screens WHERE key_hash = $1`, hashKey(key))
+}
+
+func (s *Store) ScreenByID(ctx context.Context, id int64) (Screen, error) {
+	var sc Screen
+	return sc, s.db.GetContext(ctx, &sc, `SELECT `+screenCols+` FROM cs_screens WHERE id = $1`, id)
+}
+
+// TidyWaiting forgets screens never linked and not seen for a day (a closed browser tab, a test).
+func (s *Store) TidyWaiting(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM cs_screens WHERE device IS NULL AND linked_at IS NULL
+		AND created_at < now() - interval '1 day' AND COALESCE(last_seen, created_at) < now() - interval '1 day'`)
+	return err
 }
 
 // FreshCode gives a screen that follows no till a live pairing code (a new one when its last ran out).
