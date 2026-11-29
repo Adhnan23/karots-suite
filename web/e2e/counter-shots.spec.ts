@@ -1,4 +1,5 @@
 import { test, type Page } from './fixtures'
+import { weightProduct } from './shot-prep-weight'
 
 // UI-gate screenshots for the counter tabs (not a behaviour test). Needs `make e2e-seed`.
 //   SHOTS=m1b-2 SHOTS_TAB=expenses bunx playwright test e2e/counter-shots.spec.ts
@@ -56,6 +57,16 @@ const prep: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole('option', { name: /E2E Milk\b(?! Crate)/ }).click()
     await page.getByRole('button', { name: /40 × 30/ }).click()
     await page.getByLabel('Label preview').waitFor()
+  },
+  // Weight stickers: a kg product in two batches. SHOTS_TAB=labels SHOTS_PREP=weight
+  weight: async (page) => {
+    const name = await weightProduct(page)
+    await page.reload()
+    await page.getByLabel('Find a product').fill(name)
+    await page.getByRole('button', { name: new RegExp(name) }).click()
+    await page.getByRole('button', { name: 'Weight label' }).click()
+    await page.getByLabel('Weight (kg)').fill('1.25')
+    await page.waitForTimeout(500)
   },
   returns: async (page) => {
     const milk = await (await page.request.get('/api/v1/till/products/barcode/4790000000011')).json()

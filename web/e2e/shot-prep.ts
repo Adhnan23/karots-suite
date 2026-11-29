@@ -5,6 +5,7 @@ import { alternativesData } from './shot-prep-alternatives'
 import { barcodesPrep } from './shot-prep-barcodes'
 import { chequePreps } from './shot-prep-cheques'
 import { loosePrep } from './shot-prep-loose'
+import { weightPrep } from './shot-prep-weight'
 import { ppPrep } from './shot-prep-productplus'
 import { presencePrep } from './shot-prep-presence'
 import { requestsWithHistory } from './shot-prep-requests'
@@ -564,4 +565,5 @@ export const prep: Record<string, (page: Page) => Promise<void>> = {
   },
   ...ppPrep,
   ...loosePrep,
+  ...weightPrep,
 }

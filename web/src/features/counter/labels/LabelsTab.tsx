@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { FileText, Printer, Wand2, X } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { AssignBarcodeRequest, DetailRow, GeneratedBarcode, LabelRequest, TillProduct } from '@/api/types.gen'
 import { Button } from '@/components/ui/button'
 import { configQuery, errMsg } from '@/features/till/api'
+import { sellableByWeight } from '@/features/till/cart/lines'
 import { FIELD } from '@/features/till/ui'
 import { money, num } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -13,6 +14,7 @@ import { ProductFind } from '../ProductFind'
 import { CounterPage } from '../ui'
 import { LabelPreview, printPriceLabels } from './LabelPreview'
 import { BatchPick, useExpiry } from './BatchPick'
+import { WeightDesigner } from './WeightDesigner'
 import { LABEL_SIZES as SIZES, labelCount, saveSlot, slotDefault, slotOptions, slotValue } from './slots'
 
 const FORMATS = ['CODE128', 'EAN13', 'EAN8', 'UPC', 'CODE39']
@@ -21,14 +23,49 @@ const LABEL = 'flex flex-col gap-1.5 text-[13px] font-semibold text-muted-foregr
 const CHIP = 'rounded-pill border border-border px-3 py-1.5 text-[13px] font-semibold text-foreground aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-brand-foreground'
 
 
-/** Barcode stickers: pick a product (or type a code), check the preview, print. */
+/** Barcode stickers: pick a product (or type a code), check the preview, print.
+ * A product sold by weight can print weight stickers instead (LBL-6). */
 export function LabelsTab() {
   const cfg = useSuspenseQuery(configQuery).data
   const [p, setP] = useState<TillProduct | null>(null)
+  const [kind, setKind] = useState<LabelKindKey>('price')
+  const weighable = !!p && sellableByWeight(p)
+  const kinds = weighable ? <KindSwitch kind={kind} set={setKind} /> : undefined
   return (
-    <CounterPage flush aside={<Designer key={p?.id ?? 0} p={p} sym={cfg.symbol} defSize={cfg.labelSize} onClear={() => setP(null)} />}>
+    <CounterPage flush aside={weighable && kind === 'weight'
+      ? <WeightPanel title={p.name} onClear={() => setP(null)}>{kinds}<WeightDesigner key={p.id} p={p} sym={cfg.symbol} defSize={cfg.labelSize} /></WeightPanel>
+      : <Designer key={p?.id ?? 0} p={p} sym={cfg.symbol} defSize={cfg.labelSize} onClear={() => setP(null)} kinds={kinds} />}>
       <ProductFind title="Labels" sym={cfg.symbol} picked={p?.id ?? null} onPick={setP} filter={(x) => !x.isService} />
     </CounterPage>
+  )
+}
+
+export type LabelKindKey = 'price' | 'weight'
+
+/** Price label / Weight label — shown only for a product sold by weight. */
+export function KindSwitch({ kind, set }: { kind: LabelKindKey; set: (k: LabelKindKey) => void }) {
+  return (
+    <div role="group" aria-label="Label kind" className="flex gap-1.5">
+      {(['price', 'weight'] as const).map((k) => (
+        <button key={k} type="button" aria-pressed={kind === k} onClick={() => set(k)} className={CHIP}>{k === 'price' ? 'Price label' : 'Weight label'}</button>
+      ))}
+    </div>
+  )
+}
+
+/** The weight designer's frame: the product's name, a clear button, the switch. */
+export function WeightPanel({ title, onClear, children }: { title: string; onClear?: () => void; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4 overflow-auto p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl font-bold">{title}</h2>
+          <p className="text-[13px] text-muted-foreground">Pick the batch once, then weigh each bag, type it and print.</p>
+        </div>
+        {onClear && <button type="button" aria-label="Clear product" onClick={onClear} className="text-faint hover:text-foreground"><X size={18} /></button>}
+      </div>
+      {children}
+    </div>
   )
 }
 
@@ -37,7 +74,7 @@ export type LabelProduct = Pick<TillProduct, 'id' | 'name' | 'barcode' | 'sellin
 
 /** Pick the first / second text, count and size for a product (or a typed custom
  * barcode), preview, then print to the label printer or open a printable sheet. */
-export function Designer({ p, sym, defSize, onClear }: { p: LabelProduct | null; sym: string; defSize: string; onClear?: () => void }) {
+export function Designer({ p, sym, defSize, onClear, kinds }: { p: LabelProduct | null; sym: string; defSize: string; onClear?: () => void; kinds?: ReactNode }) {
   const qc = useQueryClient()
   const fields = useQuery({
     queryKey: ['till', 'label-fields', p?.id], queryFn: () => api<DetailRow[]>(`/till/products/${p!.id}/label-fields`), enabled: !!p,
@@ -108,6 +145,7 @@ export function Designer({ p, sym, defSize, onClear }: { p: LabelProduct | null;
         {p && onClear && <button type="button" aria-label="Clear product" onClick={onClear} className="text-faint hover:text-foreground"><X size={18} /></button>}
       </div>
 
+      {kinds}
       <div className="rounded-[var(--radius-sm)] bg-muted py-5"><LabelPreview req={req} /></div>
 
       {p && !barcode && (

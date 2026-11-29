@@ -4,12 +4,15 @@ import { num } from '@/lib/money'
 /** Label sizes offered everywhere (mm, WxH); the shop default goes first. */
 export const LABEL_SIZES = ['50x25', '50x30', '40x30', '38x25', '100x50']
 
+/** A weight sticker's 20-digit code needs 50 mm (LBL-1): narrower sizes aren't offered for it. */
+export const weightSizes = (def: string) => [...new Set([def, ...LABEL_SIZES])].filter((s) => Number(s.split('x')[0]) >= 50)
+
 // The top/bottom field choice sticks per device, shared by the counter, admin
 // labels and stock intake.
-export const slotDefault = (which: 'top' | 'bottom', fallback: string) => {
+export const slotDefault = (which: 'top' | 'bottom' | 'weight' | 'weightOther', fallback: string) => {
   try { return localStorage.getItem(`label.slot.${which}`) || fallback } catch { return fallback }
 }
-export const saveSlot = (which: 'top' | 'bottom', v: string) => {
+export const saveSlot = (which: 'top' | 'bottom' | 'weight' | 'weightOther', v: string) => {
   try { localStorage.setItem(`label.slot.${which}`, v) } catch { /* private window: just don't remember */ }
 }
 

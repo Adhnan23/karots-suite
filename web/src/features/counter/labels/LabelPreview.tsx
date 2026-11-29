@@ -73,7 +73,7 @@ export function LabelPreview({ req, mode, style }: { req: LabelRequest; mode?: s
 }
 
 /** The label as a Classic printer lays it out (server geometry). */
-function ClassicLabelPreview({ req }: { req: LabelRequest }) {
+export function ClassicLabelPreview({ req }: { req: LabelRequest }) {
   const { l, bars } = useLabelLayout(req)
   if (!l) return <div className="h-32" />
   return (
