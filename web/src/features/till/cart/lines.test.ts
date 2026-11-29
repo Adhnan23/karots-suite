@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Lot, TillProduct } from '@/api/types.gen'
-import { addProduct, lotExpired, lotsFor, serviceLine, setQty, swapProduct, unitPriceFor } from './lines'
+import { addProduct, lotExpired, lotsFor, sellableByWeight, serviceLine, setQty, swapProduct, unitPriceFor, weightLot } from './lines'
 
 const prod = (p: Partial<TillProduct> = {}): TillProduct => ({
   id: 7, name: 'Soap', nameLocal: '', barcode: '', sellingPrice: '100.00', wholesalePrice: '90.00', taxRate: '0',
@@ -136,5 +136,24 @@ describe('stock freeze', () => {
     expect(out.lines).toHaveLength(1)
     expect(out.lines[0]).toMatchObject({ qty: 4, unitPrice: 100, batchId: 1 })
     expect(out.notice).toBeNull()
+  })
+})
+
+// SALE-54 / SALE-55: a weight sticker's batch is used only while it's in stock and not warned.
+describe('weight stickers', () => {
+  const today = '2026-09-28'
+  const lots = [lot(1, '100', '5'), lot(2, '120', '0'), lot(3, '130', '5', '2026-09-01'), { ...lot(4, '140', '5'), recalled: true }]
+  it('weightLot: the label batch when in stock and not warned', () => {
+    expect(weightLot(lots, 1, today)?.batchId).toBe(1)
+    expect(weightLot(lots, 2, today)).toBeUndefined() // sold out
+    expect(weightLot(lots, 3, today)).toBeUndefined() // expired
+    expect(weightLot(lots, 4, today)).toBeUndefined() // recalled
+    expect(weightLot(lots, 0, today)).toBeUndefined() // L0
+    expect(weightLot(lots, 9, today)).toBeUndefined() // gone
+  })
+  it('sellableByWeight: a unit with decimals, not a service', () => {
+    expect(sellableByWeight(prod({ unitAllowDecimal: true }))).toBe(true)
+    expect(sellableByWeight(prod({ unitAllowDecimal: false }))).toBe(false)
+    expect(sellableByWeight(prod({ unitAllowDecimal: true, isService: true }))).toBe(false)
   })
 })

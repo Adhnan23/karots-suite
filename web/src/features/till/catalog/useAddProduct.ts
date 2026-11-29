@@ -8,14 +8,14 @@ import { lotsFor } from '../cart/lines'
 import { useTill } from '../TillProvider'
 import { useTillUi } from '../TillUi'
 
-/** Add one unit of p: ask "which price?" first when its lots disagree or the lot
+/** Add one unit of p (or `units` of it — a weight sticker's quantity, never a pack question): ask "which price?" first when its lots disagree or the lot
  * that would sell is expired; offer a plugin sale suggestion on a NEW line. A
  * plugin menu root that claims p opens instead (e.g. a job that needs options). */
 export function useAddProduct() {
   const { state, dispatch } = useTill()
   const ui = useTillUi()
   const opts = useQuery(priceOptionsQuery).data
-  return useCallback((p: TillProduct) => {
+  return useCallback((p: TillProduct, given?: number) => {
     const claim = slots.tillMenu.find((m) => m.claims?.(p))
     if (claim) {
       ui.setSearch('')
@@ -26,12 +26,12 @@ export function useAddProduct() {
     const lots = lotsFor(opts, p.id)
     // A pack's own barcode adds that pack; otherwise a product sold by the pack asks how.
     const scanned = p.packs.find((k) => k.id === p.scannedPackId)
-    const units = scanned ? num(scanned.size) : undefined
+    const units = given ?? (scanned ? num(scanned.size) : undefined)
     if (lots.length) {
       ui.open({ kind: 'pricePick', product: p, lots, units })
       return
     }
-    if (!scanned && p.packs.length && !p.isService) {
+    if (given === undefined && !scanned && p.packs.length && !p.isService) {
       ui.open({ kind: 'packPick', product: p, lots })
       return
     }

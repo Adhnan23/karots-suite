@@ -11,6 +11,7 @@ import { parseEntry } from '../cart/entry'
 import { useTill } from '../TillProvider'
 import { useTillUi } from '../TillUi'
 import { useAddProduct } from './useAddProduct'
+import { useAddWeight } from './useAddWeight'
 
 const byBarcode = (code: string) => api<TillProduct>(`/till/products/barcode/${encodeURIComponent(code)}`)
 const notFound = (e: unknown) => e instanceof ApiError && e.status === 404
@@ -21,6 +22,7 @@ export function useEntry() {
   const ui = useTillUi()
   const { dispatch } = useTill()
   const add = useAddProduct()
+  const addWeight = useAddWeight()
   const qc = useQueryClient()
   const navigate = useNavigate()
   return useCallback(async (raw: string) => {
@@ -32,6 +34,7 @@ export function useEntry() {
     if (claim) return ui.open({ kind: 'action', key: claim.key, text })
     // A scanned slip (S- / CR- / DP-) is never a product: open it on the Receipts tab.
     if (slipListOf(text)) return void navigate({ to: '/till/receipts', search: { no: text } })
+    if (e.kind === 'weight') return addWeight(e)
     if (e.kind === 'quick') {
       // Phone rush handoff: SET the qty (idempotent on re-scan), no lot prompt.
       if (e.qty <= 0) return void toast.error('Quick-sale code has no quantity')
@@ -60,5 +63,5 @@ export function useEntry() {
       return ui.open({ kind: 'quickItem', barcode: '', name: q })
     }
     ui.setSearch(q) // several matches: leave them on screen to tap
-  }, [ui, dispatch, add, qc, navigate])
+  }, [ui, dispatch, add, addWeight, qc, navigate])
 }

@@ -23,6 +23,13 @@ export function lotsFor(options: Record<string, Lot[]> | undefined, productId: n
   return []
 }
 
+/** A weight sticker's own batch (SALE-54): only while it's in stock and not warned; L0 = none. */
+export const weightLot = (lots: Lot[], batchId: number, today = localToday()) =>
+  batchId > 0 ? lots.find((l) => l.batchId === batchId && num(l.qtyRemaining) > 0 && !lotWarned(l, today)) : undefined
+
+/** Sold by weight: its unit takes decimals, it's on, and it isn't a service (SALE-55). */
+export const sellableByWeight = (p: TillProduct) => p.unitAllowDecimal && !p.isService && !p.inactive
+
 /** The few words that match a lot to the package in the cashier's hand. */
 export function lotLabel(lot: Lot) {
   if (lot.expiryDate) return `exp ${lot.expiryDate}`

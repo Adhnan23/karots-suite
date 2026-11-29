@@ -4114,6 +4114,7 @@ export interface TillProduct {
   unitAllowDecimal: boolean;
   isService: boolean;
   stockFrozen?: boolean; // sells without touching stock: never ask about it
+  inactive?: boolean; // turned off: a weight sticker for it adds nothing (SALE-55)
   trackSerial: boolean;
   warrantyMonths: number /* int */;
   /**

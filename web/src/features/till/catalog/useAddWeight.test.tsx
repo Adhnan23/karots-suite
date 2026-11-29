@@ -1,0 +1,91 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, renderHook } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Lot, TillConfig, TillProduct } from '@/api/types.gen'
+import { configQuery, priceOptionsQuery } from '../api'
+import { TillProvider, useTill } from '../TillProvider'
+import { TillUiProvider, useTillUi } from '../TillUi'
+import { useAddWeight } from './useAddWeight'
+
+const toastError = vi.fn()
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: (m: string) => toastError(m), success: vi.fn(), info: vi.fn(), warning: vi.fn() }) }))
+
+const cfg = { symbol: 'Rs.', defaultSaleType: 'retail', askToPrint: false, shop: { name: 'Shop', address: '', phone: '', footer: '' } } as unknown as TillConfig
+const rice: TillProduct = {
+  id: 12, name: 'Red Rice', nameLocal: '', barcode: '', sellingPrice: '200.00', wholesalePrice: '0', taxRate: '0',
+  stockQty: '10', unitAbbr: 'kg', unitAllowDecimal: true, isService: false, stockFrozen: false, trackSerial: false,
+  warrantyMonths: 0, lowStock: false, emoji: '', badges: [], packs: [],
+}
+const lot = (batchId: number, price: string, qty: string): Lot => ({ batchId, batchNo: '', expiryDate: '', qtyRemaining: qty, price, receivedAt: '2026-09-01', recalled: false })
+
+let product: TillProduct | null
+let lots: Lot[]
+function setup(options: Record<string, Lot[]> = {}) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  qc.setQueryData(configQuery.queryKey, cfg)
+  qc.setQueryData(priceOptionsQuery.queryKey, options)
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={qc}><TillProvider userId={1} saleType="retail"><TillUiProvider>{children}</TillUiProvider></TillProvider></QueryClientProvider>
+  )
+  return renderHook(() => ({ till: useTill(), ui: useTillUi(), add: useAddWeight() }), { wrapper })
+}
+
+describe('useAddWeight (SALE-54, SALE-55)', () => {
+  beforeEach(() => {
+    sessionStorage.clear(); toastError.mockReset()
+    product = rice
+    lots = [lot(5, '220.00', '3'), lot(6, '200.00', '3')]
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('/till/products/12/lots')) return Response.json(lots)
+      if (url.endsWith('/till/products/12')) return product ? Response.json(product) : Response.json({ error: { code: 'NOT_FOUND', message: 'no' } }, { status: 404 })
+      return Response.json({ error: { code: 'NOT_FOUND', message: 'no' } }, { status: 404 })
+    }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('batch in stock: that batch, its price, the label quantity, no price question', async () => {
+    const { result } = setup({ 12: lots })
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 1.25 }))
+    expect(result.current.till.state.lines).toMatchObject([{ productId: 12, batchId: 5, unitPrice: 220, qty: 1.25 }])
+    expect(result.current.ui.dialog).toBeNull()
+  })
+  it('the same sticker twice: one line, quantities add', async () => {
+    const { result } = setup({ 12: lots })
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 1.25 }))
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 1.25 }))
+    expect(result.current.till.state.lines).toMatchObject([{ batchId: 5, qty: 2.5 }])
+  })
+  it('more than the batch has left splits onto the next lot', async () => {
+    lots = [lot(5, '220.00', '1.5'), lot(6, '200.00', '3')]
+    const { result } = setup({ 12: lots })
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 2 }))
+    expect(result.current.till.state.lines).toMatchObject([{ batchId: 5, qty: 1.5 }, { batchId: 6, qty: 0.5, unitPrice: 200 }])
+  })
+  it('gone batch with prices disagreeing: the price question, with the label quantity', async () => {
+    const { result } = setup({ 12: lots })
+    await act(() => result.current.add({ productId: 12, batchId: 99, qty: 1.25 }))
+    expect(result.current.till.state.lines).toEqual([])
+    expect(result.current.ui.dialog).toMatchObject({ kind: 'pricePick', units: 1.25 })
+  })
+  it('gone batch, nothing to ask: added with the label quantity', async () => {
+    lots = []
+    const { result } = setup({})
+    await act(() => result.current.add({ productId: 12, batchId: 0, qty: 1.25 }))
+    expect(result.current.till.state.lines).toMatchObject([{ productId: 12, batchId: 0, qty: 1.25, unitPrice: 200 }])
+  })
+  it('weight sticker for an item not sold by weight adds nothing', async () => {
+    product = { ...rice, unitAllowDecimal: false }
+    const { result } = setup({ 12: lots })
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 1.25 }))
+    expect(result.current.till.state.lines).toEqual([])
+    expect(toastError).toHaveBeenCalledWith("This weight sticker is for an item that can't be sold by weight now")
+  })
+  it('a product that is gone adds nothing, same words', async () => {
+    product = null
+    const { result } = setup({})
+    await act(() => result.current.add({ productId: 12, batchId: 5, qty: 1.25 }))
+    expect(result.current.till.state.lines).toEqual([])
+    expect(toastError).toHaveBeenCalledWith("This weight sticker is for an item that can't be sold by weight now")
+  })
+})
