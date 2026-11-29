@@ -70,7 +70,7 @@ func (tm *timeMachine) begin(ctx context.Context) error {
 
 // at says the operation that follows happened at target.
 func (tm *timeMachine) at(target time.Time) {
-	w := time.Now()
+	w := time.Now().Truncate(time.Microsecond) // as PostgreSQL keeps it: two walls never share a microsecond
 	if n := len(tm.anchors); n > 0 && !w.After(tm.anchors[n-1].wall) {
 		w = tm.anchors[n-1].wall.Add(time.Microsecond) // keep walls unique and rising
 	}

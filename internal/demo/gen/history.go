@@ -72,8 +72,9 @@ type gen struct {
 	stock map[int64]float64 // what the generator thinks is on the shelf
 	days  int               // how far back this run's history starts
 
-	admin *Client       // the owner, for the back office
-	owed  map[int][]due // deliveries not yet paid, by supplier
+	admin   *Client       // the owner, for the back office
+	decided int           // customer requests the owner has decided on
+	owed    map[int][]due // deliveries not yet paid, by supplier
 
 	tills    map[int64]*Client // signed-in till clients, by cashier
 	open     []person          // who is on a till today

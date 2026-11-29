@@ -35,14 +35,15 @@ func requestsDaily(g *gen, day time.Time, until float64) error {
 	}
 	notes := requestNotes[g.s.p.Catalogue]
 	if notes == nil {
-		notes = append(requestNotes["grocery"], requestNotes["pharmacy"]...)
+		notes = append(append([]string{}, requestNotes["grocery"][:6]...), requestNotes["pharmacy"][:6]...)
 	}
 	h := 10 + g.r.Float64()*8
 	if h >= until {
 		return nil
 	}
 	g.tm.at(at(day, h))
-	note := notes[g.r.IntN(len(notes))]
+	n := len(notes) // a few things are asked for again and again: the first in the list most
+	note := notes[min(g.r.IntN(n), g.r.IntN(n), g.r.IntN(n))]
 	who := map[string]string{"name": requestNames[g.r.IntN(len(requestNames))], "phone": fmt.Sprintf("07%d%07d", 1+g.r.IntN(8), g.r.IntN(10000000))}
 	var open int64 // someone already asked: one more name on the same request
 	if err := g.d.DB.GetContext(g.ctx, &open, `SELECT id FROM requests WHERE note = $1 AND status = 'open' ORDER BY id LIMIT 1`, note); err != nil {
@@ -63,10 +64,12 @@ func requestsDaily(g *gen, day time.Time, until float64) error {
 	return nil
 }
 
-// decideRequest: two in five get stocked, the rest are declined with a reason.
+// decideRequest: one in three gets stocked (the first one too), the rest are
+// declined with a reason.
 func (g *gen) decideRequest(day time.Time, id int64, note string) error {
 	g.tm.at(at(day, 19+g.r.Float64()))
-	if g.r.IntN(5) >= 2 {
+	g.decided++
+	if g.decided%3 != 1 {
 		return g.admin.Do("POST", fmt.Sprintf("/api/v1/x/requests/%d/decline", id),
 			map[string]string{"reason": declineReasons[g.r.IntN(len(declineReasons))]}, nil)
 	}
