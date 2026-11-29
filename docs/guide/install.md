@@ -98,7 +98,9 @@ Copy the folder to the shop PC and double-click **karots-setup**. It asks for ad
 normal way (UAC on Windows, the password box on Linux) and opens a page:
 
 1. **This PC is…** the shop's **main PC**, or a **cashier PC** that opens the main PC's till
-   full-screen (with a **Test** button for the address).
+   full-screen (with a **Test** button for the address). A till PC with a second monitor can tick **Customer
+   screen on the second monitor** (the [Customer screen](plugins/customerscreen.md) plugin; Chrome or Edge): it
+   opens full-screen there at every start, and an Update keeps the tick.
 2. **What will happen:** plain lines, all decided by the Builder.
 3. **I agree:** the shop ticks that it has read and agrees to the Licence and Service Agreement and the Shop
    Rules & Service Guide (both open from the links). Install stays off until it's ticked, and Setup keeps a record in

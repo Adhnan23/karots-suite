@@ -11,7 +11,9 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"time"
 
 	"karots-suite/internal/app"
@@ -54,8 +56,9 @@ func runChild() int {
 		return 2
 	}
 	a.Shop.Staff = a.Staff
+	uploads := demoUploads(a.Port)
 	if a.Template == "" { // a serving shop ends with its launcher (stdin closes)
-		go func() { _, _ = io.Copy(io.Discard, os.Stdin); os.Exit(0) }()
+		go func() { _, _ = io.Copy(io.Discard, os.Stdin); _ = os.RemoveAll(uploads); os.Exit(0) }()
 	}
 
 	keys := a.Shop.Plugins
@@ -85,7 +88,7 @@ func runChild() int {
 	cfg := &config.Config{
 		Env: "production", DatabaseURL: a.DB, ServerPort: a.Port, JWTSecret: a.JWTSecret,
 		JWTAccessTTL: 12 * time.Hour, JWTRefreshTTL: 7 * 24 * time.Hour, BackupInterval: 6 * time.Hour,
-		CookieSecure: config.ParseCookieSecure("auto"),
+		CookieSecure: config.ParseCookieSecure("auto"), UploadsDir: uploads,
 	}
 	validator := app.SystemPINValidator(seed)
 	progress := func(pct int, step string) { say("progress %d %s", pct, step) }
@@ -167,4 +170,12 @@ func newControl(sim *gen.Sim) http.Handler {
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	})
 	return m
+}
+
+// demoUploads is a shop's files folder (a customer screen's pictures…): in the temp folder, one per shop,
+// emptied as the shop starts and when it ends — the Demo Room never leaves anything behind.
+func demoUploads(port int) string {
+	dir := filepath.Join(os.TempDir(), "karots-demo-uploads", strconv.Itoa(port))
+	_ = os.RemoveAll(dir)
+	return dir
 }
