@@ -139,7 +139,9 @@ top-up) · **Agree** (two reports showing the same thing show the same number).
 ### The pages that show balances and stock
 
 - **RPT-20** Customer dues: every customer who owes (disabled included), balance = their balance (CUST rules), oldest
-  unpaid and its age; over limit flagged only when a limit is set. Total = RPT-8's receivables.
+  unpaid and its age (CUST-18); over limit flagged only when a limit is set, overdue by CUST-19. The age buckets split
+  each balance by the age of the debts still unpaid in it (CUST-18), so Σ buckets = total = RPT-8's receivables.
+  *User, 2026-11-29: the buckets used to put a whole balance in its oldest bill's bucket.*
 - **RPT-21** Supplier dues total = payables (RPT-8); overdue = oldest unpaid bill past the supplier's credit days.
   Supplier spend and purchases count received deliveries only (never drafts), on the delivery's day: spend = total −
   credited, due = total − paid − credited per bill (PUR, SUP rules); Σ purchases' due for one supplier's bills in the

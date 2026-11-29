@@ -24,23 +24,24 @@ receipt) · **Undo** (put right) · **Limit** (credit limit, available) · **Sta
 
 | Feature | Do | Money | Slip | Undo | Limit | Statement | Dues | Faults |
 |---|---|---|---|---|---|---|---|---|
-| Customer made with an opening | CUST-2 | — a | — b | CUST-4 | CUST-8 | CUST-10 | CUST-12 | CUST-3 |
-| Customer imported (sheet) | CUST-2 | — a | — b | CUST-4 | CUST-8 | CUST-10 | CUST-12 | CUST-3 |
-| Opening adjusted | CUST-4 | — a | — b | CUST-4 | CUST-8 | CUST-10 | CUST-12 | CUST-15 |
-| Sale on account | TEND-11 | DRAW-4 | TEND-12 | RET-18,19 | TEND-13, CUST-8 | CUST-10 | CUST-12 | CUST-8, SALE-50 |
-| Sale on account using an advance | CUST-7 | DRAW-4 | SALE-47 | RET-18,19 | CUST-8 | CUST-10 | CUST-12 | CUST-8 |
-| Change kept as an advance | TEND-4 | DRAW-1 | — c | — d | CUST-8 | CUST-10 | CUST-12 | SALE-50 |
-| Return on a credit sale | RET-18,19 | DRAW-1 | RET-21 | — d | CUST-8 | CUST-10 | CUST-12 | — e |
-| Payment, cash / card / online | CUST-5 | LOCK-11 | CUST-6 | — d | CUST-8 | CUST-10 | CUST-12 | CUST-13, CUST-16 |
-| Payment, old debt first | CUST-9 | LOCK-11 | CUST-6 | — d | CUST-8 | CUST-10 | CUST-12 | CUST-13 |
-| Payment by cheque | CUST-5 | TEND-8 | CUST-6 | TEND-8 | CUST-8 | CUST-10 | CUST-12 | CUST-13 |
-| Payment by a plugin tender (seam) | CUST-5 | TEND-14 | CUST-6 | — d | CUST-8 | CUST-10 | CUST-12 | CUST-13 |
-| Paid more than owed | CUST-7 | LOCK-11 | CUST-6 | CUST-11 | CUST-8 | CUST-10 | CUST-12 | CUST-13 |
-| Advance refunded | CUST-11 | DRAW-3 | LOCK-4 | — d | CUST-8 | CUST-10 | CUST-12 | CUST-11 |
-| Cheque bounced / cancelled | TEND-8 | LOCK-1 | — c | — d | CUST-8 | CUST-10 | CUST-12 | — e |
+| Customer made with an opening | CUST-2 | — a | — b | CUST-4 | CUST-8 | CUST-10 | CUST-12, 18 | CUST-3 |
+| Customer imported (sheet) | CUST-2 | — a | — b | CUST-4 | CUST-8 | CUST-10 | CUST-12, 18 | CUST-3 |
+| Opening adjusted | CUST-4 | — a | — b | CUST-4 | CUST-8 | CUST-10 | CUST-12, 18 | CUST-15 |
+| Sale on account | TEND-11 | DRAW-4 | TEND-12 | RET-18,19 | TEND-13, CUST-8 | CUST-10 | CUST-12, 18 | CUST-8, SALE-50 |
+| Sale on account using an advance | CUST-7 | DRAW-4 | SALE-47 | RET-18,19 | CUST-8 | CUST-10 | CUST-12, 18 | CUST-8 |
+| Change kept as an advance | TEND-4 | DRAW-1 | — c | — d | CUST-8 | CUST-10 | CUST-12, 18 | SALE-50 |
+| Return on a credit sale | RET-18,19 | DRAW-1 | RET-21 | — d | CUST-8 | CUST-10 | CUST-12, 18 | — e |
+| Payment, cash / card / online | CUST-5 | LOCK-11 | CUST-6 | — d | CUST-8 | CUST-10 | CUST-12, 18 | CUST-13, CUST-16 |
+| Payment, old debt first | CUST-9 | LOCK-11 | CUST-6 | — d | CUST-8 | CUST-10 | CUST-12, 18 | CUST-13 |
+| Payment by cheque | CUST-5 | TEND-8 | CUST-6 | TEND-8 | CUST-8 | CUST-10 | CUST-12, 18 | CUST-13 |
+| Payment by a plugin tender (seam) | CUST-5 | TEND-14 | CUST-6 | — d | CUST-8 | CUST-10 | CUST-12, 18 | CUST-13 |
+| Paid more than owed | CUST-7 | LOCK-11 | CUST-6 | CUST-11 | CUST-8 | CUST-10 | CUST-12, 18 | CUST-13 |
+| Advance refunded | CUST-11 | DRAW-3 | LOCK-4 | — d | CUST-8 | CUST-10 | CUST-12, 18 | CUST-11 |
+| Cheque bounced / cancelled | TEND-8 | LOCK-1 | — c | — d | CUST-8 | CUST-10 | CUST-12, 18 | — e |
 | Credit limit changed | CUST-8 | — a | — b | CUST-8 | CUST-8 | — f | CUST-12 | — e |
 | Phone changed | CUST-3 | — a | — b | — d | — f | — f | — f | CUST-3 |
 | Customer disabled / brought back | CUST-14 | — a | — b | CUST-14 | CUST-17 | CUST-10 | CUST-12 | — e |
+| Overdue days set (shop / customer) | — f | — a | — b | CUST-19 | — f | — f | CUST-19 | — e |
 
 - `— a` No money moves.
 - `— b` No slip (the admin change is in the audit log).
@@ -106,3 +107,11 @@ receipt) · **Undo** (put right) · **Limit** (credit limit, available) · **Sta
   above zero) and advances are counted apart (balances below zero). *Found in: e3c2674. example.*
 - **CUST-14** Disabling a customer keeps their balance and history; they can still pay and be handed an advance back.
   Bringing them back changes nothing on their account. *example.*
+- **CUST-18** How long a customer has owed: payments, kept change and a negative opening pay their **oldest** debt
+  first; a return's credit comes off its own bill first. What is left of each debit (a sale's on-account part, the
+  opening on the day the customer was made, a bounced cheque on its day, an advance refunded) keeps that debit's date;
+  **oldest unpaid** = the oldest of them. A customer who paid every old bill is aged by what they owe now, never by
+  their first credit sale. *User, 2026-11-29: today it is the oldest credit sale ever, paid or not.* *example.*
+- **CUST-19** A customer is **overdue** when their oldest unpaid (CUST-18) is more days old than their own overdue days,
+  or the shop's when they have none (Settings, 30 at first; 0 = never overdue). The dues list, the dashboard and the
+  customer's page show it; it never stops or flags a sale. *User, 2026-11-29.* *example.*
