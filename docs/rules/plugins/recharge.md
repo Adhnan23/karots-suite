@@ -83,7 +83,7 @@ RCH-6  A return of a reload, package, bill or deposit line puts back what the ca
        all (default), none (a wrong number: the float is gone, the commission was earned) or an amount, never
        more than left for the units returned; the commission on what came back is taken back. Returned in
        parts, the whole line never gives back more than left — the last part takes what remains. The refund
-       itself is core's.
+       itself is core's. The Returns field lists a sale's recharge lines in the sale's own order.
        Checked by: example, ledgercheck (float back ≤ float out per line; commission back ≤ commission).
 
 RCH-7  A wallet tender puts the amount on the named device, with the carrier's wallet-payment commission, in

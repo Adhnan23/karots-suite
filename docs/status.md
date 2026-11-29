@@ -12,7 +12,9 @@ ID=FC1A79F7`): onboarding almost done, **no real sales yet**. Latest Release to 
 PKT-16, the sign-in page's "Last closed" pill DRAW-20, the faster sales list RPT-38, the note on Hold SALE-53, Setup's
 cashier address fix SET-10; notes by hand). Iman updates from Setup → Data → Updates.
 
-**Waiting for the next Release:** nothing yet.
+**Waiting for the next Release (2026-11-29):** a phone's reload past the float flagged **float short** on What came
+in (RCH-12); on a phone, Pharmacy's patient name and Print & Copy's total get their own row; Returns lists a sale's
+recharge lines in order (RCH-6 — was the flaky `TestRCH6_AmountBack`).
 
 - **Iman's catalogue is ready for a fresh start** (user: reset Iman's database, then import):
   `/mnt/nvme_512GB/Downloads/Karots/iman-reset/` (`suppliers.csv`, `products.csv` 1,723, `cashier-menu.csv`,
@@ -27,8 +29,7 @@ cashier address fix SET-10; notes by hand). Iman updates from Setup → Data →
 
 **Last full run (2026-11-26, on fef40579):** all green — Go, Vitest, Playwright (276), check-core (568 s); recorded
 for Release. The run before it on the same commit had 5 Playwright failures under load (lots, receipt styles, sales
-person ×2, Pocket's cart move) that passed alone (22/22) and in the next whole run. Flake seen earlier:
-`TestRCH6_AmountBack` (Ideas).
+person ×2, Pocket's cart move) that passed alone (22/22) and in the next whole run.
 
 ## Next — the user's call
 
@@ -41,8 +42,6 @@ person ×2, Pocket's cart move) that passed alone (22/22) and in the next whole 
      session with a design talk first (user, 2026-11-26).
    - Recharge through modems (memory `recharge-modems-idea`) — parked until the user has the hardware.
    - Dropped (user, 2026-11-26): a ready category tree per shop kind (each shop has its own; Iman's was tidied with AI).
-   - A flaky test to look at: `TestRCH6_AmountBack` (recharge battle) failed once in a full `make test`, passed 8/8
-     alone — it audits the shared shop while other tests write to it.
 3. Later: the whole-system check, Pocket Cashier at a shop.
 
 ## The family
@@ -70,8 +69,7 @@ person ×2, Pocket's cart move) that passed alone (22/22) and in the next whole 
 - The XP-365B label printer (nothing printed on it yet): its roll test decides whether Classic labels stay.
 - Pocket Cashier at a shop. Known small gaps left on purpose: an offline repair, on-account sales not lowering the
   balance on the phone, a return's cash not compared with the PC's, no session after an offline sign-in following a
-  cut, a refused sale's note without items or total. **User's call, open:** Pharmacy cuts the patient's name at 360 px
-  and Print & Copy squeezes its total on the phone; a reload past the float isn't flagged under What came in.
+  cut, a refused sale's note without items or total.
 - A sales person's flow on a real counter; a Search only Sell page layout on a real counter.
 - A cash drawer (Iman has none for now).
 - Recovering a shop already down from an update cut, through Setup → Update (needs the user at the VM).

@@ -229,7 +229,8 @@ func (h handlers) saleLines(c echo.Context) error {
 		FROM recharge_transactions t JOIN recharge_carriers c ON c.id = t.carrier_id LEFT JOIN recharge_devices d ON d.id = t.device_id
 		WHERE t.sale_id = $1 AND t.parent_id IS NULL AND t.type IN ('reload','billpay','deposit')
 		UNION ALL
-		SELECT sale_item_id, 'bank', bank_name, amount FROM recharge_bill_tx WHERE sale_id = $1 AND type = 'billpay'`, sale)
+		SELECT sale_item_id, 'bank', bank_name, amount FROM recharge_bill_tx WHERE sale_id = $1 AND type = 'billpay'
+		ORDER BY 1`, sale) // the sale's own line order (RCH-6)
 	if err != nil {
 		return err
 	}
