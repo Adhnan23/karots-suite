@@ -16,7 +16,11 @@ can unlock it.
   (cash, card, online and the rest), quick cash buttons, the bill discount and **Complete sale**.
 
 Search finds a product by its name or its **local name** (Sinhala / Tamil, set on the product), and
-every word you type may match either. Scanning a barcode adds the product (any of its barcodes, or a pack's own). If a
+every word you type may match either. Scanning a barcode adds the product (any of its barcodes, or a pack's own). A **weight sticker**
+([Weight labels](printing.md#weight-labels)) adds its item at its weight, from its batch at that batch's price, with
+no "Which price?"; if that batch has sold out (or expired) it adds the weight through the usual "Which price?". A bag
+heavier than what its batch has left still sells whole: the rest goes on the next batch, or, with none, the line is
+marked **found at till** and the count corrected — never cut down. If a
 search finds nothing, pressing Enter (or **+ Quick item** beside the search box) adds it as a **quick item** with a name
 and price, and the item goes to admin's review list. A scanned barcode no product has asks first: **Existing item**
 (the same item with a different barcode: find it, and the code becomes one of its barcodes) or **New item** (a quick
@@ -154,7 +158,8 @@ Every slip of the shift (sales, cash, credit, warranty). Print one again at 80 o
 
 ### Write-off
 
-Take damaged, expired or shop-use stock out, from the oldest batch first. For a
+Take damaged, expired or shop-use stock out, from the oldest batch first. Scanning a
+[weight sticker](printing.md#weight-labels) here picks its item with the bag's weight and batch. For a
 [frozen](stock.md#freezing-stock-while-a-shop-starts) product it asks
 **was it out for sale or in storage?** first: out for sale, stock stays as counted and the write-off is
 still recorded with its cost.
@@ -180,7 +185,7 @@ sale (not counted) or into storage (added to stock).
 
 ### Labels
 
-Print barcode labels for a product.
+Print barcode labels for a product, or [weight labels](printing.md#weight-labels) for one you weigh and bag.
 
 ![Labels](../images/till/labels.jpg)
 

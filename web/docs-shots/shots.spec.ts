@@ -87,6 +87,7 @@ const admin: [string, string][] = [
   ['/admin/activity', 'people/activity'],
   ['/admin/labels', 'printing/labels'],
   ['/admin/settings', 'admin/settings'],
+  ['/admin/printing', 'admin/printing'],
   ['/admin/data', 'install/data'],
 ]
 const plugins = ['recharge', 'pharmacy', 'repairs', 'documents', 'alternatives', 'clearance', 'aicatalog', 'productplus', 'combos', 'requests', 'catalogue']
@@ -197,7 +198,7 @@ test('cashier PC printers', async ({ browser }) => {
   const page = await session(browser, owner)
   const r = await page.request.post('/api/v1/print-agent/poll', { headers: { 'X-Ks-Print-Agent': 'docs-shots-print-helper-token-000000000' }, data: { name: 'Counter laptop', printers: ['XP-80T', 'XP-365B'] } })
   if (!r.ok()) throw new Error(`helper: ${r.status()}`)
-  await page.goto('/admin/settings')
+  await page.goto('/admin/printing')
   const card = page.getByRole('region', { name: "Cashier PCs' printers" })
   await card.getByLabel('Counter laptop Receipt printer').selectOption('XP-80T')
   await card.getByLabel('Counter laptop Label printer').selectOption('XP-365B')
@@ -297,4 +298,29 @@ test('pocket cashier, phone', async ({ browser }) => {
   await page.screenshot({ path: `${out}/plugins/${app}-menu.jpg`, type: 'jpeg', quality: 82 })
   await page.context().close()
   await admin.context().close()
+})
+
+// Weight labels: Setup → Barcode labels for a kg item, and Weigh & print on a phone at the bench.
+test('weight labels and Weigh & print', async ({ browser }) => {
+  if (only && !'printing/weight-label printing/weigh'.includes(only)) return
+  const page = await session(browser, owner)
+  await shot(page, '/admin/labels', 'printing/weight-label', { prep: async (p) => {
+    await p.getByRole('button', { name: /From a product/ }).click()
+    await p.getByRole('dialog').getByRole('textbox').first().fill('Red Raw Rice')
+    await p.waitForLoadState('networkidle')
+    await p.getByRole('dialog').getByRole('button', { name: /Red Raw Rice/ }).first().click()
+    await p.getByRole('button', { name: 'Weight label' }).click()
+    await p.getByLabel('Weight (kg)').fill('1.25')
+  } })
+  await page.context().close()
+  const bench = await session(browser, null, phone, 'light', { isMobile: true, hasTouch: true })
+  await shot(bench, '/weigh', 'printing/weigh', { prep: async (p) => {
+    await p.getByLabel('Phone').fill(cashier.phone)
+    await p.getByLabel('PIN').fill(cashier.pin)
+    await p.getByRole('button', { name: 'Sign in' }).click()
+    await p.getByLabel('Find an item').fill('Red Raw Rice')
+    await p.getByRole('button', { name: /Red Raw Rice/ }).first().click()
+    await p.getByLabel('Weight (kg)').fill('1.25')
+  } })
+  await bench.context().close()
 })

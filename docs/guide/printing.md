@@ -7,14 +7,13 @@ browser.
 
 ## Receipt settings
 
-![Settings](../images/admin/settings.jpg)
+![Printing](../images/admin/printing.jpg)
 
-In **Setup → Settings**:
+**Setup → Printing** holds everything about printing, with the receipt as it prints beside it. The shop's name,
+address, phone and currency head every receipt; they stay on **Setup → Settings → Shop**.
 
-- **Shop & receipt:** the shop name (also in your own language), address, phone, currency,
-  receipt footer, the **thank-you line** under it (empty = each style's own "Thank you"; a pharmacy
-  might write "Get well soon!"), paper width (80 or 58 mm), the default sale type, and a logo. A live preview
-  sits beside it.
+- **Receipt:** the footer, the **thank-you line** under it (empty = each style's own "Thank you"; a pharmacy
+  might write "Get well soon!"), paper width (80 or 58 mm), and a logo address. **Logo** uploads one that prints offline.
 - **Ask before printing:** shows **Print / New sale** after each sale. With it off, the receipt
   prints straight away. Every slip follows this setting: sales, refunds, cash in / out, credit,
   warranty, reprints and plugin slips.
@@ -39,7 +38,7 @@ has and prints what it is sent, so a USB receipt printer can sit at the counter.
 also makes a queue for each USB printer plugged in at the time; plug one in later and run
 **Setup → Update** on that PC. On Windows, install the printer so it shows in Windows first.
 
-1. In **Settings → Cashier PCs' printers**, the PC shows as **Waiting for your OK**.
+1. In **Printing → Cashier PCs' printers**, the PC shows as **Waiting for your OK**.
 2. Pick its receipt and label printers, then press **Approve**. **Test slip** checks it.
 
 ![A cashier PC waiting for approval](../images/printing/cashier-pc-printers.jpg)
@@ -74,18 +73,50 @@ more paper. On 58 mm paper, a line too long for one row puts its amount on the n
 **Setup → Barcode labels** (and the till's Labels tab) prints labels for a product, or a custom
 label with any barcode and text.
 
-- Pick the first and second text (name, price, a product field…).
+- Pick the first and second text: name, price, a product field, the **shop name**, the **packed date** (the day
+  it prints) or the **expiry date** (for a product that tracks expiry; when the stock holds batches with different
+  dates, you pick which batch's date, the one that sells first by default).
 - Set the copies. By default this is the stock you have on hand.
 - Pick a sticker size: 50 × 30, 50 × 25, 40 × 30, 38 × 25, 100 × 50 or your own.
 - **Sheet ↗** prints the same labels on an A4 sheet instead.
 
-Intake can print labels as it saves new stock.
+Intake can print labels as it saves new stock (their expiry is the batch just received).
+
+### Weight labels
+
+![A weight label](../images/printing/weight-label.jpg)
+
+For goods you weigh and bag in the shop (rice, sugar, dhal, vegetables, meat), a product whose unit takes decimals
+(kg, litre, metre) has a **Weight label** next to **Price label**. Pick the batch once (asked only when there are
+several in stock; it shows each one's price, expiry and what's left), then for each bag: weigh it, type the weight,
+**Print**. The weight box clears and stays ready for the next bag. A weight above what the batch has left gets a
+warning (it still prints: the scale is right, the count may not be). The panel also shows the Weigh & print address.
+
+- The sticker shows the weight with its unit (`1.250 kg`) and one other text (name, shop name, packed or expiry
+  date). **Never a price**: prices change, and the till charges today's.
+- Its barcode carries the item, the batch and the weight. Scanned at the till, the item goes in at that weight, from
+  that batch at its price, with nothing to type (see [the till](till.md)).
+- Weight labels need a sticker at least 50 mm wide. Their styles (Image mode) are **Classic, Bold weight** and
+  **Minimal**.
+
+### Weigh & print
+
+![Weigh & print on a phone](../images/printing/weigh.jpg)
+
+The weighing bench is often far from the PC. Open **`/weigh`** on the shop's address on a phone or tablet there
+(bookmark it) and sign in with your phone number and PIN. Search or scan the item, pick the batch, then type each
+bag's weight and print: the stickers come out of the shop's label printer. **Printed just now** lists the last
+bags done.
+
+Admins, managers, cashiers and sales people can use it. Signing in there never takes you off your till, and that
+sign-in can only print labels: it can't sell, take money or change stock. If the PC can't be reached it says
+so and nothing prints later.
 
 ![Label styles](../images/printing/label-styles.jpg)
 
 Labels have styles too. Price labels come in **Classic, Price Tag, Inverse, QR Tag, Dual,
 Ticket, Minimal** and **Shelf**, and plugins add their own label kinds (Pharmacy's dose label,
-Repairs' ticket). **Print labels as Image / Classic** sets how labels print, and the preview has the same
+Repairs' ticket), and weight labels have theirs. **Print labels as Image / Classic** sets how labels print, and the preview has the same
 printer choice and **Print this**, which prints one label.
 
 ## Drawer

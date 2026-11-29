@@ -30,6 +30,8 @@ port 8443; Setup opens it in the PC's firewall.
   does, laid out for one hand:
   - **Which price?** when a product's lots are at different prices (or the one that would sell is expired), and
     **loose or by the pack** for a product sold by the pack (a pack's own barcode adds the pack).
+  - A **weight sticker** ([Weight labels](../printing.md#weight-labels)) adds its item at its weight, as on the till,
+    even with the PC down.
   - Tap a cart line for its **quantity** on a keypad (a weight like 1.25 kg where the unit allows it), its
     **discount** (an amount off each, or %), its **serial numbers**, or Remove.
   - The open cart has the **bill discount** and **Retail / Wholesale**. ⓘ on a product shows what the till knows.

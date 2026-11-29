@@ -14,7 +14,11 @@ cashier address fix SET-10; notes by hand). Iman updates from Setup → Data →
 
 **Waiting for the next Release (2026-11-29):** a phone's reload past the float flagged **float short** on What came
 in (RCH-12); on a phone, Pharmacy's patient name and Print & Copy's total get their own row; Returns lists a sale's
-recharge lines in order (RCH-6 — was the flaky `TestRCH6_AmountBack`).
+recharge lines in order (RCH-6 — was the flaky `TestRCH6_AmountBack`). **Weight labels** (LBL-1–6, SALE-54/55): a
+second core label kind whose 20-digit Code 128 (`98` + product + batch + weight) the till and Pocket (offline too) sell
+at that batch's price with no "Which price?"; shop name / packed / expiry as label texts; **Weigh & print** (`/weigh`,
+its own sign-in, never a device). Next: Karots Shelf gets Weigh & print + its Users tick split (own design), then the
+overdue credit list, then the customer screen plugin.
 
 - **Iman's catalogue is ready for a fresh start** (user: reset Iman's database, then import):
   `/mnt/nvme_512GB/Downloads/Karots/iman-reset/` (`suppliers.csv`, `products.csv` 1,723, `cashier-menu.csv`,

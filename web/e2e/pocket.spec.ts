@@ -178,6 +178,22 @@ test.describe.serial('Pocket Cashier', () => {
     await phone.getByRole('button', { name: 'New sale' }).click()
   })
 
+  test('a weight sticker scans in offline from the copy (SALE-54)', async () => {
+    const rice = (await (await admin.request.get('/api/v1/till/products?search=E2E%20Rice%20Loose')).json()).items[0] as { id: number }
+    await phone.getByRole('button', { name: 'Sell', exact: true }).click()
+    await phoneCtx.setOffline(true)
+    await expect(phone.getByRole('status').filter({ hasText: 'PC not reachable' }).first()).toBeVisible({ timeout: 30_000 })
+    await phone.getByLabel('Search or scan').fill(`98${String(rice.id).padStart(6, '0')}000000001250`)
+    await phone.getByLabel('Search or scan').press('Enter')
+    await phone.getByRole('button', { name: /items? ·/ }).click()
+    await phone.getByRole('button', { name: /Edit E2E Rice Loose/ }).click()
+    const line = phone.getByRole('dialog', { name: 'E2E Rice Loose' })
+    await expect(line.getByLabel('Quantity')).toHaveValue('1.25')
+    await line.getByRole('button', { name: 'Remove' }).click()
+    await phoneCtx.setOffline(false)
+    await expect(phone.getByText('Drawer open')).toBeVisible({ timeout: 30_000 })
+  })
+
   test('the counter with the PC off: credit and a return go through the real routes when it is back', async () => {
     // Their own customer: other specs move E2E Credit's balance in a full run.
     const who = `Pocket Debtor ${Date.now() % 100000}`
