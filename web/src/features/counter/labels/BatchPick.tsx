@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { api } from '@/api/client'
 import type { Lot } from '@/api/types.gen'
 import { FIELD } from '@/features/till/ui'
-import { lotLabel } from '@/features/till/cart/lines'
+import { lotExpired, lotLabel } from '@/features/till/cart/lines'
 import { money, qtyText } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { expiryChoice, labelDate } from './slots'
@@ -14,7 +14,7 @@ export function BatchPick({ lots, value, onChange, sym }: { lots: Lot[]; value: 
     <select aria-label="Batch" value={value} onChange={(e) => onChange(Number(e.target.value))} className={cn(FIELD, 'appearance-auto')}>
       {lots.map((l) => (
         <option key={l.batchId} value={l.batchId}>
-          {l.expiryDate ? `Exp ${labelDate(l.expiryDate)}` : lotLabel(l)} · {money(sym, l.price)} · {qtyText(l.qtyRemaining)} left
+          {l.expiryDate ? `Exp ${labelDate(l.expiryDate)}` : lotLabel(l)} · {money(sym, l.price)} · {qtyText(l.qtyRemaining)} left{l.recalled ? ' · recalled' : lotExpired(l) ? ' · expired' : ''}
         </option>
       ))}
     </select>

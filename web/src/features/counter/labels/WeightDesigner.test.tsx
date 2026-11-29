@@ -94,6 +94,12 @@ describe('WeightDesigner (LBL-2, LBL-6, SALE-54)', () => {
     weigh('11')
     expect(screen.getByRole('status').textContent).toBe('More than the stock shows (10 kg). It still prints; the till sells the bag whole.')
   })
+  it('an expired batch is marked and never the default; the next good one is (LBL-3)', () => {
+    show([{ ...lot(5, '220.00'), expiryDate: '2020-01-01' }, lot(6, '240.00')])
+    const pick = screen.getByLabelText('Batch') as HTMLSelectElement
+    expect(pick.value).toBe('6')
+    expect(pick.options[0].textContent).toMatch(/expired/)
+  })
   it('never offers the price as the other text (LBL-2)', () => {
     show([])
     const opts = Array.from((screen.getByLabelText('Other text') as HTMLSelectElement).options).map((o) => o.value)

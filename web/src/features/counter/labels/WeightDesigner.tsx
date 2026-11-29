@@ -10,6 +10,7 @@ import { printLabel } from '@/features/print/labels/print'
 import { toWeightLabel } from '@/features/print/labels/weight'
 import { encodeWeight } from '@/features/print/labels/weightCode'
 import { configQuery, errMsg } from '@/features/till/api'
+import { lotWarned } from '@/features/till/cart/lines'
 import { FIELD } from '@/features/till/ui'
 import { num, qtyText } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -39,7 +40,8 @@ export function WeightDesigner({ p, sym, defSize, path = '/till/labels', onPrint
   const lots = useQuery({ queryKey: ['till', 'lots', p.id], queryFn: () => api<Lot[]>(`/till/products/${p.id}/lots`) }).data ?? []
   const fields = useQuery({ queryKey: ['till', 'label-fields', p.id], queryFn: () => api<DetailRow[]>(`/till/products/${p.id}/label-fields`) }).data ?? []
   const [batch, setBatch] = useState(0)
-  const lot = lots.find((l) => l.batchId === batch) ?? lots[0] // the one sold first by default
+  // The one sold first by default — never an expired or recalled one while a good one is in stock.
+  const lot = lots.find((l) => l.batchId === batch) ?? lots.find((l) => !lotWarned(l)) ?? lots[0]
   const [where, setWhere] = useState(() => slotDefault('weight', 'bottom'))
   const [otherKey, setOtherKey] = useState(() => slotDefault('weightOther', 'name'))
   const [weight, setWeight] = useState('')
