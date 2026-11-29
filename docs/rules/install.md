@@ -41,6 +41,7 @@ way) · **Twice** (at once, or run again) · **Bad input** (damaged file, wrong 
 | BootGuard (went back) | UPD-5 | — c | UPD-5 | UPD-5 | — c | UPD-6 | — c |
 | Setup: install (main / cashier PC) | SET-1,2,10 | — e | SET-2 | SET-2 | SET-1,10 | — d | SET-2 |
 | Setup: a cashier PC's print helper | SET-11 | SET-11 | SET-2 | SET-11 | SET-11 | — d | SET-11 |
+| Setup: second screen (a customer-facing page on a second monitor) | SET-12 | SET-12 | SET-2 | SET-3,12 | SET-12 | — d | SET-12 |
 | Setup: Update | SET-3 | — e | SET-2 | SET-2 | SET-1 | SET-3 | SET-2 |
 | Setup: mode change (file ⇄ server) | SET-4 | — e | SET-4 | SET-4 | — c | BAK-7 | SET-4 |
 | Setup: Uninstall | SET-5 | — e | SET-5 | SET-2 | SET-5 | — d | SET-5 |
@@ -232,6 +233,14 @@ SET-11 The print helper on a cashier PC prints only on this PC's own printers: a
        pointed at the main PC: a systemd service on Linux (the running copy stopped before it is replaced), a
        sign-in task on Windows. A USB printer with no queue gets one named after its model (letters, digits, `-`,
        `_` only), never a name already taken.
+       Checked by: example.
+
+SET-12 Second screen is this PC's choice (kept by an Update like kiosk / background, SET-3), offered only with the
+       till full-screen. With it, the kiosk also opens `<till>/second-screen` full-screen on the second monitor, in
+       a browser profile of its own, through a relaunch loop of its own: with one monitor it waits and looks again
+       every 30 seconds, and nothing it does ever holds up or closes the till's own window. The admin / support
+       kiosk-exit stops both. A Firefox-family kiosk can't be placed on a monitor: Setup says so and opens no
+       second screen.
        Checked by: example.
 
 BLD-1  A build leaves the tree core-only — plugin lists and the PostgreSQL bundle put back — whether it worked
