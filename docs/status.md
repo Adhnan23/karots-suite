@@ -4,7 +4,7 @@ Read this first in a fresh session, together with `AGENTS.md`. Update it at the 
 short: history lives in git (`git log -p -- docs/status.md` has every older handoff, finished plan and area-by-area
 battle report). The catalogue and the Onboard / Shelf apps keep their own details in their READMEs.
 
-## Now (2026-11-26)
+## Now (2026-11-29)
 
 **The suite is feature-complete for a shop's day, battle-tested end to end, and measured on low-spec PCs.** First
 shop: Iman Pharmacy Kalpitiya (`iman-pharmacy-kalpitiya`, install id FC1A79F7, support PIN `make support-pin
@@ -32,8 +32,18 @@ top-ups and close-of-day device counts, documents worker payouts, sales flagged 
 and catalogue reviews, a loss recovery waiting for its bill, nobody overdue in Karots Super Store (Customer dues shot shows none). **Demo
 data problems (older than today):** ~20 old lots with 1 unit left past their date (dashboard "24 expired"; the till
 asks "sell it anyway?" on Anchor milk powder, so `make docs-shots`' till / send-to-cashier shots fail — till images
-kept from before) and ~3 in 4 products at or under their reorder level (the till opens on low stock). **Next: plan the customer screen plugin** (the user has
-many ideas — design talk first).
+kept from before) and ~3 in 4 products at or under their reorder level (the till opens on low stock).
+
+**Customer screen plugin (`customerscreen`, built 2026-11-29, CSC rules, Rs. 1,000):** a screen facing the customer —
+idle (shop, clock, cashier, the admin's pictures and muted videos), selling (the till's own lines, savings, Combos
+groups, total), After Pay (the shop's big / small lines, given, change). Four designs (Poster, Split, Clock & ticker,
+Tiles) picked by the system user on Appearance; the shop's admin owns every colour, the lines, ticker and slideshow
+(Apps → Customer screen). Live through the server (core's generic `tillWatchers` → in-memory hub → SSE); a screen is
+linked to a **till PC by its address** with a 6-digit code (a kiosk's browser id changes every start), one till PC
+many screens, many cashiers each on their own. Files in `uploads/` next to the program (core `internal/uploads`),
+never backed up. Setup: **Customer screen on the second monitor** tick per PC (SET-12; Chrome / Edge). Not yet tried:
+two real monitors (xrandr / Windows Forms placement), a portrait screen (text small), the Demo Room has no data for
+it. Later (user): tablets and Karots Shelf as the screen, touch, Pocket phones, a look per till.
 
 - **Iman's catalogue is ready for a fresh start** (user: reset Iman's database, then import):
   `/mnt/nvme_512GB/Downloads/Karots/iman-reset/` (`suppliers.csv`, `products.csv` 1,723, `cashier-menu.csv`,
