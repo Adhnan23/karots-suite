@@ -29,6 +29,16 @@ describe('Customer screen on the till (CSC-1)', () => {
     expect(await screen.findByText('1 screen follows this till')).toBeTruthy()
   })
 
+  it('shows where the screen lives, so nobody has to know the address', () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ screens: 0 }))))
+    const open = vi.fn()
+    vi.stubGlobal('open', open)
+    mount()
+    expect((screen.getByLabelText('Screen address') as HTMLInputElement).value).toBe(`${location.host}/second-screen`)
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+    expect(open).toHaveBeenCalledWith(`${location.origin}/second-screen`, 'ks-customer-screen', 'popup')
+  })
+
   it('a wrong code says why and links nothing', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('/linked')
       ? new Response(JSON.stringify({ screens: 0 }))

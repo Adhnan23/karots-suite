@@ -7,6 +7,7 @@ import { errMsg } from '@/features/till/api'
 import { FIELD } from '@/features/till/ui'
 import { cn } from '@/lib/utils'
 import { linkedQuery, pairScreen } from './api'
+import { ScreenAddress } from './ScreenAddress'
 
 /** The till's "Customer screen": type the code a customer screen shows and it follows this till (CSC-1).
  * onLinked tells the till's sender to start at once. */
@@ -37,11 +38,15 @@ export function PairPanel({ onClose, onLinked }: { onClose: () => void; onLinked
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-[420px]">
+      <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
           <DialogTitle>Customer screen</DialogTitle>
           <DialogDescription>Type the code the customer screen shows. It will show this till’s sales.</DialogDescription>
         </DialogHeader>
+        <div className="grid gap-1">
+          <p className="text-till-sm text-muted-foreground">No screen yet? Open this on the customer’s monitor:</p>
+          <ScreenAddress />
+        </div>
         <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void link() }}>
           <input aria-label="Code on the screen" name="ks-screen-code" autoFocus autoComplete="off" inputMode="numeric"
             placeholder="000000" maxLength={6} value={code}
