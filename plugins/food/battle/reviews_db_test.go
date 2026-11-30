@@ -247,5 +247,6 @@ func TestFOOD_LedgerChecksFire(t *testing.T) {
 	fires("FOOD-6", `UPDATE food_review_lines SET ratio = NULL WHERE review_id = $1 AND product_id = $2`, r.ID, k.flour)
 	fires("FOOD-5", `UPDATE food_reviews SET left_out = true WHERE id = $1`, r.ID)
 	fires("FOOD-5", `UPDATE food_reviews SET from_day = from_day + 1, to_day = to_day + 1 WHERE id = $1`, r.ID)
+	fires("FOOD-11", `UPDATE products SET merged_into_id = $2 WHERE id = $1`, k.flour, k.barotta)
 	k.s.Audit(t)
 }

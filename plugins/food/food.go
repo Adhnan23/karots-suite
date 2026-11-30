@@ -33,6 +33,7 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 		f, err := Compute(ctx, p.core.DB, from, to)
 		return f.Gap.Neg(), err
 	}})
+	reg.AddProductMerger(plugin.ProductMerger{Key: "food", Merge: mergeProduct}) // FOOD-11
 	h := handlers{p}
 	a := reg.Admin() // /api/v1/x — admin + manager
 	a.GET("/food/settings", h.settings)

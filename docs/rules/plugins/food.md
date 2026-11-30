@@ -37,6 +37,7 @@ Columns: **Do** · **Store** (in the store / in the kitchen, never below zero) �
 | Review: close / leave out of learning | FOOD-5 | — a | — a | FOOD-5 | FOOD-7 | FOOD-5 | PLG-6 |
 | Suggestion: apply / dismiss | FOOD-6 | — a | — a | FOOD-5 | FOOD-6,7 | FOOD-6 | PLG-4,6 |
 | Creep warning | FOOD-6 | — a | — a | — a | FOOD-6 | — a | — f |
+| Ingredient or dish merged (core) | FOOD-11 | — e | — a | FOOD-11 | FOOD-11 | — g | PLG-4 |
 | Food not compiled in | FOOD-9 | FOOD-9 | FOOD-9 | — a | — a | — a | — f |
 
 - `— a` Nothing moves.
@@ -45,6 +46,7 @@ Columns: **Do** · **Store** (in the store / in the kitchen, never below zero) �
 - `— d` Stock in the store isn't used until put out.
 - `— e` Core's sale and return rules (area 1) hold unchanged.
 - `— f` Read-only.
+- `— g` Core's product merge has no undo; Food follows it.
 
 ## Rules
 
@@ -100,4 +102,12 @@ FOOD-9  With Food not compiled in, every core figure is what core alone computes
 FOOD-10 Kitchen setup freezes only products the owner picks, through core's freeze (STK-12), and never
         unfreezes or changes a recipe by itself.
         Checked by: example.
+
+FOOD-11 A product merge (core's ProductMerger) leaves no Food row on the merged-away product: a closed
+        review's line moves to the kept product, and a review holding both becomes one line with the
+        quantities and worth added and the ratio worked out again (its totals never change, FOOD-5); a
+        recipe amount's first value and the suggestion history move with it, the kept product's own first
+        value winning, as core keeps the kept product's recipe line. Learning carries on from the moved
+        history. (Decided 2026-11-30, the user left it to me.)
+        Checked by: example, ledgercheck (no Food row names a merged-away product).
 ```

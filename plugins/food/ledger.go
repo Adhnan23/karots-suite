@@ -30,4 +30,12 @@ func init() {
 		SELECT 'food review ' || id, format('%s %s → %s', kind, from_day, to_day) FROM food_reviews
 		WHERE (kind = 'week' AND (EXTRACT(ISODOW FROM from_day) <> 1 OR to_day <> from_day + 7))
 		   OR (kind = 'month' AND (EXTRACT(DAY FROM from_day) <> 1 OR to_day <> (from_day + INTERVAL '1 month')::date))`)
+	// FOOD-11: no Food row names a product merged away.
+	ledgercheck.Add("FOOD-11", `
+		SELECT 'food ' || x.t || ' ' || x.id, 'names product ' || x.pid || ', merged into ' || p.merged_into_id
+		FROM (SELECT 'review line' AS t, review_id || '/' || product_id AS id, product_id AS pid FROM food_review_lines
+		      UNION ALL SELECT 'first value', recipe_id || '/' || component_id, recipe_id FROM food_recipe_first
+		      UNION ALL SELECT 'first value', recipe_id || '/' || component_id, component_id FROM food_recipe_first
+		      UNION ALL SELECT 'recipe change', id::text, component_id FROM food_recipe_changes) x
+		JOIN products p ON p.id = x.pid WHERE p.merged_into_id IS NOT NULL`)
 }
