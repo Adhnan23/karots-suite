@@ -15,7 +15,7 @@ Tables: `food_reviews`, `food_review_lines`, `food_recipe_first`, `food_recipe_c
   back (a kitchen write-off returns the item by `to_shelf` before booking the damage, STK-8). Market buys straight to
   the kitchen are put out too (STK-25).
 - **Should have used** (a period) — the booked cost of recipe sale lines: `cost_price × (quantity − returned_qty)`.
-- **Gap** = Put out − Should have used. **Profit (food view)** = Finance's net profit − Gap.
+- **Gap** = Put out − Should have used. **Profit (food view)** = Finance's net profit, which carries −Gap as a line.
 - **Ratio** (an ingredient, a review) = put out quantity ÷ expected quantity (sold × today's recipe amount).
 - **Review** — a week (Mon–Sun) or month in the shop's day; **closed** = its figures stored.
 
@@ -61,9 +61,9 @@ FOOD-3  Should have used for a period = Σ cost_price × (quantity − returned_
         services with a recipe, to the cent; a return in the period lowers it, a void sale leaves it.
         Checked by: example, ledgercheck (recomputed from sale_items for every closed review).
 
-FOOD-4  Gap = Put out − Should have used. Profit (food view) = Finance's net profit for the period − Gap.
-        Finance's "Kitchen used beyond the recipes" line = −Gap for the same period (RPT-39), so both pages
-        show the same profit.
+FOOD-4  Gap = Put out − Should have used. Finance carries it as the line "Kitchen used beyond the
+        recipes" = −Gap for the same range (RPT-39), so Finance's net profit already is the food view's
+        profit; the Kitchen review shows that same figure (never subtracts the Gap a second time).
         Checked by: example (both pages, the same period).
 
 FOOD-5  A closed review's stored figures never change when later sales, returns, recipes, prices or

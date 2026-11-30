@@ -99,8 +99,8 @@ Playwright: the till as a blind cashier shows no amount anywhere on drawer / Pay
 - **Gap** = Put out − Should have used. Positive: more left the store than the sales explain (waste not recorded,
   staff food, theft, a recipe too small, or a cost price that moved). Negative: recipes too big, or the kitchen is
   using up what it already held.
-- **Profit (food view)** = core net profit for the period (sales − COGS − expenses − losses ± plugin lines, as
-  Finance shows it) − Gap. With the P&L line above, Finance and Food say the same number.
+- **Profit (food view)** = Finance's net profit for the period, which already carries Food's line "Kitchen used
+  beyond the recipes" (−Gap). The review shows that figure; it never subtracts the Gap a second time.
 - **Per ingredient** (quantities): put out (net) vs expected = Σ sold (net of returns) × today's recipe amount. The
   page says it uses today's recipes. Price changes affect money only, never these quantities.
 
@@ -131,8 +131,8 @@ Nothing of core's is written except through core's own services (freeze, put out
 - **FOOD-2** Put out (worth) in a period = Σ of its to_shelf movements of ingredients, out minus back, to the cent.
 - **FOOD-3** Should have used = the booked cost of recipe sale lines net of returns, to the cent; a return in the
   period lowers it.
-- **FOOD-4** Gap = Put out − Should; Profit (food view) = Finance's net profit − Gap; Finance's "Kitchen used beyond
-  the recipes" line = −Gap for the same period.
+- **FOOD-4** Gap = Put out − Should; Finance's "Kitchen used beyond the recipes" line = −Gap for the same period, so
+  Finance's net profit is the food view's profit (the review never subtracts the Gap twice).
 - **FOOD-5** A closed review never changes when later sales, returns, recipes or prices change.
 - **FOOD-6** A recipe is never changed by Food without the owner's Apply; Apply changes only the suggested
   ingredient, in every recipe that uses it, by the shown ratio, rounded to the unit's precision.
