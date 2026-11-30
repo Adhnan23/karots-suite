@@ -1191,7 +1191,7 @@ export interface StockLine {
   discount: string; // what the supplier took off this line
   discountType: string; // fixed = Rs per unit · percent = off qty × cost
   packSize: string; // > 1: qty, free, cost and a fixed discount are per pack ("" = units)
-  outOnArrival: boolean; // a frozen product's line goes straight out of storage (walk-in only, STK-25)
+  outOnArrival?: boolean; // a frozen product's line goes straight out of storage (walk-in only, STK-25)
 }
 export interface OrderView {
   id: number /* int64 */;
