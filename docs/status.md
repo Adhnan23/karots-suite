@@ -23,7 +23,7 @@ A plugin is one per process: never build two shops in one test binary at once (a
 **Dev server** (`make dev`): `suite_db` = fake **Kottu Corner** (Admin 0771234567/1234, Cashier 0771111111/1111),
 plugins on with `make plugins P=all` (run `make core-only` before committing). Iman's reset shop is in
 `/mnt/nvme_512GB/karots/db-dumps/suite_db-before-food-20261130-1248.dump`.
-**Next session (user, 2026-11-30): core first — product pictures, then product variants; Food stage 2 after, on the same till picker.** **Pictures follow the emoji** (user, decided): on the cashier menu — a group card or a product on a card has an emoji or a picture; the tile shows picture → emoji → first letter; no product-data change. Then **pictures in core** (user's idea: pictures on the till's
+**Next session (user, 2026-11-30): core first — product pictures, then product variants; Food stage 2 after, on the same till picker.** **Pictures (user, decided):** the cashier menu stays as it is; the picture is a **product field** (the tile shows product picture → menu emoji → first letter), and the product form gets **Fields to show** like Onboard's (switch optional fields — picture, local name, packs, wholesale, plugin sections… — hidden fields keep their values; per device unless decided otherwise). Then **pictures in core** (user's idea: pictures on the till's
 cashier menu tiles, read by the Customer screen, Food's dish photos, Dining's menus, Pocket); open: backups (uploads/
 isn't backed up today), thumbnails, Pocket offline, sources (product page, Shelf camera, Catalogue). Then the till flow (user): tapping a dish opens a picker
 like Which price? — sizes, add-ons, quick notes, custom price; only dishes with options open it, the usual size is
