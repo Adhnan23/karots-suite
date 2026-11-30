@@ -257,8 +257,8 @@ read it later. Code: `internal/uploads/picture.go`, `internal/api/admin_product_
   nothing is kept. A product's picture is only ever an address that upload gave (`/uploads/products/…`): any other
   address is refused. *example.*
 - **PIC-2** Replace puts the new picture on the product; Remove leaves it with none. Neither touches stock, prices,
-  sales or anything else on the product, and Fields to show hides the box like any other field (FORM-4: a product
-  with a picture shows it). The file a product used to have stays on disk (an older backup may name it).
+  sales or anything else on the product, and Fields to show hides the box like any other field — it **starts hidden** until the admin
+  switches it on (FORM-4: a product with a picture shows it). The file a product used to have stays on disk (an older backup may name it).
   *example.*
 - **PIC-3** The till's product cards show the picture as the Sell page layout says (Appearance, per screen size:
   **On top**, **Beside the name**, **Off**; a layout saved before pictures = Beside the name); a product with no

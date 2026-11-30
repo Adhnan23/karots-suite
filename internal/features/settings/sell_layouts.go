@@ -21,6 +21,9 @@ type SellLayout struct {
 	Split float64   `json:"split"`
 	Card  string    `json:"card"`
 	Text  int       `json:"text"`
+	// Pic: how a product's picture shows on its card (PIC-3): top, side or off; "" (a
+	// layout saved before pictures) = side.
+	Pic string `json:"pic"`
 }
 
 // SellLayouts is one layout per screen size, keyed "<w>x<h>" in CSS px; stored as JSONB.
@@ -151,7 +154,15 @@ func ValidSellLayouts(in map[string]SellLayout) (SellLayouts, error) {
 		default:
 			return nil, apperr.BadRequest(fmt.Sprintf("unknown text size %d", l.Text))
 		}
-		out[key] = SellLayout{Arr: l.Arr, Fr: fr, Split: split, Card: card, Text: text}
+		pic := l.Pic
+		switch pic {
+		case "":
+			pic = "side"
+		case "top", "side", "off":
+		default:
+			return nil, apperr.BadRequest(fmt.Sprintf("unknown picture place %q", l.Pic))
+		}
+		out[key] = SellLayout{Arr: l.Arr, Fr: fr, Split: split, Card: card, Text: text, Pic: pic}
 	}
 	return out, nil
 }

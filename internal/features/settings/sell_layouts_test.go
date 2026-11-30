@@ -14,7 +14,7 @@ func TestValidSellLayouts(t *testing.T) {
 			t.Fatal(err)
 		}
 		l := got["1366x768"]
-		if l.Arr != "PCY" || l.Card != "M" || l.Text != 100 || len(l.Fr) != 3 {
+		if l.Arr != "PCY" || l.Card != "M" || l.Text != 100 || l.Pic != "side" || len(l.Fr) != 3 { // PIC-3: no picture place = beside the name
 			t.Fatalf("got %+v", l)
 		}
 		if s := l.Fr[0] + l.Fr[1] + l.Fr[2]; math.Abs(s-1) > 1e-9 {
@@ -33,6 +33,7 @@ func TestValidSellLayouts(t *testing.T) {
 		{"payment too narrow", map[string]SellLayout{"1366x768": {Arr: "PCY", Fr: []float64{.45, .3, .25}}}, "Payment"},
 		{"split out of range", map[string]SellLayout{"1366x768": {Arr: "P_CY", Fr: []float64{.5, .5}, Split: .9}}, "split"},
 		{"unknown card size", map[string]SellLayout{"1366x768": {Arr: "PCY", Fr: []float64{.4, .3, .3}, Card: "X"}}, "card"},
+		{"unknown picture place (PIC-3)", map[string]SellLayout{"1366x768": {Arr: "PCY", Fr: []float64{.4, .3, .3}, Pic: "under"}}, "picture"},
 		{"unknown text size", map[string]SellLayout{"1366x768": {Arr: "PCY", Fr: []float64{.4, .3, .3}, Text: 95}}, "text"},
 	}
 	for _, c := range bad {

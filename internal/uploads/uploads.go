@@ -1,6 +1,7 @@
-// Package uploads is the files folder next to the program (uploads/<plugin>/…): files a plugin keeps
-// outside the database, such as a customer screen's pictures and videos. The database keeps only the
-// URL Save returns. The folder is never backed up (CSC-10): a missing file is the plugin's to report.
+// Package uploads is the files folder next to the program (uploads/<folder>/…): files kept outside the
+// database, such as a customer screen's pictures and videos (a plugin's folder) and products' pictures
+// (core's "products", PIC-1). The database keeps only the URL Save returns. The folder isn't backed up
+// yet (CSC-10): a missing file is its owner's to report (PIC-5).
 package uploads
 
 import (

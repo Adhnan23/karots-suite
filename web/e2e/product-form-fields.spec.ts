@@ -24,6 +24,7 @@ test.afterEach(async ({ page }) => {
 
 test('fields to show: hidden, defaults, and a filled field still shows', async ({ page }) => {
   await admin(page)
+  await page.request.put('/api/v1/admin/product-form', { data: plain }) // a fresh shop hides the picture box
   // A product with a wholesale price, made while every field shows.
   await page.getByRole('button', { name: /New product/ }).click()
   await page.getByLabel('Name').first().fill(`Bulk tape ${tag}`)

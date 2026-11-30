@@ -15,6 +15,8 @@ import { Seg } from './ReceiptStyles'
 export const sellLayoutQuery = { queryKey: ['system', 'sell-layout'], queryFn: () => api<SellLayoutPage>('/system/sell-layout') }
 
 const CARDS = [{ label: 'Large', key: 'L' }, { label: 'Medium', key: 'M' }, { label: 'Small', key: 'S' }, { label: 'List', key: 'T' }] as const
+/** Where a product's picture shows on its card (PIC-3). */
+const PICS = [{ label: 'On top', key: 'top' }, { label: 'Beside the name', key: 'side' }, { label: 'Off', key: 'off' }] as const
 const TEXTS = [{ label: 'Smaller', key: '90' }, { label: 'Normal', key: '100' }, { label: 'Larger', key: '110' }] as const
 
 /** Starting points: one tap sets a whole layout for the size, then drag to fine-tune. */
@@ -119,7 +121,7 @@ export function SellLayout() {
           {PRESETS.map((p) => {
             const l = p.make(cur.w)
             return (
-              <button key={p.label} type="button" disabled={!l.fr} onClick={() => l.fr && set({ ...l, fr: l.fr })}
+              <button key={p.label} type="button" disabled={!l.fr} onClick={() => l.fr && set({ ...l, fr: l.fr, pic: layout.pic || 'side' })}
                 title={l.fr ? undefined : 'Too narrow for this screen'}
                 className="flex flex-col items-start rounded-[var(--radius-sm)] border border-border bg-card px-3 py-2 text-left disabled:opacity-40">
                 <span className="font-semibold">{p.label}</span>
@@ -150,6 +152,8 @@ export function SellLayout() {
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <span className="flex flex-wrap items-center gap-2"><span className="text-xs font-bold text-muted-foreground">Product cards</span>
           <Seg label="Product cards" options={CARDS} value={layout.card as (typeof CARDS)[number]['key']} onChange={(card) => set({ ...layout, card })} /></span>
+        <span className="flex flex-wrap items-center gap-2"><span className="text-xs font-bold text-muted-foreground">Pictures</span>
+          <Seg label="Pictures" options={PICS} value={(layout.pic || 'side') as (typeof PICS)[number]['key']} onChange={(pic) => set({ ...layout, pic })} /></span>
         <span className="flex flex-wrap items-center gap-2"><span className="text-xs font-bold text-muted-foreground">Text size</span>
           <Seg label="Text size" options={TEXTS} value={String(layout.text || 100) as (typeof TEXTS)[number]['key']} onChange={(t) => set({ ...layout, text: Number(t) })} /></span>
       </div>

@@ -24,8 +24,8 @@ describe('FORM-4 a hidden field shows when it holds a non-default value', () => 
   it('with no defaults, every set value is filled', () =>
     expect([...filledCore(p, { barcodes: 1, packs: 2 }, none)].sort()).toEqual(['barcodes', 'packs', 'reorder', 'serial', 'supplier', 'tax', 'wholesale']))
   it('empty values are never filled', () => expect(filledCore(blank, { barcodes: 0, packs: 0 }, shop).size).toBe(0))
-  it('a local name and not for sale count', () =>
-    expect([...filledCore({ ...blank, nameLocal: 'ටේප්', notForSale: true }, { barcodes: 0, packs: 0 }, none)].sort()).toEqual(['local', 'notForSale']))
+  it('a local name, a picture and not for sale count', () =>
+    expect([...filledCore({ ...blank, nameLocal: 'ටේප්', picture: '/uploads/products/ab.jpg', notForSale: true }, { barcodes: 0, packs: 0 }, none)].sort()).toEqual(['local', 'notForSale', 'picture']))
   it('a tax of 0 is empty', () => expect(filledCore({ ...blank, taxRate: '0' }, { barcodes: 0, packs: 0 }, none).has('tax')).toBe(false))
   it('visible: shown, or hidden but filled', () => {
     expect(visible('wholesale', [], new Set())).toBe(true)

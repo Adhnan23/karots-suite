@@ -138,6 +138,7 @@ export interface SellLayout {
   split: number /* float64 */;
   card: string;
   text: number /* int */;
+  pic: string; // top | side | off ("" = side, PIC-3)
 }
 /**
  * ScreenSize is a size a till showed the Sell page at (CSS px), and who used it.

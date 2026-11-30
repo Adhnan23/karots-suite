@@ -11,8 +11,14 @@ the shop's admin hides optional fields (core + plugin sections by slot key; the 
 sets new-product defaults (tax, supplier, reorder, serials, warranty, not for sale — `ProductRequest.notForSale` on
 create); `settings.product_form` (00047); a hidden field holding a non-default value shows on edit. Defaults fill
 only the Suite's product form (import, quick item, intake, apps unchanged). Guide: `docs/guide/stock.md` Products.
-Tests: battle `TestFORM1/2`, Vitest `formFields.test.ts`, e2e `product-form-fields.spec.ts`. **Next: (2) the product
-picture field.**
+Tests: battle `TestFORM1/2`, Vitest `formFields.test.ts`, e2e `product-form-fields.spec.ts`.
+**DONE 2026-11-30 — a product's picture (not released).** Rules PIC-1–5: chosen on the product form (services /
+dishes too), shrunk to 600 px into `uploads/products` (core `uploads.ScalePicture`, the Customer screen uses it now),
+the product keeps the address (`products.picture_url`, 00048; nil in a save = keep, so the apps never clear it); the
+box starts hidden in Fields to show; till cards show it per Appearance → Sell page layout **Pictures** (On top /
+Beside the name / Off; old layouts = beside); a file that won't load falls back quietly; **picture missing** on the
+Products list and form; never printed. Pocket shows the emoji / letter offline. **Next: (3) local backups carry
+pictures** (design talk first: one picture store beside the backups, each file once).
 
 **DONE 2026-11-30 — Food plugin, stage 1 (not released yet).** Rules `docs/rules/plugins/food.md` (FOOD-1–16), guide
 `docs/guide/plugins/food.md`. **Simple first**: kitchen items (core **Not for sale**, SALE-57) bought with **Kitchen

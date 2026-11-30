@@ -71,6 +71,9 @@ payment and give the cart the full height.
   below 340 px or products below 300 px; a stacked part that gets too short is marked.
 - **Product cards:** Large (as before), Medium (half the height), Small (name, price and stock) or a
   **List** of rows. Frozen, low stock, "2 prices" and plugin marks stay on every size; ⓘ shows the rest.
+- **Pictures:** where a product's picture shows on its card — **On top** (a photo menu: good for food,
+  clothes, shoes), **Beside the name** (a small one, every card size keeps its height; the default) or **Off**.
+  A product with no picture, or whose file is gone, shows its card as before.
 - **Text size:** Smaller, Normal or Larger moves all the Sell page's text together, plugin panels too.
 - **Try here** opens the Sell page with the unsaved layout and a banner back to Appearance, where
   the draft is waiting. It is the real Sell page: a sale made there counts. With no till open it is

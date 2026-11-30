@@ -10,6 +10,11 @@ stock-take, intake and conversions. Admins and managers can use it on a phone to
 - **New product:** name (in English and in Sinhala or Tamil if you like), barcode (one or more),
   category, unit, cost, price, wholesale price and reorder level.
   Packs (a card of 10) and extra barcodes can be added while creating it, or later.
+- **Picture:** choose one on the product form (a phone's browser offers the camera), when making the product
+  or later; **Replace** or **Remove** it any time. It's shrunk to a small copy, shows on the till's product cards
+  (Appearance decides on top, beside the name or off) and is never printed. The box starts hidden: switch
+  **Picture** on in Fields to show. A product whose picture file is gone (a new PC, say) says **picture missing**
+  on the Products list and its form — choose it again.
 - **Fields to show** (admin, at the foot of the product form): switch off what your shop never uses
   (local name, wholesale, tax, supplier, reorder level, other barcodes, packs, serials and warranty, not for
   sale, a plugin's section) and set what a new product starts with: tax, preferred supplier, reorder level,

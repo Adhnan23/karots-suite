@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SellLayout } from '@/api/types.gen'
 import { ARRANGEMENTS, gridOf, pickLayout, sizeKey, todayLayout } from './arrangements'
 
-const L = (arr: string, fr: number[], split = 0): SellLayout => ({ arr, fr, split, card: 'L', text: 100 })
+const L = (arr: string, fr: number[], split = 0): SellLayout => ({ arr, fr, split, card: 'L', text: 100, pic: 'side' })
 
 describe('pickLayout', () => {
   const saved = { '1920x1080': L('CPY', [0.3, 0.45, 0.25]), '1366x768': L('P_CY', [0.6, 0.4], 0.5) }
@@ -68,7 +68,7 @@ it('a text size other than 90, 100 or 110 is Normal (never 0 px fonts)', async (
 
 it('search only: the search bar spans the top row, cart and pay share the rest', async () => {
   const { isStrip } = await import('./arrangements')
-  const l = { arr: 'CY', fr: [0.6, 0.4], split: 0, card: 'L', text: 100 }
+  const l = { arr: 'CY', fr: [0.6, 0.4], split: 0, card: 'L', text: 100, pic: 'side' }
   expect(gridOf(l)).toEqual({ gridTemplateColumns: 'minmax(0,0.6fr) minmax(0,0.4fr)', gridTemplateRows: 'auto minmax(0,1fr)', gridTemplateAreas: "'cat cat' 'cart pay'" })
   expect(isStrip(l)).toBe(true)
   expect(isStrip({ ...l, arr: 'PCY', fr: [0.4, 0.3, 0.3] })).toBe(false)

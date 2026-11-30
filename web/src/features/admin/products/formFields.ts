@@ -4,6 +4,7 @@ import { num } from '@/lib/money'
 /** The product form's optional fields a shop can hide (FORM-1). Name, category, unit,
  * prices and barcode always show (FORM-5). Plugin sections are switched by their slot key. */
 export const CORE_FIELDS = [
+  { key: 'picture', label: 'Picture' },
   { key: 'local', label: 'Local name' },
   { key: 'wholesale', label: 'Wholesale price' },
   { key: 'tax', label: 'Tax %' },
@@ -31,6 +32,7 @@ export function applyDefaults(f: ProductRequest, d: ProductFormDefaults): Produc
 export function filledCore(p: ProductRequest, has: { barcodes: number; packs: number }, d: ProductFormDefaults): Set<string> {
   const auto = p.reorderAuto ?? true
   const on: Record<string, boolean> = {
+    picture: !!p.picture,
     local: !!p.nameLocal.trim(),
     wholesale: num(p.wholesalePrice) > 0,
     tax: num(p.taxRate) > 0 && num(p.taxRate) !== num(d.taxRate),

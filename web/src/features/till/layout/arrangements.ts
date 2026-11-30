@@ -92,11 +92,11 @@ export function todayLayout(w: number): SellLayout {
     const inner = w - 2 * PAD - 2 * GAP
     const cart = clamp(392, w * 0.25, 480)
     const pay = clamp(356, w * 0.23, 440)
-    return { arr: 'PCY', fr: [(inner - cart - pay) / inner, cart / inner, pay / inner], split: 0, card: 'L', text: 100 }
+    return { arr: 'PCY', fr: [(inner - cart - pay) / inner, cart / inner, pay / inner], split: 0, card: 'L', text: 100, pic: 'side' }
   }
   const inner = w - 2 * PAD - GAP
   const right = clamp(360, w * 0.4, 460)
-  return { arr: 'P_CY', fr: [(inner - right) / inner, right / inner], split: 0.4, card: 'L', text: 100 }
+  return { arr: 'P_CY', fr: [(inner - right) / inner, right / inner], split: 0.4, card: 'L', text: 100, pic: 'side' }
 }
 
 /** Whether a layout has no products column (search bar across the top, groups in a pop-up). */

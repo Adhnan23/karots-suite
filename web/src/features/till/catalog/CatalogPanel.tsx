@@ -11,7 +11,7 @@ import { DrawerActions } from '../drawer/DrawerActions'
 import { useTillApi, useTillUi } from '../TillUi'
 import { CHIP, PANEL } from '../ui'
 import { GroupCard } from './GroupCard'
-import { lotNote, ProductTile } from './ProductTile'
+import { lotNote, type Pic, ProductTile } from './ProductTile'
 import { ProductRow } from './ProductRow'
 import { useSellLayout } from '../layout/useSellLayout'
 import { useAddProduct } from './useAddProduct'
@@ -29,7 +29,9 @@ const GRID = {
  * sold, and the ↑ ↓ pick. Search only (strip) has no list until something is typed. */
 export function useCatalog(strip = false) {
   const cfg = useSuspenseQuery(configQuery).data
-  const saved = useSellLayout().layout?.card ?? 'L'
+  const layout = useSellLayout().layout
+  const saved = layout?.card ?? 'L'
+  const pic = (layout?.pic || 'side') as Pic // PIC-3: a layout saved before pictures = beside the name
   const card = (saved in GRID ? saved : 'L') as keyof typeof GRID
   const ui = useTillUi()
   const q = useDebounced(ui.search, 300)
@@ -55,7 +57,7 @@ export function useCatalog(strip = false) {
   const [hi, setHi] = useState(-1)
   useEffect(() => setHi(-1), [ui.search, q, current, ui.menu])
   const picked = hi >= 0 && ui.search === q ? products[hi] : undefined
-  return { cfg, card, ui, q, searching, current, title, products, children, hi, setHi, picked }
+  return { cfg, card, pic, ui, q, searching, current, title, products, children, hi, setHi, picked }
 }
 
 type Catalog = ReturnType<typeof useCatalog>
@@ -105,20 +107,20 @@ export function SearchRow({ cat, strip = false }: { cat: Catalog; strip?: boolea
 
 /** The products as cards or a list, at the saved card size. */
 export function ProductList({ cat, rows = false }: { cat: Catalog; rows?: boolean }) {
-  const { cfg, card, ui, products, hi, picked } = cat
+  const { cfg, card, pic, ui, products, hi, picked } = cat
   const opts = useQuery(priceOptionsQuery).data
   const add = useAddProduct()
   if (rows || card === 'T')
     return products.length > 0 ? (
       <div className={cn(PANEL, 'col-span-full overflow-hidden')}>
         {products.map((p, i) => (
-          <ProductRow key={p.id} active={i === hi && p === picked} p={p} sym={cfg.symbol} note={lotNote(opts, p.id)} onAdd={() => add(p)}
+          <ProductRow key={p.id} pic={pic} active={i === hi && p === picked} p={p} sym={cfg.symbol} note={lotNote(opts, p.id)} onAdd={() => add(p)}
             onInfo={() => ui.open({ kind: 'info', product: p })} />
         ))}
       </div>
     ) : null
   return products.map((p, i) => (
-    <ProductTile key={p.id} size={card} active={i === hi && p === picked} p={p} sym={cfg.symbol} note={lotNote(opts, p.id)} onAdd={() => add(p)}
+    <ProductTile key={p.id} size={card} pic={pic} active={i === hi && p === picked} p={p} sym={cfg.symbol} note={lotNote(opts, p.id)} onAdd={() => add(p)}
       onInfo={() => ui.open({ kind: 'info', product: p })} />
   ))
 }

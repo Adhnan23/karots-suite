@@ -1,5 +1,6 @@
 import { Info } from 'lucide-react'
 import { motion } from 'motion/react'
+import { useState } from 'react'
 import { tx } from '@/theme/motion'
 import type { Lot, TillProduct } from '@/api/types.gen'
 import { money, num, qtyText } from '@/lib/money'
@@ -12,6 +13,17 @@ export function lotNote(opts: Record<string, Lot[]> | undefined, id: number) {
   const lots = lotsFor(opts, id)
   if (!lots.length) return null
   return lots[0].recalled ? 'Recalled lot first' : lotExpired(lots[0]) ? 'Expired lot first' : `${new Set(lots.map((l) => l.price)).size} prices`
+}
+
+/** Where a product's picture shows (Appearance → Sell page layout, PIC-3). */
+export type Pic = 'top' | 'side' | 'off'
+
+/** The product's picture for its card: none when pictures are off or it has none, and a file that
+ * won't load (gone, or offline on a phone) hides itself — the card is then as it always was (PIC-3). */
+export function usePicture(p: TillProduct, pic: Pic) {
+  const [bad, setBad] = useState('')
+  const src = pic !== 'off' && p.picture && p.picture !== bad ? p.picture : ''
+  return { src, onError: () => setBad(p.picture ?? '') }
 }
 
 /** Card size (Appearance → Sell page layout): Large (today), Medium, Small. List is ProductRow. */
@@ -40,7 +52,7 @@ export function Marks({ p, note, small = false }: { p: TillProduct; note: string
 export const LowDot = ({ p }: { p: TillProduct }) =>
   p.lowStock && !out(p) && !p.stockFrozen ? <span aria-label="Low stock" className="mr-1 inline-block h-2 w-2 rounded-full bg-danger" /> : null
 
-export function ProductTile({ p, sym, note, onAdd, onInfo, active = false, size = 'L' }: {
+export function ProductTile({ p, sym, note, onAdd, onInfo, active = false, size = 'L', pic = 'side' }: {
   p: TillProduct
   sym: string
   note: string | null
@@ -49,7 +61,9 @@ export function ProductTile({ p, sym, note, onAdd, onInfo, active = false, size 
   /** Picked with ↑ ↓ from the search box: Enter adds it. */
   active?: boolean
   size?: CardSize
+  pic?: Pic
 }) {
+  const { src, onError } = usePicture(p, pic)
   // Counter-safe facts only (never cost, margin or the wholesale price — the customer
   // can see this screen): what a cashier gets asked about. Large cards only.
   const facts = size !== 'L' ? [] : [
@@ -65,14 +79,24 @@ export function ProductTile({ p, sym, note, onAdd, onInfo, active = false, size 
         aria-current={active || undefined}
         className={cn(TILE, 'justify-start', size === 'M' && 'min-h-0 gap-1.5 p-2.5', size === 'S' && 'min-h-0 gap-1 px-2.5 py-2', out(p) && 'opacity-60', active && 'ring-2 ring-ring')}>
         {/* A faint mark in the card's own tint fills the middle of a Large card: the emoji, or the first letter. */}
-        {size === 'L' && (
+        {size === 'L' && !src && (
           <span aria-hidden className="pointer-events-none absolute -right-1 -bottom-4 select-none font-display text-[96px] font-extrabold leading-none"
             style={{ color: `var(--chart-${(p.id % 6) + 1})`, opacity: p.emoji ? 0.3 : 0.14 }}>
             {p.emoji || p.name.trim().charAt(0).toUpperCase()}
           </span>
         )}
-        <span className={cn('line-clamp-2 pr-6 font-semibold leading-tight', size === 'S' ? 'text-till-body' : 'text-till-lead')}>{p.name}</span>
-        {p.nameLocal && size !== 'S' && <span className="relative -mt-1 line-clamp-1 text-till-body font-medium text-muted-foreground">{p.nameLocal}</span>}
+        {src && pic === 'top' && (
+          <img src={src} alt="" onError={onError} className={cn('w-full shrink-0 rounded-[var(--radius-sm)] bg-muted object-cover', size === 'L' ? 'aspect-[4/3]' : 'aspect-video')} />
+        )}
+        <span className="flex min-w-0 items-start gap-2">
+          {src && pic === 'side' && (
+            <img src={src} alt="" onError={onError} className={cn('shrink-0 rounded-[var(--radius-sm)] bg-muted object-cover', size === 'L' ? 'h-14 w-14' : size === 'M' ? 'h-10 w-10' : 'h-8 w-8')} />
+          )}
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className={cn('line-clamp-2 pr-6 font-semibold leading-tight', size === 'S' ? 'text-till-body' : 'text-till-lead')}>{p.name}</span>
+            {p.nameLocal && size !== 'S' && <span className="relative line-clamp-1 text-till-body font-medium text-muted-foreground">{p.nameLocal}</span>}
+          </span>
+        </span>
         {p.line && size === 'L' && <span className="relative -mt-1 line-clamp-2 pr-6 text-till-sm leading-snug text-muted-foreground">{p.line}</span>}
         <Marks p={p} note={note} small={size === 'S'} />
         {facts.length > 0 && <span className="relative line-clamp-2 text-till-sm font-medium text-muted-foreground">{facts.join(' · ')}</span>}

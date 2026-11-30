@@ -119,6 +119,7 @@ type SellLayout struct {
 	Split float64   `json:"split"`
 	Card  string    `json:"card"`
 	Text  int       `json:"text"`
+	Pic   string    `json:"pic"` // top | side | off ("" = side, PIC-3)
 }
 
 // ScreenSize is a size a till showed the Sell page at (CSS px), and who used it.

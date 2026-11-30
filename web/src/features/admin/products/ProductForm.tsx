@@ -26,6 +26,7 @@ import { SupplierPick } from '@/features/purchasing/SupplierPick'
 import { barcodesQuery, packsQuery, productFormQuery, productQuery } from './queries'
 import { applyDefaults, CORE_FIELDS, filledCore, visible } from './formFields'
 import { FieldsSheet } from './FieldsSheet'
+import { PictureField } from './PictureField'
 import { slots } from '@/plugins/slots'
 import { meQuery } from '@/api/session'
 import { defaultUnit } from '@/features/admin/units/defaultUnit'
@@ -41,7 +42,7 @@ const blank: ProductRequest = {
 const fromProduct = (p: AdminProduct, copy: boolean): ProductRequest => ({
   ...blank, name: p.name, nameLocal: p.nameLocal, barcode: copy ? '' : p.barcode, categoryId: p.categoryId, unitId: p.unitId,
   costPrice: p.costPrice, sellingPrice: p.sellingPrice, wholesalePrice: num(p.wholesalePrice) ? p.wholesalePrice : '', taxRate: num(p.taxRate) ? p.taxRate : '',
-  reorderLevel: p.reorderLevel, reorderAuto: p.reorderAuto, reorderStart: p.reorderStart, trackSerial: p.trackSerial, warrantyMonths: p.warrantyMonths, supplierId: p.supplierId, notForSale: !!p.notForSale, dupSourceName: copy ? p.name : '',
+  reorderLevel: p.reorderLevel, reorderAuto: p.reorderAuto, reorderStart: p.reorderStart, trackSerial: p.trackSerial, warrantyMonths: p.warrantyMonths, supplierId: p.supplierId, notForSale: !!p.notForSale, picture: p.picture ?? '', dupSourceName: copy ? p.name : '',
 })
 
 /** Loads what the form edits (the product, or the one being duplicated), then shows it. */
@@ -168,6 +169,7 @@ function Form({ product, sourceId, init, pf, onEdit, onClose }: { product?: Admi
             {units.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.abbreviation})</option>)}
           </select>
         </Field>
+        {show('picture') && <PictureField className="md:col-span-2" value={f.picture ?? ''} missing={!!product?.pictureMissing && f.picture === product.picture} onChange={(picture) => set({ picture })} />}
       </div>
 
       <fieldset className="grid grid-cols-2 gap-3 rounded-[var(--radius-sm)] border border-border p-3 md:grid-cols-4">
