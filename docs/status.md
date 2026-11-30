@@ -6,22 +6,20 @@ battle report). The catalogue and the Onboard / Shelf apps keep their own detail
 
 ## Now (2026-11-30)
 
-**IN PROGRESS — Food plugin, stage 1 (resume here).** Plan `docs/plans/2026-11-30-food-stage1.md` (Tasks 1–11 done;
-progress notes in `.superpowers/sdd/2026-11-30-food-stage1/progress.md`), spec `docs/specs/food-stage1.md` (see its
-"Revision after hand testing"), rules `docs/rules/plugins/food.md` (FOOD-1–16). After the user's hand testing Food became
-**simple first**: kitchen items (core **Not for sale**, SALE-57) bought with **Kitchen buy** (Market = paid in full, or
-any supplier on credit; straight to the kitchen), the Food page = spent / food sales / **food cost %** / profit + trend,
-optional **Count what's left** (periodic inventory: profit counts only what was used, Finance's line is "Kitchen
-costs"), dishes = name + price; **Detailed kitchen** switch shows recipes (Menu in kitchen units), the recipe check
-(trusted only when every dish sold has a recipe), suggestions, closing weeks, Swap. Core changes on the way: blind
-close, delivery straight out (STK-25), plain services count up (SALE-56), not for sale (SALE-57), StockForm
-`outOnArrival` / `prepare` / `payInFull`.
-**Done since (2026-11-30 evening):** (3) **Kottu Corner** is the Demo Room's sixth shop (`gen/plugin_food.go`: dishes
-at the till, evening Market buys for what the plates took, Sunday counts; Food was missing from `allplugins`, now
-guarded); (2) the guide is simple-first with Kottu Corner's shots (`food.jpg`, `food-buy.jpg`); (1) **full run green
-on 164796e6** (284 e2e, recorded for Release). **Next: (4)** battle the plugin — a random-days machine, `make mutate`,
-the coverage map; then update this page, delete the plan + stage-1 spec. Looks to ask the user about: the week label
-"23 – Nov 29", Kitchen buy's Sell / Expires boxes, its cost starting empty.
+**DONE 2026-11-30 — Food plugin, stage 1 (not released yet).** Rules `docs/rules/plugins/food.md` (FOOD-1–16), guide
+`docs/guide/plugins/food.md`. **Simple first**: kitchen items (core **Not for sale**, SALE-57) bought with **Kitchen
+buy** (Market = paid in full, or any supplier on credit; straight to the kitchen, no Sell / Expires boxes), the Food
+page = spent / food sales / **food cost %** / profit + trend + the usual (4 weeks before); optional **Count what's
+left** (periodic inventory, Finance's line "Kitchen costs"); dishes = name + price; **Detailed kitchen** switch = recipes
+(Menu in kitchen units), the recipe check (trusted only when every dish sold has a recipe), suggestions, closing weeks,
+Swap. Core on the way: blind close, delivery straight out (STK-25), plain services count up (SALE-56), not for sale
+(SALE-57), StockForm `outOnArrival` / `prepare` / `payInFull`. The cost box starts empty on purpose (market prices move
+daily; a stale price would be paid from the drawer). **Demo Room:** Kottu Corner, the sixth shop (`gen/plugin_food.go`).
+**Proven:** full run green on 164796e6; Food's random kitchen machine (`TestBattleFood`, the first plugin machine:
+20,000 steps clean, a fresh shop per run in `make battle`, which now runs `./plugins/...` too); `make mutate` on Food:
+223 mutants, 195 caught, 8 equivalent, 20 not code; coverage 90.4% (core 81.7%, all 83.9%), coverage map updated.
+A plugin is one per process: never build two shops in one test binary at once (a plugin test's own trap, not a shop's).
+**Before a Release:** a plain `make test-all` on the latest commit (the coverage run's 3 failures were load: passed alone).
 **Dev server** (`make dev`): `suite_db` = fake **Kottu Corner** (Admin 0771234567/1234, Cashier 0771111111/1111),
 plugins on with `make plugins P=all` (run `make core-only` before committing). Iman's reset shop is in
 `/mnt/nvme_512GB/karots/db-dumps/suite_db-before-food-20261130-1248.dump`.

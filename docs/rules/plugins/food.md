@@ -1,8 +1,8 @@
 # Food (FOOD) — stage 1: the kitchen review
 
-Design: `docs/specs/food-stage1.md` (the whole idea: `docs/specs/food-dining.md`).
-Code (to be built): `plugins/food` (review.go: the figures; learn.go: suggestions; api.go; market.go),
-`web/src/plugins/food` (Kitchen setup, To the kitchen, Market buy, Kitchen review).
+Design: git history of `docs/specs/food-stage1.md` (deleted when stage 1 was done); what's next: `docs/specs/food-dining.md`.
+Code: `plugins/food` (figures.go, overview.go, counts.go, reviews.go, learn.go / apply.go, menu.go, swap.go, api.go),
+`web/src/plugins/food` (Food page, Menu, Kitchen setup, To the kitchen, Kitchen buy); battle in `plugins/food/battle`.
 Tables: `food_reviews`, `food_review_lines`, `food_recipe_first`, `food_recipe_changes`, `food_settings`.
 
 ## The words the rules use
