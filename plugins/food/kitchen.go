@@ -37,7 +37,7 @@ func (h handlers) kitchen(c echo.Context) error {
 		AND EXISTS (SELECT 1 FROM product_recipes r WHERE r.component_product_id = p.id) ORDER BY p.name`); err != nil {
 		return apperr.Internal("failed to read the kitchen", err)
 	}
-	if err := db.SelectContext(ctx, &out.NoRecipe, `SELECT `+cols+` AND p.is_service
+	if err := db.SelectContext(ctx, &out.NoRecipe, `SELECT `+cols+` AND p.is_service AND NOT p.pass_through
 		AND NOT EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = p.id) ORDER BY p.name`); err != nil {
 		return apperr.Internal("failed to read the kitchen", err)
 	}

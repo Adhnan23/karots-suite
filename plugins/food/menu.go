@@ -58,7 +58,7 @@ func (h handlers) menu(c echo.Context) error {
 	out := MenuDTO{Dishes: []DishDTO{}, Ingredients: []IngredientDTO{}}
 	if err := db.SelectContext(ctx, &out.Dishes, `SELECT p.id, p.name, p.selling_price::numeric(14,2)::text AS price,
 		p.category_id, c.name AS category FROM products p JOIN categories c ON c.id = p.category_id
-		WHERE p.is_service AND p.is_active AND p.merged_into_id IS NULL ORDER BY c.name, p.name`); err != nil {
+		WHERE p.is_service AND NOT p.pass_through AND p.is_active AND p.merged_into_id IS NULL ORDER BY c.name, p.name`); err != nil {
 		return apperr.Internal("failed to read the menu", err)
 	}
 	var lines []struct {
