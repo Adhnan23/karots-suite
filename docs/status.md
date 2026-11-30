@@ -30,7 +30,8 @@ like Which price? — sizes, add-ons, quick notes, custom price; only dishes wit
 one tap. Open: who sets a custom price, a generic core picker or Food's, add-ons as lines or inside the dish. Also **product variants in core** (user: cloth / shoe sizes,
 tape colours — each now a separate product; each variant needs its own qty): proposed as a family of real products
 (stock and money rules unchanged), a create grid, one till tile → size / colour picker, a receive grid, reports rolled
-up. Proposed order: product pictures → variants + the till picker → Food stage 2 on the same picker. **Agreed ideas, in `docs/specs/food-dining.md`:** stage 2 in Food — sizes, add-ons, notes, custom
+up. Proposed order: product pictures → variants + the till picker → Food stage 2 on the same picker. Onboard and Karots
+Shelf need the create grid and a family view too (Suite first; old endpoints unchanged, so the apps keep working). **Agreed ideas, in `docs/specs/food-dining.md`:** stage 2 in Food — sizes, add-ons, notes, custom
 price on a dish line (recipe scaled by price), takeaway price, available today, dish photos, a **Dishes** view (what
 sells, slow dishes; with recipes the menu-engineering matrix), and **dishes in Combos** (CMB-1 change). Dining =
 tables, waiters, bill at the table, service charge, QR, **menu screens** (uploaded designs + built-in smart designs
