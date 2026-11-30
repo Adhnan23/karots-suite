@@ -4,15 +4,24 @@ Read this first in a fresh session, together with `AGENTS.md`. Update it at the 
 short: history lives in git (`git log -p -- docs/status.md` has every older handoff, finished plan and area-by-area
 battle report). The catalogue and the Onboard / Shelf apps keep their own details in their READMEs.
 
-## Now (2026-11-29)
+## Now (2026-11-30)
 
 **The suite is feature-complete for a shop's day, battle-tested end to end, and measured on low-spec PCs.** First
 shop: Iman Pharmacy Kalpitiya (`iman-pharmacy-kalpitiya`, install id FC1A79F7, support PIN `make support-pin
-ID=FC1A79F7`): onboarding almost done, **no real sales yet**. Latest Release to Iman: **2026.11.26.1332** (Pocket's port
-PKT-16, the sign-in page's "Last closed" pill DRAW-20, the faster sales list RPT-38, the note on Hold SALE-53, Setup's
-cashier address fix SET-10; notes by hand). Iman updates from Setup → Data → Updates.
+ID=FC1A79F7`): onboarding almost done, **no real sales yet**. Latest Release to Iman: **2026.11.30.0957** (weight labels,
+Weigh & print, Setup → Printing, overdue credit, bills dated when goods came, Shop Rules 1.9; everything below that was
+waiting since 2026-11-29; notes by hand; no Customer screen in Iman's build). Iman updates from Setup → Data → Updates.
 
-**Waiting for the next Release (2026-11-29):** a phone's reload past the float flagged **float short** on What came
+**2026-11-30 hand-test round on the Customer screen (released with the above):** the screen's address + Open on the
+till's Customer screen and the admin page; F11 on /second-screen; the cash given and change shown live at Pay (CSC-13);
+the moving adverts in every design and the shop's card in place of missing pictures (CSC-14); **offers** — a generic
+core offers hook (`plugin.OfferSource`), Combos (CMB-11) and Clearance (CLR-10) offer theirs, the screen rotates them
+with the pictures and nudges a cart that's nearly a combo (CSC-15/16), a switch per source; Clock & ticker gets a
+picture panel; Poster's overlaps fixed. Shop Rules 1.9: the Customer screen is in Karots Suite, Rs. 1,000 only on Core.
+The website (suite.karots.lk) has the Customer screen page. **Next: the Food plugin's design** for a barotta / kottu
+shop that may buy (memory `food-plugins-idea`: night review, blind counts, open bills, kitchen slips; Dining later).
+
+**Released 2026-11-30 (was waiting since 2026-11-29):** a phone's reload past the float flagged **float short** on What came
 in (RCH-12); on a phone, Pharmacy's patient name and Print & Copy's total get their own row; Returns lists a sale's
 recharge lines in order (RCH-6 — was the flaky `TestRCH6_AmountBack`). **Weight labels** (LBL-1–6, SALE-54/55): a
 second core label kind whose 20-digit Code 128 (`98` + product + batch + weight) the till and Pocket (offline too) sell
