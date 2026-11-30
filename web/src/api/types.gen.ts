@@ -438,6 +438,7 @@ export interface ProductRequest {
   supplierId: number /* int64 */;
   repriceStock: boolean;
   dupSourceName: string;
+  notForSale?: boolean; // create only (FORM-2); edit uses /products/not-for-sale
   packs?: PackRequest[]; // create only
   barcodes?: string[]; // create only: extra codes
   extra?: { [key: string]: unknown };
@@ -587,6 +588,27 @@ export interface LooseVersionResult {
 export interface NotForSaleRequest {
   productIds: number /* int64 */[];
   notForSale: boolean;
+}
+/**
+ * ProductFormDefaults: what a new product starts with on the product form (FORM-2).
+ * Empty / 0 / false = no default; reorderAuto false = the reorderLevel.
+ */
+export interface ProductFormDefaults {
+  taxRate: string;
+  supplierId: number /* int64 */;
+  reorderAuto: boolean;
+  reorderLevel: number /* int */;
+  trackSerial: boolean;
+  warrantyMonths: number /* int */;
+  notForSale: boolean;
+}
+/**
+ * ProductFormSettings is the shop's product form (FORM-1): hidden fields (core and
+ * plugin section keys) and the defaults.
+ */
+export interface ProductFormSettings {
+  hidden: string[];
+  defaults: ProductFormDefaults;
 }
 
 //////////

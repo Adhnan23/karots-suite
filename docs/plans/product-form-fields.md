@@ -26,7 +26,7 @@ field that holds a non-default value shows on edit.
 ### Task 2: server — setting, routes, notForSale on create
 **Files:** `migrations/00047_product_form.sql`; `internal/features/settings/product_form.go` (type `ProductForm{Hidden []string; Defaults map[string]json.RawMessage}` with Scan/Value tolerant like `sell_layouts.go`, `ValidProductForm`); settings.go field + `SetProductForm`; `internal/api/admin_product_form.go` (`GET /admin/product-form` admin+manager, `PUT` admin only); DTO `ProductFormDTO{hidden, defaults{taxRate,supplierId,reorderAuto,reorderLevel,trackSerial,warrantyMonths,notForSale}}` in `dto_catalog.go`; `ProductRequest.NotForSale` (create only) → `writeRow.NotForSale` → insert (`not_for_sale = $19 OR $20`, never on a service).
 **Test:** `internal/battle/cases_product_form_test.go` — `TestFORM1_ShopWideAdminOnly` (admin PUT → manager/cashier GET sees it; cashier PUT 403; bad tax / warranty 601 → 400), `TestFORM2_NotForSaleOnCreate` (create with notForSale → admin product reads it; a service with notForSale stays sellable).
-- [ ] failing tests → code → `make types` → green → commit.
+- [x] failing tests → code → `make types` → green → commit.
 
 ### Task 3: pure form logic (Vitest)
 **Files:** `web/src/features/admin/products/formFields.ts` + `.test.ts`.

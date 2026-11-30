@@ -153,7 +153,7 @@ func bindProductReq(c echo.Context, req ProductRequest) (products.CreateInput, P
 		Name: strings.TrimSpace(req.Name), NameLocal: optStr(req.NameLocal), Barcode: optStr(req.Barcode), CategoryID: req.CategoryID, UnitID: req.UnitID,
 		CostPrice: orZero(req.CostPrice), SellingPrice: orZero(req.SellingPrice), WholesalePrice: orZero(req.WholesalePrice), TaxRate: orZero(req.TaxRate),
 		ReorderLevel: req.ReorderLevel, TrackSerial: req.TrackSerial, WarrantyMonths: req.WarrantyMonths, RepriceStock: req.RepriceStock,
-		ReorderAuto: req.ReorderAuto, ReorderStart: req.ReorderStart,
+		ReorderAuto: req.ReorderAuto, ReorderStart: req.ReorderStart, NotForSale: req.NotForSale,
 	}
 	if req.SupplierID > 0 {
 		in.PreferredSupplierID = &req.SupplierID

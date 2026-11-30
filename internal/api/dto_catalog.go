@@ -253,8 +253,9 @@ type ProductRequest struct {
 	SupplierID     int64                      `json:"supplierId"`
 	RepriceStock   bool                       `json:"repriceStock"`
 	DupSourceName  string                     `json:"dupSourceName"`
-	Packs          []PackRequest              `json:"packs,omitempty"`    // create only
-	Barcodes       []string                   `json:"barcodes,omitempty"` // create only: extra codes
+	NotForSale     bool                       `json:"notForSale,omitempty"` // create only (FORM-2); edit uses /products/not-for-sale
+	Packs          []PackRequest              `json:"packs,omitempty"`      // create only
+	Barcodes       []string                   `json:"barcodes,omitempty"`   // create only: extra codes
 	Extra          map[string]json.RawMessage `json:"extra,omitempty" tstype:"{ [key: string]: unknown }"`
 }
 
@@ -394,4 +395,23 @@ type LooseVersionResult struct {
 type NotForSaleRequest struct {
 	ProductIDs []int64 `json:"productIds"`
 	NotForSale bool    `json:"notForSale"`
+}
+
+// ProductFormDefaults: what a new product starts with on the product form (FORM-2).
+// Empty / 0 / false = no default; reorderAuto false = the reorderLevel.
+type ProductFormDefaults struct {
+	TaxRate        string `json:"taxRate"`
+	SupplierID     int64  `json:"supplierId"`
+	ReorderAuto    bool   `json:"reorderAuto"`
+	ReorderLevel   int    `json:"reorderLevel"`
+	TrackSerial    bool   `json:"trackSerial"`
+	WarrantyMonths int    `json:"warrantyMonths"`
+	NotForSale     bool   `json:"notForSale"`
+}
+
+// ProductFormSettings is the shop's product form (FORM-1): hidden fields (core and
+// plugin section keys) and the defaults.
+type ProductFormSettings struct {
+	Hidden   []string            `json:"hidden"`
+	Defaults ProductFormDefaults `json:"defaults"`
 }

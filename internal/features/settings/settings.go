@@ -37,7 +37,9 @@ type Settings struct {
 	LabelPrintAs string      `db:"label_print_as" json:"label_print_as"`
 	LabelStyles  LabelStyles `db:"label_styles"   json:"label_styles"`
 	// SellLayouts is the Sell page's layout per screen size (system user, Appearance).
-	SellLayouts           SellLayouts `db:"sell_layouts" json:"sell_layouts"`
+	SellLayouts SellLayouts `db:"sell_layouts" json:"sell_layouts"`
+	// ProductForm: the product form's hidden fields and new-product defaults (FORM-1).
+	ProductForm           ProductForm `db:"product_form" json:"product_form"`
 	ForcePinChange        bool        `db:"force_pin_change"          json:"force_pin_change"`
 	AllowCashierPinChange bool        `db:"allow_cashier_pin_change"  json:"allow_cashier_pin_change"`
 	DefaultSaleType       string      `db:"default_sale_type" json:"default_sale_type"`

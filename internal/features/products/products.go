@@ -38,13 +38,13 @@ type Product struct {
 	PassThrough    bool   `db:"pass_through"          json:"pass_through"`
 	NeedsReview    bool   `db:"needs_review"          json:"needs_review"`
 	// StockFrozen: sales don't touch its stock (the front shelf isn't counted); since StockFrozenAt.
-	StockFrozen         bool       `db:"stock_frozen"    json:"stock_frozen"`
-	StockFrozenAt       *time.Time `db:"stock_frozen_at" json:"stock_frozen_at,omitempty"`
+	StockFrozen   bool       `db:"stock_frozen"    json:"stock_frozen"`
+	StockFrozenAt *time.Time `db:"stock_frozen_at" json:"stock_frozen_at,omitempty"`
 	// NotForSale: used in the shop, never offered to sell (SALE-57).
-	NotForSale bool `db:"not_for_sale" json:"not_for_sale"`
-	PreferredSupplierID *int64     `db:"preferred_supplier_id" json:"preferred_supplier_id,omitempty"`
-	CreatedBy           *int64     `db:"created_by"            json:"created_by,omitempty"`
-	CreatedAt           time.Time  `db:"created_at"            json:"created_at"`
+	NotForSale          bool      `db:"not_for_sale" json:"not_for_sale"`
+	PreferredSupplierID *int64    `db:"preferred_supplier_id" json:"preferred_supplier_id,omitempty"`
+	CreatedBy           *int64    `db:"created_by"            json:"created_by,omitempty"`
+	CreatedAt           time.Time `db:"created_at"            json:"created_at"`
 	// BarcodeScannedAt is when the main barcode was last scanned (nil = never since
 	// extra barcodes arrived). MergedIntoID is set on a duplicate a merge retired.
 	BarcodeScannedAt *time.Time `db:"barcode_scanned_at" json:"barcode_scanned_at,omitempty"`
@@ -112,6 +112,9 @@ type CreateInput struct {
 	// Ingredient makes a new product counted in storage and never offered to sell
 	// (frozen + not for sale, SALE-57) — a kitchen ingredient made in one step. Insert only.
 	Ingredient bool `json:"-" form:"-"`
+	// NotForSale makes a new stocked product start not for sale (the product form's
+	// shop default, FORM-2); a service ignores it. Insert only.
+	NotForSale bool `json:"-" form:"-"`
 }
 
 type UpdateInput = CreateInput

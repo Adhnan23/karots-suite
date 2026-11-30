@@ -369,6 +369,7 @@ func toWriteRow(in CreateInput) (writeRow, error) {
 		WarrantyMonths:    in.WarrantyMonths,
 		IsService:         in.IsService,
 		Ingredient:        in.Ingredient,
+		NotForSale:        in.NotForSale,
 		PreferredSupplier: nilIfZero(in.PreferredSupplierID),
 	}, nil
 }
