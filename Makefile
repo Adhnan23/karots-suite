@@ -37,7 +37,7 @@ dev: db-up types
 # Detached with a log on disk: power cuts happen here.
 battle:
 	mkdir -p ~/.cache/karots-logs
-	$(ENV) KS_BATTLE_STEPS=$${KS_BATTLE_STEPS:-20000} go test -count=1 -run Battle -timeout 6h ./internal/battle/ \
+	$(ENV) KS_BATTLE_STEPS=$${KS_BATTLE_STEPS:-20000} go test -count=1 -run Battle -timeout 6h ./internal/battle/ ./plugins/... \
 		> ~/.cache/karots-logs/battle-$$(date +%Y%m%d-%H%M).log 2>&1; tail -20 ~/.cache/karots-logs/battle-*.log | tail -20
 
 # The money maths proved in Lean (proofs/, Lean 4.15.0 in ~/.local/bin): check
