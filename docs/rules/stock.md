@@ -56,6 +56,7 @@ cut, sent twice).
 | Product merged into another | STK-16 | STK-16 | STK-16 | — a | — d | STK-22 | — e |
 | Pack saved | STK-17 | — c | — c | STK-17 | STK-17 | — c | — e |
 | Unit changed (a product's, or a unit's decimals) | STK-18 | — c | — c | STK-18 | STK-18 | — c | — e |
+| Product form: fields to show, defaults (FORM) | FORM-2 | — c | — c | FORM-1 | FORM-3 | — c | — e |
 | Products sheet import (preview, then import) | IMP-2,4 | STK-2 | STK-7 | IMP-3 | — d | STK-22 | IMP-1,3 |
 
 - `— a` Only adds stock; nothing to go below zero.
@@ -218,3 +219,27 @@ Products → Sheets ▾ → Import (user, 2026-11-23: fix a shop's whole list fr
 - **REV-2** **Mark reviewed** clears core's flags and asks every plugin to clear its own for that product; a plugin's
   own buttons on a row (e.g. "Use the catalogue's") act only through that plugin. A merged-away or deleted product
   leaves the list. *example.*
+
+### The product form: fields to show and defaults (FORM)
+
+The shop's own shape of the New / Edit product form (user, 2026-11-30: keep the form short as pictures and variants
+arrive). Code: `internal/features/settings/product_form.go`, `internal/api/admin_product_form.go`,
+`web/src/features/admin/products/formFields.ts`, `FieldsSheet.tsx`.
+
+- **FORM-1** Fields to show and the defaults are the **shop's** (`settings.product_form`), the same on every PC and
+  for every person: only the admin changes them, a manager's form follows them. A tax outside 0–100, a negative
+  reorder level or warranty months past 600 are refused; a setting a later build wrote (keys this one doesn't know)
+  still loads and is kept on save. *example.*
+- **FORM-2** A product made on the **product form** starts with the shop's defaults — tax, preferred supplier, reorder
+  (Auto or a level), track serials, warranty months, not for sale — whether the field is shown or hidden; a shown one
+  can be changed before saving. A service takes none of the stock defaults (supplier, reorder, serials, not for sale).
+  A default supplier no longer active is left out. Duplicate and Make a loose version start from their source, never
+  the defaults. The sheet import, the till's quick item, intake's New item and the apps keep their own values.
+  *example.*
+- **FORM-3** Hiding a field never changes a product: an edit saved while a field is hidden keeps that field's value.
+  *example.*
+- **FORM-4** On edit (and a duplicate), a hidden field **shows anyway** when the product's value is neither empty nor
+  the shop's default: a wholesale price, a local name, a tax or supplier that differs, any other barcode, any pack,
+  serials or warranty, not for sale on, a plugin section holding data (the plugin says so; core never names it). The
+  form says how many fields are hidden. *example.*
+- **FORM-5** Name, category, unit, cost / markup / selling and barcode can't be hidden. *example.*

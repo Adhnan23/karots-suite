@@ -161,7 +161,8 @@ methods and tax don't move stock. `— c`: a held sale or ticket is not a sale u
   is never offered to sell: not in Sell's search, menu cards or quick picks, on the till or Pocket Cashier, online or
   offline; scanning its barcode adds nothing and says "<name> is used in the shop, not sold". It stays everywhere
   else: deliveries, put out, write-off, stock-take, stock value, reports. A cart, held sale or offline sale made
-  before it was marked still completes (never stop a sale). It is off on every product until the owner ticks it.
+  before it was marked still completes (never stop a sale). It is off on every product until the owner ticks it, or the shop's product form has it on by default for
+  new products (FORM-2).
   *User, 2026-11-30.*
 
 ### The till's screen vs the server
