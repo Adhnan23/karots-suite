@@ -368,6 +368,7 @@ func toWriteRow(in CreateInput) (writeRow, error) {
 		TrackSerial:       in.TrackSerial,
 		WarrantyMonths:    in.WarrantyMonths,
 		IsService:         in.IsService,
+		Ingredient:        in.Ingredient,
 		PreferredSupplier: nilIfZero(in.PreferredSupplierID),
 	}, nil
 }
@@ -485,4 +486,18 @@ func (s *Service) SetNotForSale(ctx context.Context, ids []int64, on bool) (int,
 	}
 	n, _ := res.RowsAffected()
 	return int(n), nil
+}
+
+// SetServiceTx changes a service's name, price and category on the caller's
+// transaction (a plugin saving a dish and its recipe together). Only services.
+func SetServiceTx(ctx context.Context, q appdb.Queryer, id int64, name string, price decimal.Decimal, categoryID int64) error {
+	res, err := q.ExecContext(ctx, `UPDATE products SET name = $2, selling_price = $3, category_id = $4
+		WHERE id = $1 AND is_service`, id, name, price, categoryID)
+	if err != nil {
+		return mapWriteErr(err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return apperr.NotFound("service")
+	}
+	return nil
 }

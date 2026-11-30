@@ -105,6 +105,7 @@ type writeRow struct {
 	TrackSerial                   bool
 	WarrantyMonths                int
 	IsService                     bool   // non-stocked service line (plugin seam)
+	Ingredient                    bool   // insert: frozen and not for sale from the start
 	NeedsReview                   bool   // set by the till quick-add; false for normal creates
 	CreatedBy                     *int64 // the user who quick-added it (nil otherwise)
 	PreferredSupplier             *int64 // optional default supplier (nil = none)
@@ -117,15 +118,15 @@ func (r *Repository) Insert(ctx context.Context, w writeRow) (int64, error) {
 			(name, name_local, barcode, category_id, unit_id,
 			 cost_price, selling_price, wholesale_price, tax_rate, reorder_level,
 			 track_serial, warranty_months, needs_review, created_by, preferred_supplier_id,
-			 is_service, reorder_start, reorder_auto, stock_frozen, stock_frozen_at)
+			 is_service, reorder_start, reorder_auto, stock_frozen, stock_frozen_at, not_for_sale)
 		SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,COALESCE($17::int, $10::int), COALESCE($18::boolean, true),
-		       f, CASE WHEN f THEN now() END
-		FROM (SELECT NOT $16::boolean AND COALESCE((SELECT freeze_new_products FROM settings WHERE id = 1), false) AS f) shop
+		       f, CASE WHEN f THEN now() END, $19
+		FROM (SELECT NOT $16::boolean AND ($19 OR COALESCE((SELECT freeze_new_products FROM settings WHERE id = 1), false)) AS f) shop
 		RETURNING id`,
 		w.Name, w.NameLocal, w.Barcode, w.CategoryID, w.UnitID,
 		w.Cost, w.Selling, w.Wholesale, w.Tax, w.Reorder,
 		w.TrackSerial, w.WarrantyMonths, w.NeedsReview, w.CreatedBy, w.PreferredSupplier,
-		w.IsService, w.ReorderStart, w.ReorderAuto)
+		w.IsService, w.ReorderStart, w.ReorderAuto, w.Ingredient && !w.IsService)
 	return id, err
 }
 

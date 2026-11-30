@@ -109,6 +109,9 @@ type CreateInput struct {
 	// shelf, by clearing the per-lot prices so those lots follow the product
 	// again. Only meaningful on update; a new product has no lots yet.
 	RepriceStock bool `json:"reprice_stock" form:"reprice_stock"`
+	// Ingredient makes a new product counted in storage and never offered to sell
+	// (frozen + not for sale, SALE-57) — a kitchen ingredient made in one step. Insert only.
+	Ingredient bool `json:"-" form:"-"`
 }
 
 type UpdateInput = CreateInput
