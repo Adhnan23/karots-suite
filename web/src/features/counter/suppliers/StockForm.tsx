@@ -21,10 +21,11 @@ import { PAY_METHODS, type PayMethod } from '@/lib/payMethods'
 
 /** Take in a delivery (walk-in or against an order) or place an order. outOnArrival
  * (walk-in only) says which lines of frozen products go straight out (STK-25);
- * prepare runs first with the lines' products (a caller setting them up). */
-export function StockForm({ mode, supplier, orderId, outOnArrival, prepare }: {
+ * prepare runs first with the lines' products (a caller setting them up); payInFull
+ * pays the whole bill now (never on credit). */
+export function StockForm({ mode, supplier, orderId, outOnArrival, prepare, payInFull }: {
   mode: 'receive' | 'order'; supplier: SupplierView; orderId: number | null; outOnArrival?: (productId: number) => boolean
-  prepare?: (productIds: number[]) => Promise<void>
+  prepare?: (productIds: number[]) => Promise<void>; payInFull?: boolean
 }) {
   const cfg = useSuspenseQuery(configQuery).data
   const qc = useQueryClient()
@@ -36,7 +37,7 @@ export function StockForm({ mode, supplier, orderId, outOnArrival, prepare }: {
   const [invoice, setInvoice] = useState('')
   const [notes, setNotes] = useState('')
   const [keepRest, setKeepRest] = useState(true)
-  const [pay, setPay] = useState('')
+  const [typed, setPay] = useState('')
   const [payMethod, setPayMethod] = useState<PayMethod>('cash')
   const [cheques, setCheques] = useState<ChequeDraftLine[]>([])
   const [payFrom, setPayFrom] = useState('') // '' = my drawer (cash) / not from a shop account (card, online)
@@ -49,6 +50,7 @@ export function StockForm({ mode, supplier, orderId, outOnArrival, prepare }: {
   const [placed, setPlaced] = useState<SupplierOrder | null>(null)
   const sym = cfg.symbol
   const { net, bill, total } = billTotals(shown, disc, discType)
+  const pay = payInFull ? (total > 0 ? total.toFixed(2) : '') : typed
   const froms = payMethod === 'cash'
     ? [{ id: '', name: 'My drawer' }, ...(drawer?.lockers ?? []).filter(holdsCash).map((l) => ({ id: String(l.id), name: `${l.name} (${money(sym, l.balance)})` }))]
     : [{ id: '', name: 'Not from a shop account' }, ...(payMethod === 'online' ? lockersOf(drawer, 'bank') : []).map((l) => ({ id: String(l.id), name: l.name }))]
@@ -117,7 +119,7 @@ export function StockForm({ mode, supplier, orderId, outOnArrival, prepare }: {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <input aria-label="Pay now" inputMode="decimal" placeholder="Pay now (blank = on credit)" value={pay} onChange={(e) => setPay(e.target.value.replace(/[^\d.]/g, ''))} className={cn(FIELD, 'min-w-[150px] flex-1 tabular-nums')} />
+              {payInFull ? <b className="min-w-[150px] flex-1 text-[14px] tabular-nums">Paid now: {money(sym, total)}</b> : <input aria-label="Pay now" inputMode="decimal" placeholder="Pay now (blank = on credit)" value={pay} onChange={(e) => setPay(e.target.value.replace(/[^\d.]/g, ''))} className={cn(FIELD, 'min-w-[150px] flex-1 tabular-nums')} />}
               <Seg label="Pay by" value={payMethod} options={PAY_METHODS.filter(([m]) => m !== 'cheque' || banks.length > 0)}
                 onChange={(m) => { setPayMethod(m); setPayFrom(''); if (m === 'cheque' && !cheques.length) setCheques([blankCheque(pay, String(banks[0]?.id ?? ''))]) }} />
               {payMethod !== 'cheque' && froms.length > 1 && (
