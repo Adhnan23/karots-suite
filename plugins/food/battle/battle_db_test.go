@@ -20,8 +20,7 @@ type settings struct {
 
 // Food's settings: defaults, a save by the admin, a refusal for the cashier.
 func TestFOOD_Settings(t *testing.T) {
-	t.Parallel()
-	s := ltest.NewShop(t)
+	s := ltest.Shared(t).Shop
 	var got settings
 	s.Must(t, s.Admin.Do("GET", "/api/v1/x/food/settings", nil, &got))
 	if got.ToleranceRatio != "0.0500" || got.ReviewKind != "week" || got.MarketSupplierID != 0 {

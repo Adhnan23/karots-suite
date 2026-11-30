@@ -6,10 +6,14 @@
 package food
 
 import (
+	"context"
 	"io/fs"
+	"time"
 
 	"karots-suite/internal/plugin"
 	"karots-suite/plugins/food/migrations"
+
+	"github.com/shopspring/decimal"
 )
 
 func init() { plugin.Register(&Plugin{}) }
@@ -24,8 +28,14 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 	p.core = reg.Core
 	reg.AddDataGroup(plugin.DataGroup{Key: "food", Name: "Food / kitchen reviews",
 		Tables: []string{"food_settings", "food_reviews", "food_review_lines", "food_recipe_first", "food_recipe_changes"}})
+	// FOOD-4: Finance's net profit carries the kitchen gap, so it is the food view's profit.
+	reg.AddPLIncome(plugin.PLIncome{Label: "Kitchen used beyond the recipes", Amount: func(ctx context.Context, from, to time.Time) (decimal.Decimal, error) {
+		f, err := Compute(ctx, p.core.DB, from, to)
+		return f.Gap.Neg(), err
+	}})
 	h := handlers{p}
 	a := reg.Admin() // /api/v1/x — admin + manager
 	a.GET("/food/settings", h.settings)
 	a.PUT("/food/settings", h.saveSettings)
+	a.GET("/food/figures", h.figures)
 }

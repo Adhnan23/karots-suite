@@ -14,7 +14,8 @@ Tables: `food_reviews`, `food_review_lines`, `food_recipe_first`, `food_recipe_c
 - **Put out** (a period) — the worth of ingredients' `to_shelf` movements going out to the kitchen, less those coming
   back (a kitchen write-off returns the item by `to_shelf` before booking the damage, STK-8). Market buys straight to
   the kitchen are put out too (STK-25).
-- **Should have used** (a period) — the booked cost of recipe sale lines: `cost_price × (quantity − returned_qty)`.
+- **Should have used** (a period) — the cost of every recipe dish made and sold: `cost_price × quantity`. A returned dish stays in (it was
+  cooked); core books its cost as a loss (RET-11), so it shows once.
 - **Gap** = Put out − Should have used. **Profit (food view)** = Finance's net profit, which carries −Gap as a line.
 - **Ratio** (an ingredient, a review) = put out quantity ÷ expected quantity (sold × today's recipe amount).
 - **Review** — a week (Mon–Sun) or month in the shop's day; **closed** = its figures stored.
@@ -57,8 +58,10 @@ FOOD-2  Put out (worth) for a period = Σ of its ingredients' to_shelf movements
         for exactly the movements dated in the shop's days of the period.
         Checked by: example, ledgercheck (recomputed from stock_movements for every closed review).
 
-FOOD-3  Should have used for a period = Σ cost_price × (quantity − returned_qty) over non-void sale lines of
-        services with a recipe, to the cent; a return in the period lowers it, a void sale leaves it.
+FOOD-3  Should have used for a period = Σ cost_price × quantity over non-void sale lines of services with a
+        recipe, to the cent; a void sale leaves it. A return leaves it too: the dish was cooked and core books
+        its cost as a loss (RET-11) — lowering it as well would count that cost twice on Finance (user,
+        2026-11-30).
         Checked by: example, ledgercheck (recomputed from sale_items for every closed review).
 
 FOOD-4  Gap = Put out − Should have used. Finance carries it as the line "Kitchen used beyond the

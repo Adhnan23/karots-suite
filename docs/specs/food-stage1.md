@@ -94,14 +94,14 @@ Playwright: the till as a blind cashier shows no amount anywhere on drawer / Pay
   straight to the kitchen), minus those coming **back** (STK-8: a kitchen write-off first returns the item by to_shelf,
   then books the damage — so recorded kitchen waste leaves the gap and shows as a loss instead). *Check in plan: the
   sign and worth of to_shelf in both directions, with a test.*
-- **Should have used** = Σ over sale lines of services with a recipe: cost_price × (qty − returned_qty). This is the
-  cost already booked as COGS at the time of sale.
+- **Should have used** = Σ over sale lines of services with a recipe: cost_price × qty, returned or not. This is the
+  cost booked at the time of sale; a returned dish's cost moves to Losses (RET-11), so it stays here once.
 - **Gap** = Put out − Should have used. Positive: more left the store than the sales explain (waste not recorded,
   staff food, theft, a recipe too small, or a cost price that moved). Negative: recipes too big, or the kitchen is
   using up what it already held.
 - **Profit (food view)** = Finance's net profit for the period, which already carries Food's line "Kitchen used
   beyond the recipes" (−Gap). The review shows that figure; it never subtracts the Gap a second time.
-- **Per ingredient** (quantities): put out (net) vs expected = Σ sold (net of returns) × today's recipe amount. The
+- **Per ingredient** (quantities): put out (net) vs expected = Σ sold (returns included: they were cooked) × today's recipe amount. The
   page says it uses today's recipes. Price changes affect money only, never these quantities.
 
 ### Recipes that learn
@@ -129,8 +129,8 @@ Nothing of core's is written except through core's own services (freeze, put out
 - **FOOD-1** Put out, Market buy and kitchen write-offs move exactly the quantities typed; the store never goes below
   zero (core STK-12 refusal); every one names who.
 - **FOOD-2** Put out (worth) in a period = Σ of its to_shelf movements of ingredients, out minus back, to the cent.
-- **FOOD-3** Should have used = the booked cost of recipe sale lines net of returns, to the cent; a return in the
-  period lowers it.
+- **FOOD-3** Should have used = the cost of recipe sale lines, returns included (RET-11 books a
+  returned dish as a loss), to the cent.
 - **FOOD-4** Gap = Put out − Should; Finance's "Kitchen used beyond the recipes" line = −Gap for the same period, so
   Finance's net profit is the food view's profit (the review never subtracts the Gap twice).
 - **FOOD-5** A closed review never changes when later sales, returns, recipes or prices change.
