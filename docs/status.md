@@ -23,7 +23,7 @@ A plugin is one per process: never build two shops in one test binary at once (a
 **Dev server** (`make dev`): `suite_db` = fake **Kottu Corner** (Admin 0771234567/1234, Cashier 0771111111/1111),
 plugins on with `make plugins P=all` (run `make core-only` before committing). Iman's reset shop is in
 `/mnt/nvme_512GB/karots/db-dumps/suite_db-before-food-20261130-1248.dump`.
-**After stage 1 (agreed ideas, in `docs/specs/food-dining.md`):** stage 2 in Food — sizes, add-ons, notes, custom
+**Next session: Food stage 2** (user, 2026-11-30). **Agreed ideas, in `docs/specs/food-dining.md`:** stage 2 in Food — sizes, add-ons, notes, custom
 price on a dish line (recipe scaled by price), takeaway price, available today, dish photos, a **Dishes** view (what
 sells, slow dishes; with recipes the menu-engineering matrix), and **dishes in Combos** (CMB-1 change). Dining =
 tables, waiters, bill at the table, service charge, QR, **menu screens** (uploaded designs + built-in smart designs
