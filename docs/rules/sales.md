@@ -33,7 +33,7 @@ Columns: **Sell** (total, payment, change) · **Ret** (return part / rest / whol
 | Oversell (found at till) | SALE-6 | RET-1 | DRAW-1 | — a | SALE-23 | SALE-30 | SALE-40 | SALE-50 |
 | Frozen product | SALE-7 | RET-9 | DRAW-1 | — a | SALE-24 | SALE-32 | SALE-40 | SALE-50 |
 | Serial numbers | SALE-8 | RET-10 | DRAW-1 | — a | SALE-20 | SALE-30 | SALE-40 | SALE-50 |
-| Service line (+ components) | SALE-9 | RET-11 | DRAW-1 | — a | SALE-25 | SALE-33 | SALE-40 | SALE-50 |
+| Service line (+ components) | SALE-9, 56 | RET-11 | DRAW-1 | — a | SALE-25 | SALE-33 | SALE-40 | SALE-50 |
 | Payout (money to customer) | SALE-10 | RET-12 | DRAW-2 | — a | — b | SALE-34 | SALE-43 | SALE-50 |
 | Line group (sets) | SALE-11 | RET-13 | DRAW-1 | — a | SALE-20 | SALE-30 | SALE-44 | SALE-50 |
 | Tax-registered shop | SALE-12 | RET-14 | DRAW-1 | — a | — b | SALE-35 | SALE-45 | SALE-50 |
@@ -153,6 +153,10 @@ methods and tax don't move stock. `— c`: a held sale or ticket is not a sale u
 - **SALE-55** A weight sticker for a product that can't be sold by weight now (unit without decimals, inactive,
   service, gone) adds nothing and says why: "This weight sticker is for an item that can't be sold by weight now".
   Never a guessed product.
+- **SALE-56** Adding a service that's already in the cart as a plain line (the catalogue price, no note, not a
+  plugin's or a group's line, its qty not fixed) adds one to that line, as a product does: 4 plain barotta are one
+  line of 4. A service line with a typed price or a note stays on its own, and the next one starts a new line. Same
+  on Pocket Cashier. *User, 2026-11-30 (a food shop's menu items).*
 
 ### The till's screen vs the server
 

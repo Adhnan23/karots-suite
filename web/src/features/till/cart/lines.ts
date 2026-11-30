@@ -66,12 +66,16 @@ export function newLine(key: number, p: TillProduct, saleType: SaleType, lot?: L
   })
 }
 
+/** A service line as the catalogue rings it — no typed price, note or fixed qty — counts up when added again (SALE-56). */
+const plainService = (l: CartLine) => !l.priceOverride && !l.description && !l.fixedQty && !l.noRecipe && !l.payout
+
 /** Add one unit (or a pack's worth). A line is product AND lot — merging on product alone would re-price.
  * `whole`: a weighed bag (SALE-54) — never cut down; what no lot covers is found at till. */
 export function addProduct(lines: CartLine[], seq: number, p: TillProduct, saleType: SaleType, lot: Lot | undefined, lots: Lot[], units = 1, plugin?: Record<string, unknown>, whole = false): LinesResult {
   const batchId = lot?.batchId ?? 0
   const tag = JSON.stringify(plugin ?? null) // a plugin's line (e.g. for a prescription) stays its own line
-  const hit = lines.find((l) => l.productId === p.id && l.batchId === batchId && !l.isService && !l.group && JSON.stringify(l.plugin ?? null) === tag)
+  const hit = lines.find((l) => l.productId === p.id && l.batchId === batchId && !l.group && JSON.stringify(l.plugin ?? null) === tag &&
+    (!l.isService || plainService(l)))
   if (hit) return setQty(whole ? lines.map((l) => (l === hit ? { ...l, whole: true } : l)) : lines, seq, hit.key, hit.qty + units, lots)
   const key = seq + 1
   const added = [...lines, { ...newLine(key, p, saleType, lot), ...(plugin && { plugin }), ...(whole && { whole: true }) }]

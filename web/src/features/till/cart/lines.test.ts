@@ -46,6 +46,20 @@ describe('adding', () => {
     const r = addProduct([], 0, prod({ isService: true, stockQty: '0' }), 'retail', undefined, [])
     expect(r.lines[0].stock).toBeGreaterThan(1e9)
   })
+  it('SALE-56: a plain service tapped again counts up; a priced or noted one stays its own line', () => {
+    const svc = prod({ isService: true, stockQty: '0' })
+    let r = addProduct([], 0, svc, 'retail', undefined, [])
+    r = addProduct(r.lines, r.seq, svc, 'retail', undefined, [])
+    r = addProduct(r.lines, r.seq, svc, 'retail', undefined, [])
+    expect(r.lines).toHaveLength(1)
+    expect(r.lines[0].qty).toBe(3)
+    const priced = r.lines.map((l) => ({ ...l, priceOverride: '80' }))
+    expect(addProduct(priced, r.seq, svc, 'retail', undefined, []).lines).toHaveLength(2)
+    const noted = r.lines.map((l) => ({ ...l, description: 'extra spicy' }))
+    expect(addProduct(noted, r.seq, svc, 'retail', undefined, []).lines).toHaveLength(2)
+    const job = [serviceLine(1, { productId: svc.id, name: 'Job', price: 100, fixedQty: true })]
+    expect(addProduct(job, 1, svc, 'retail', undefined, []).lines).toHaveLength(2)
+  })
   it('service lines are one per call, priced by the plugin', () => {
     const a = serviceLine(1, { productId: 3, name: 'Copy', price: 100, qty: 20, unitPrice: 5 })
     expect(a).toMatchObject({ qty: 20, unitPrice: 5, priceOverride: '5', isService: true })
