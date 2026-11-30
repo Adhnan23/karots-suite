@@ -29,16 +29,16 @@
         "cloud": true
       },
       "lastBuilt": {
-        "at": "2026-11-26T08:03:22Z",
-        "commit": "f3aed0cd",
-        "version": "2026.11.26.1332",
+        "at": "2026-11-30T04:27:50Z",
+        "commit": "107e29fe",
+        "version": "2026.11.30.0957",
         "kind": "release",
-        "notes": "• A cashier PC's main-PC address pasted with a space before http:// is cleaned, not kept as http://… (SET-10)\n• Hold asks for an optional note to find the sale again\n• The sign-in page shows when a till was last closed\n• Read the phones' port after .env is loaded (PKT-16)"
+        "notes": "• Weight labels: weigh loose goods and print a sticker; the till and phones scan it as that item, batch and weight (offline too)\n• Weigh \u0026 print: its own page for the weighing bench, with its own sign-in\n• Write-off reads a weight sticker\n• Setup → Printing: receipt, logo, printers and labels on their own page; Settings uses two columns\n• Customer dues shows who is overdue (30 days at first; set per shop or per customer), aged by the bills still unpaid\n• A purchase bill is dated the day its goods came in, not the day it was ordered\n• On a phone, the pharmacy's patient name gets its own row\n• A product whose own barcode looks like a weight code still scans as that product\n• Shop Rules updated to version 1.9"
       },
       "published": {
-        "version": "2026.11.26.1332",
-        "commit": "f3aed0cd",
-        "at": "2026-11-26T08:03:31Z"
+        "version": "2026.11.30.0957",
+        "commit": "107e29fe",
+        "at": "2026-11-30T04:28:00Z"
       },
       "cloudKey": "312f5b79fb325eb01f494853109463a11f48aacf1f572555812ad259a6dadc80"
     },
