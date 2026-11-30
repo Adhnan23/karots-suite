@@ -13,7 +13,7 @@ import { money, num, qtyText } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { figuresQuery, profitQuery, refreshFood, reviewsQuery, settingsQuery, type Kind, type Line } from './api'
 import { Learning } from './Learning'
-import { isOver, lastOver, periodLabel, step, today } from './period'
+import { isOver, periodLabel, periodOf, step, today } from './period'
 import { CHIP } from './ui'
 
 /** The kitchen review (FOOD-2–5): a week or month's put out against what the
@@ -25,7 +25,7 @@ export function Review() {
   const [kind, setKind] = useState<Kind | null>(null)
   const k = kind ?? defKind
   const [from, setFrom] = useState<string | null>(null)
-  const p = from ? step(k, from, 0) : lastOver(k, today())
+  const p = from ? step(k, from, 0) : periodOf(k, today()) // opens on this week (so far); ‹ for weeks to close
   const closed = useQuery(reviewsQuery).data?.find((r) => r.kind === k && r.fromDay === p.from)
   const live = useQuery({ ...figuresQuery(p.from, p.to), enabled: !closed }).data
   const profit = useQuery({ ...profitQuery(p.from, p.to), enabled: !closed }).data

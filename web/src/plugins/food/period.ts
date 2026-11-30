@@ -19,9 +19,6 @@ export function step(kind: Kind, from: string, n: number): { from: string; to: s
   return periodOf(kind, iso(kind === 'month' ? new Date(d.getFullYear(), d.getMonth() + n, 1) : new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * n)))
 }
 
-/** The last period that is over (last week / last month): the one an owner reviews. */
-export const lastOver = (kind: Kind, today: string) => step(kind, periodOf(kind, today).from, -1)
-
 /** Whether a period is over: its last day is before today. */
 export const isOver = (to: string, today: string) => to < today
 

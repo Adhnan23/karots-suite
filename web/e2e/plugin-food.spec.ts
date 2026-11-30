@@ -112,7 +112,6 @@ test("admin reads this week's review: put out, should have used, gap and profit"
     } }))
   }
   await login(page, '0770000001', '/admin/x/food')
-  await page.getByRole('button', { name: 'After' }).click() // the review opens on last week
   await expect(page.getByText('Not over yet')).toBeVisible()
   const row = page.getByRole('table', { name: 'Ingredients' }).getByRole('row').filter({ hasText: flour })
   await expect(row).toContainText('3 pcs') // 2 sent + 1 market buy
