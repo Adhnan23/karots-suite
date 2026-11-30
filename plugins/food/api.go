@@ -58,8 +58,10 @@ type WeekDTO struct {
 	NoRecipe   []PlatesDTO `json:"noRecipe"`
 	LeftBefore *string     `json:"leftBefore"`
 	LeftAfter  *string     `json:"leftAfter"`
-	Used       *string     `json:"used"`
+	Used       string      `json:"used"`     // put out adjusted by the counts (FOOD-15)
+	Counted    bool        `json:"counted"`  // a count of its own moved it
 	FoodCost   *string     `json:"foodCost"` // percent, 1 place
+	Usual      *string     `json:"usual"`    // the 28 days before, a guide only
 }
 
 type PlatesDTO struct {
@@ -86,14 +88,11 @@ func (h handlers) figures(c echo.Context) error {
 		return apperr.Internal("failed to read the kitchen's figures", err)
 	}
 	out := WeekDTO{FiguresDTO: figuresDTO(w.Figures), Trusted: w.Trusted, FoodSales: w.FoodSales.StringFixed(2), NoRecipe: []PlatesDTO{},
-		LeftBefore: money2(w.LeftBefore), LeftAfter: money2(w.LeftAfter), Used: money2(w.Used)}
+		LeftBefore: money2(w.LeftBefore), LeftAfter: money2(w.LeftAfter), Used: w.Used.StringFixed(2), Counted: w.Counted}
 	for _, p := range w.NoRecipe {
 		out.NoRecipe = append(out.NoRecipe, PlatesDTO{Name: p.Name, Plates: p.Plates.String()})
 	}
-	if w.FoodCost != nil && w.FoodCost.Valid {
-		s := w.FoodCost.Decimal.StringFixed(1)
-		out.FoodCost = &s
-	}
+	out.FoodCost, out.Usual = pct1(w.FoodCost), pct1(w.Usual)
 	return c.JSON(http.StatusOK, out)
 }
 
@@ -261,4 +260,12 @@ func (h handlers) decideSuggestion(apply bool) echo.HandlerFunc {
 		}
 		return c.NoContent(http.StatusNoContent)
 	}
+}
+
+func pct1(p *decimal.NullDecimal) *string {
+	if p == nil || !p.Valid {
+		return nil
+	}
+	s := p.Decimal.StringFixed(1)
+	return &s
 }

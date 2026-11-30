@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"karots-suite/internal/ledgercheck/ltest"
 )
 
@@ -16,8 +18,10 @@ type week struct {
 	PutOut, Should, Gap, FoodSales string
 	Trusted                        bool
 	NoRecipe                       []struct{ Name, Plates string }
-	LeftBefore, LeftAfter, Used    *string
-	FoodCost                       *string
+	LeftBefore, LeftAfter          *string
+	Used                           string
+	Counted                        bool
+	FoodCost, Usual                *string
 	Lines                          []line
 }
 
@@ -48,7 +52,7 @@ func TestFOOD14_FoodCost(t *testing.T) {
 	w := later(400)
 	k, _ := simpleShop(t, w)
 	got := k.page(t, w)
-	if got.PutOut != "2000.00" || got.FoodSales != "6000.00" || got.FoodCost == nil || *got.FoodCost != "33.3" || got.Used != nil {
+	if got.PutOut != "2000.00" || got.FoodSales != "6000.00" || got.FoodCost == nil || *got.FoodCost != "33.3" || got.Used != "2000.00" || got.Counted {
 		t.Errorf("FOOD-14: %+v (food cost %v)", got, got.FoodCost)
 	}
 	if got.Trusted || len(got.NoRecipe) != 1 || got.NoRecipe[0].Plates != "20" {
@@ -70,14 +74,30 @@ func TestFOOD15_Counts(t *testing.T) {
 		return k.s.Admin.Do("POST", "/api/v1/x/food/counts", map[string]any{"day": day(d), "lines": []map[string]any{{"productId": rice, "qty": qty}}}, nil)
 	}
 	k.s.Must(t, count(w.AddDate(0, 0, -1), "2")) // 400 left before
-	if got := k.page(t, w); got.Used != nil || got.LeftBefore == nil || *got.LeftBefore != "400.00" {
+	// No count of its own yet: the latest count by its end is the same one, so used = spent.
+	if got := k.page(t, w); got.Used != "2000.00" || got.Counted || got.LeftBefore == nil || *got.LeftBefore != "400.00" {
 		t.Errorf("FOOD-15: one count only: %+v", got)
 	}
 	k.s.Must(t, count(w.AddDate(0, 0, 6), "5"))
 	k.s.Must(t, count(w.AddDate(0, 0, 6), "4")) // counted again: replaces → 800 left after
 	got := k.page(t, w)
-	if got.Used == nil || *got.Used != "1600.00" || *got.FoodCost != "26.7" { // 2000 + 400 − 800
+	if got.Used != "1600.00" || !got.Counted || *got.FoodCost != "26.7" { // 2000 + 400 − 800
 		t.Errorf("FOOD-15: used %v, food cost %v", got.Used, got.FoodCost)
+	}
+	// Finance's Kitchen costs follow the count, and two weeks add up to the fortnight:
+	// the 800 left moves into the next week, never twice.
+	kitchen := func(from, to time.Time) string {
+		var f finance
+		k.s.Must(t, k.s.Admin.Do("GET", "/api/v1/admin/finance?from="+day(from)+"&to="+day(to), nil, &f))
+		return f.foodLine()
+	}
+	next := w.AddDate(0, 0, 7)
+	k.putOut(t, k.s.Cashier, "1") // 200 put out in the next week
+	k.intoWeek(t, next)
+	a, b, both := kitchen(w, w.AddDate(0, 0, 6)), kitchen(next, next.AddDate(0, 0, 6)), kitchen(w, next.AddDate(0, 0, 6))
+	sum := decimal.RequireFromString(a).Add(decimal.RequireFromString(b))
+	if a != "-1600.00" || b != "-200.00" || !sum.Equal(decimal.RequireFromString(both)) { // 200 + 800 − 800; 2200 + 400 − 800
+		t.Errorf("FOOD-15: Finance's kitchen costs %s, then %s, together %s", a, b, both)
 	}
 	var n int
 	k.s.Must(t, k.s.DB.GetContext(context.Background(), &n, `SELECT count(*) FROM food_counts WHERE day = $1`, day(w.AddDate(0, 0, 6))))
@@ -87,9 +107,9 @@ func TestFOOD15_Counts(t *testing.T) {
 	before := ltest.State(t, k.s.DB)
 	for name, err := range map[string]error{
 		"a product that isn't the kitchen's": k.s.Admin.Do("POST", "/api/v1/x/food/counts", map[string]any{"day": day(w), "lines": []map[string]any{{"productId": k.barotta, "qty": "1"}}}, nil),
-		"a day to come":                       k.s.Admin.Do("POST", "/api/v1/x/food/counts", map[string]any{"day": day(time.Now().AddDate(0, 0, 3)), "lines": []map[string]any{}}, nil),
-		"a negative quantity":                 count(w, "-1"),
-		"the cashier":                         k.s.Cashier.Do("POST", "/api/v1/x/food/counts", map[string]any{"day": day(w), "lines": []map[string]any{}}, nil),
+		"a day to come":                      k.s.Admin.Do("POST", "/api/v1/x/food/counts", map[string]any{"day": day(time.Now().AddDate(0, 0, 3)), "lines": []map[string]any{}}, nil),
+		"a negative quantity":                count(w, "-1"),
+		"the cashier":                        k.s.Cashier.Do("POST", "/api/v1/x/food/counts", map[string]any{"day": day(w), "lines": []map[string]any{}}, nil),
 	} {
 		if se, ok := err.(*ltest.StatusError); !ok || se.Code >= 500 {
 			t.Errorf("FOOD-15 %s: %v, want a clear refusal", name, err)

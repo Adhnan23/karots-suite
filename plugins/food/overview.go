@@ -14,16 +14,18 @@ import (
 )
 
 // Week is the Food page for a period (FOOD-14, FOOD-15): what was spent on the
-// kitchen, the dishes' sales, food cost %, and — with a count of what was left
-// before and after — what was really used.
+// kitchen, the dishes' sales, what was really used (counts), food cost %, and the
+// usual food cost of the 28 days before it as a guide.
 type Week struct {
 	Figures
 	FoodSales  decimal.Decimal
 	NoRecipe   []Plates             // dishes sold with no recipe, most plates first
-	LeftBefore *decimal.Decimal     // the count on the day before the period (nil = none)
-	LeftAfter  *decimal.Decimal     // the count on its last day (nil = none)
-	Used       *decimal.Decimal     // put out + left before − left after, when both counts exist
-	FoodCost   *decimal.NullDecimal // used (or spent) ÷ food sales × 100, 1 place; invalid when nothing sold
+	LeftBefore *decimal.Decimal     // the latest count by the day before the period (nil = none)
+	LeftAfter  *decimal.Decimal     // the latest count by its last day (nil = none)
+	Used       decimal.Decimal      // put out + left before − left after (FOOD-15)
+	Counted    bool                 // a count of its own moved it: Used isn't simply what was spent
+	FoodCost   *decimal.NullDecimal // used ÷ food sales × 100, 1 place; invalid when nothing sold
+	Usual      *decimal.NullDecimal // food cost % of the 28 days before it (a guide only)
 }
 
 type Plates struct {
@@ -57,37 +59,95 @@ func Overview(ctx context.Context, db *sqlx.DB, from, to time.Time) (Week, error
 		}
 	}
 	sort.Slice(w.NoRecipe, func(i, j int) bool { return w.NoRecipe[i].Plates.GreaterThan(w.NoRecipe[j].Plates) })
-	w.LeftBefore, err = countWorth(ctx, db, from.AddDate(0, 0, -1))
+	a, err := adjust(ctx, db, from, to, f.PutOut)
 	if err != nil {
 		return w, err
 	}
-	w.LeftAfter, err = countWorth(ctx, db, to.AddDate(0, 0, -1))
+	w.LeftBefore, w.LeftAfter, w.Used, w.Counted = a.before, a.after, a.used, a.counted
+	w.FoodCost = pct(w.Used, w.FoodSales)
+	// The guide: the 28 days before, spent and counted the same way.
+	pf, err := Compute(ctx, db, from.AddDate(0, 0, -28), from)
 	if err != nil {
 		return w, err
 	}
-	cost := f.PutOut
-	if w.LeftBefore != nil && w.LeftAfter != nil {
-		used := f.PutOut.Add(*w.LeftBefore).Sub(*w.LeftAfter)
-		w.Used, cost = &used, used
+	pa, err := adjust(ctx, db, from.AddDate(0, 0, -28), from, pf.PutOut)
+	if err != nil {
+		return w, err
 	}
-	pct := decimal.NullDecimal{}
-	if w.FoodSales.IsPositive() {
-		pct = decimal.NewNullDecimal(cost.Mul(decimal.NewFromInt(100)).DivRound(w.FoodSales, 1))
+	prev, err := reports.NewService(db).ServiceProfit(ctx, from.AddDate(0, 0, -28), from)
+	if err != nil {
+		return w, err
 	}
-	w.FoodCost = &pct
+	sales := decimal.Zero
+	for _, r := range prev {
+		sales = sales.Add(r.Revenue)
+	}
+	w.Usual = pct(pa.used, sales)
 	return w, nil
 }
 
-// countWorth is what a day's count found left, nil when that day wasn't counted.
-func countWorth(ctx context.Context, q sqlx.QueryerContext, day time.Time) (*decimal.Decimal, error) {
-	var w decimal.NullDecimal
-	err := sqlx.GetContext(ctx, q, &w, `SELECT (SELECT COALESCE(SUM(l.worth), 0) FROM food_count_lines l WHERE l.count_id = c.id)
-		FROM food_counts c WHERE c.day = $1`, day.Format("2006-01-02"))
+func pct(cost, sales decimal.Decimal) *decimal.NullDecimal {
+	p := decimal.NullDecimal{}
+	if sales.IsPositive() {
+		p = decimal.NewNullDecimal(cost.Mul(decimal.NewFromInt(100)).DivRound(sales, 1))
+	}
+	return &p
+}
+
+type adjusted struct {
+	before, after *decimal.Decimal
+	used          decimal.Decimal
+	counted       bool
+}
+
+// adjust turns a period's put out into what was used (FOOD-15): the latest count by
+// the day before it starts, and the latest by its last day (none = nothing left).
+func adjust(ctx context.Context, q sqlx.QueryerContext, from, to time.Time, putOut decimal.Decimal) (adjusted, error) {
+	b, bID, err := latestCount(ctx, q, from.AddDate(0, 0, -1))
+	if err != nil {
+		return adjusted{}, err
+	}
+	a, aID, err := latestCount(ctx, q, to.AddDate(0, 0, -1))
+	if err != nil {
+		return adjusted{}, err
+	}
+	out := adjusted{before: b, after: a, used: putOut, counted: aID != bID}
+	if b != nil {
+		out.used = out.used.Add(*b)
+	}
+	if a != nil {
+		out.used = out.used.Sub(*a)
+	}
+	return out, nil
+}
+
+// latestCount is what the latest count on or before day found left (nil = no count yet).
+func latestCount(ctx context.Context, q sqlx.QueryerContext, day time.Time) (*decimal.Decimal, int64, error) {
+	var c struct {
+		ID    int64           `db:"id"`
+		Worth decimal.Decimal `db:"worth"`
+	}
+	err := sqlx.GetContext(ctx, q, &c, `SELECT c.id, (SELECT COALESCE(SUM(l.worth), 0) FROM food_count_lines l WHERE l.count_id = c.id) AS worth
+		FROM food_counts c WHERE c.day <= $1 ORDER BY c.day DESC LIMIT 1`, day.Format("2006-01-02"))
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+		return nil, 0, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return &w.Decimal, nil
+	return &c.Worth, c.ID, nil
+}
+
+// KitchenCost is Finance's "Kitchen costs" for [from, to): what was used beyond the
+// recipes' booked cost (FOOD-4, FOOD-15).
+func KitchenCost(ctx context.Context, q sqlx.QueryerContext, from, to time.Time) (decimal.Decimal, error) {
+	f, err := Compute(ctx, q, from, to)
+	if err != nil {
+		return decimal.Zero, err
+	}
+	a, err := adjust(ctx, q, from, to, f.PutOut)
+	if err != nil {
+		return decimal.Zero, err
+	}
+	return a.used.Sub(f.Should), nil
 }

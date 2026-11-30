@@ -73,7 +73,8 @@ FOOD-3  Should have used for a period = Σ cost_price × quantity over non-void 
         2026-11-30).
         Checked by: example. (A stored review is never recomputed: FOOD-5 says later changes leave it.)
 
-FOOD-4  Gap = Put out − Should have used. Finance carries it as the line "Kitchen costs" = −Gap for the same
+FOOD-4  Gap = Used (FOOD-15: put out, adjusted by the counts) − Should have used. Finance carries it as the
+        line "Kitchen costs" = −Gap for the same
         range (RPT-39; it was "Kitchen used beyond the recipes" — with dishes that have no recipe that read as
         waste, user 2026-11-30), so Finance's net profit already is the food view's profit; the Food page shows
         that same figure (never subtracts the Gap a second time).
@@ -141,14 +142,21 @@ FOOD-14 Simple first (user, 2026-11-30, after looking at how restaurant systems 
         after bill discounts, tax and returns), Food cost % = spent (or used, FOOD-15) ÷ food sales, and
         Profit = Finance's net profit. "Detailed kitchen" (off by default) shows recipes, the recipe check,
         suggestions, closing reviews and Swap; switching it on or off never changes a figure.
+        When spending runs ahead of sales in a period with no count of its own (a big market day, a Monday
+        morning), the page says so in words, with the usual food cost % of the 28 days before it as a guide
+        to what was really used. The guide is never written into any figure.
         Checked by: example.
 
 FOOD-15 Count what's left (optional): a count of kitchen items (usually the 5–10 dearest) is kept for its
         day, one per day (saving that day again replaces it), each item at its cost price then. Food never
-        changes core's stock for it. A period with a count on the day before it starts and on its last day
-        reads Food used = put out + left before − left after; without both it reads spent. An item a count
-        leaves out is taken as none left.
-        Checked by: example, faults (a failure at every statement).
+        changes core's stock for it. Every period reads Food used = put out + left before − left after, where
+        left before = the latest count on or before the day before it starts and left after = the latest
+        count on or before its last day (none = 0). So food still in the kitchen is never a cost until it's
+        used, and periods add up: each count moves its leftovers into the next period, never twice (the
+        periodic inventory method, user 2026-11-30: profit went negative on big buying days). A period with
+        no count of its own reads spent. An item a count leaves out is taken as none left. A count entered
+        late moves the periods around it, as a stock-take does.
+        Checked by: example (week and Finance agree; consecutive weeks add up to their month), faults.
 
 FOOD-16 The recipe check is only trusted when the sales can say what was used: in a period where a dish
         with no recipe sold, no ingredient line has a ratio, so no suggestion comes from it, and the review

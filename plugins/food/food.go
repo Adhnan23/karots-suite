@@ -30,8 +30,8 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 		Tables: []string{"food_settings", "food_reviews", "food_review_lines", "food_recipe_first", "food_recipe_changes", "food_counts", "food_count_lines"}})
 	// FOOD-4: Finance's net profit carries the kitchen gap, so it is the food view's profit.
 	reg.AddPLIncome(plugin.PLIncome{Label: "Kitchen costs", Amount: func(ctx context.Context, from, to time.Time) (decimal.Decimal, error) {
-		f, err := Compute(ctx, p.core.DB, from, to)
-		return f.Gap.Neg(), err
+		c, err := KitchenCost(ctx, p.core.DB, from, to)
+		return c.Neg(), err
 	}})
 	reg.AddProductMerger(plugin.ProductMerger{Key: "food", Merge: mergeProduct}) // FOOD-11
 	h := handlers{p}

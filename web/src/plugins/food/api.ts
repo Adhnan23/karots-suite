@@ -14,7 +14,8 @@ export type Figures = { putOut: string; should: string; gap: string; lines: Line
 /** A period's Food page (FOOD-14–16); null = not known (no count, nothing sold). */
 export type Week = Figures & {
   trusted: boolean; foodSales: string; noRecipe: { name: string; plates: string }[]
-  leftBefore: string | null; leftAfter: string | null; used: string | null; foodCost: string | null
+  leftBefore: string | null; leftAfter: string | null; used: string; counted: boolean
+  foodCost: string | null; usual: string | null // usual = the 28 days before: a guide only
 }
 export type CountItem = { id: number; name: string; unit: string; cost: string; spent: string; qty: string }
 export type Review = Figures & {

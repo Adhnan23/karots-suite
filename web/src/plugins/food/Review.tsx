@@ -34,7 +34,7 @@ export function Review() {
   const profit = useQuery(profitQuery(p.from, p.to)).data
   const closed = useQuery({ ...reviewsQuery, enabled: detailed }).data?.find((r) => r.kind === k && r.fromDay === p.from)
   const over = isOver(p.to, today())
-  const cost = w?.used ?? w?.putOut
+  const ahead = !!w && !w.counted && w.usual !== null && w.foodCost !== null && num(w.foodCost) > num(w.usual) + 10
 
   return (
     <div className="flex flex-col gap-3">
@@ -56,14 +56,20 @@ export function Review() {
       </div>
 
       <KpiStrip label="The kitchen this period" cols={4}>
-        <Kpi label={w?.used ? 'Food used' : 'Spent on the kitchen'} v={cost !== undefined ? money(sym, cost) : '…'}
-          sub={w?.used ? `counted: ${money(sym, w.leftBefore)} left before, ${money(sym, w.leftAfter)} after` : 'bought for and sent to the kitchen'} />
+        <Kpi label={w?.counted ? 'Food used' : 'Spent on the kitchen'} v={w ? money(sym, w.used) : '…'}
+          sub={w?.counted ? `bought, less what the counts found left (${money(sym, w.leftBefore ?? 0)} → ${money(sym, w.leftAfter ?? 0)})` : 'bought for and sent to the kitchen'} />
         <Kpi label="Food sales" v={w ? money(sym, w.foodSales) : '…'} sub="the dishes, after discounts and returns" />
         <Kpi label="Food cost" v={w ? (w.foodCost !== null ? `${w.foodCost}%` : '—') : '…'} sub={w?.foodCost !== null ? 'of food sales: most kitchens sit near 30–35%' : 'nothing sold yet'} />
         <Kpi label="Profit" amount={profit} tone="sign" v={profit !== undefined ? money(sym, profit) : '…'} sub="Finance's net profit" />
       </KpiStrip>
-      {w && !w.used && (
-        <p className="text-[12px] text-faint">Spent counts what was bought for the kitchen, so a big sack makes one week look dearer. Count what's left at the end of each {k} to make it exact.</p>
+      {ahead && w ? (
+        <p className={cn(SURFACE, 'px-4 py-3 text-[13px]')}>
+          <b>Bought ahead of sales.</b> {money(sym, w.used)} went to the kitchen and {money(sym, w.foodSales)} of dishes sold {over ? '' : 'so far'}.
+          Food cost here is usually {w.usual}%, so the dishes sold used about {money(sym, num(w.foodSales) * num(w.usual) / 100)}; the rest is still in the kitchen.
+          Profit catches up as it's sold, or count what's left to move it to the next {k}.
+        </p>
+      ) : w && !w.counted && (
+        <p className="text-[12px] text-faint">Spent counts what was bought for the kitchen when it's bought, so a big buy makes one {k} look dearer. Count what's left at the end of each {k} to make profit exact.</p>
       )}
       <Trend kind={k} from={p.from} sym={sym} />
       <InStore />
@@ -86,7 +92,7 @@ function Trend({ kind, from, sym }: { kind: Kind; from: string; sym: string }) {
       <b className="text-[13px] text-muted-foreground">Food cost, the last 8 {kind === 'week' ? 'weeks' : 'months'}</b>
       <div className="grid grid-cols-8 items-end gap-1.5">
         {periods.map((p, i) => (
-          <div key={p.from} className="flex flex-col items-center gap-1" title={weeks[i].data ? `spent ${money(sym, weeks[i].data!.used ?? weeks[i].data!.putOut)} of ${money(sym, weeks[i].data!.foodSales)}` : undefined}>
+          <div key={p.from} className="flex flex-col items-center gap-1" title={weeks[i].data ? `used ${money(sym, weeks[i].data!.used)} of ${money(sym, weeks[i].data!.foodSales)}` : undefined}>
             <small className="tabular-nums text-[11px]">{vals[i] !== null ? `${Math.round(vals[i]!)}%` : '—'}</small>
             <span className={cn('w-full rounded-[var(--radius-sm)]', i === 7 ? 'bg-brand' : 'bg-muted-foreground/40')} style={{ height: `${Math.max(4, ((vals[i] ?? 0) / top) * 56)}px` }} />
             <small className="whitespace-nowrap text-[10px] text-faint">{periodLabel(kind, p.from, p.to).split(' – ')[0]}</small>
