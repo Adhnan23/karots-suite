@@ -130,7 +130,7 @@ cmd/demo/             the Demo Room (one double-click binary, every plugin): lau
                       ID, shop picker, proxy that adds the chrome, receipt + label printer emulators) re-runs itself
                       as -child per shop (plugin.Only, its own throwaway database, the real BuildServer); -templates
                       builds each built-in shop's year (make demo). Nothing is kept: data wiped at start and exit
-internal/demo/        shops/ (the five built-in shops + make-your-own), gen/ (a shop's life through the real services
+internal/demo/        shops/ (the six built-in shops + make-your-own), gen/ (a shop's life through the real services
                       and API: the time machine moves every date; Past / Today; plugin gens; Sim = the shop selling
                       on its own + cheats), printer/ (decode ESC/POS + TSPL jobs), templates/ (embedded years),
                       ui/ (built chrome), allplugins/; gentest/ = plugin shops (DEMO_SHOP=<key>). Core never imports it

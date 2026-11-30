@@ -16,7 +16,8 @@ demo closes.
 | **CityCare Pharmacy** | Prescriptions, dose labels, batches and expiry, alternatives |
 | **Galaxy Mobile & Repairs** | Repair jobs, reload float and commission, combos, invoices |
 | **Lanka Build Hardware** | Quotes and invoices, clearance, customer requests |
-| **Karots Super Store** | Every plugin at once (all the screenshots in these guides come from it) |
+| **Kottu Corner** | A kottu shop with Food: Kitchen buys at the Market, food cost %, Sunday counts |
+| **Karots Super Store** | Every plugin at once (the screenshots in these guides come from it, Food's from Kottu Corner) |
 | **Make your own** | Pick plugins, a palette and a receipt style. Slower, because its past is built while you wait |
 
 Each shop opens in its own palette within about half a minute. The sign-in page lists the shop's

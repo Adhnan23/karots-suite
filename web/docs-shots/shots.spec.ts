@@ -327,15 +327,24 @@ test('weight labels and Weigh & print', async ({ browser }) => {
 })
 
 // Food from Kottu Corner (a kottu shop's year): the Food page, and Kitchen buy at the till. Last: it leaves the Super Store.
+const food = 'food' // not in the plugins loop: its shots come from its own shop
+
 test('food, Kottu Corner', async ({ browser }) => {
-  if (only && !'plugins/food plugins/food-buy'.includes(only)) return
+  if (only && !`plugins/${food} plugins/${food}-buy`.includes(only)) return
   const pick = await session(browser, null)
   await startShop(pick, 'kottu')
   await pick.context().close()
   const page = await session(browser, owner)
-  await shot(page, '/admin/x/food', 'plugins/food')
+  // last week, whole: this week may have just begun
+  await shot(page, `/admin/x/${food}`, `plugins/${food}`, { prep: (p) => p.getByRole('button', { name: 'Before' }).click() })
   await page.context().close()
   const till = await session(browser, cashier)
-  await shot(till, '/till/x/food-market', 'plugins/food-buy')
+  await shot(till, `/till/x/${food}-market`, `plugins/${food}-buy`, { prep: async (p) => {
+    await scan(['Chicken', 'Onions', 'Eggs'], 'Add a product')(p)
+    for (const [name, qty, cost] of [['Chicken', '4.5', '1180'], ['Onions', '2', '310'], ['Eggs', '60', '46']]) {
+      await p.getByLabel(`Quantity of ${name}`).fill(qty)
+      await p.getByLabel(`Cost of ${name}`).fill(cost)
+    }
+  } })
   await till.context().close()
 })

@@ -62,7 +62,7 @@ core never depends on any of them.
 | [Combos](docs/guide/plugins/combos.md) | Bundles and buy-3-get-1 deals the till spots by itself |
 | [Customer requests](docs/guide/plugins/requests.md) | Items customers asked for, and whom to call once they're in |
 | [Customer screen](docs/guide/plugins/customerscreen.md) | A screen facing the customer: the sale, the change, the shop's own pictures and videos |
-| [Food](docs/guide/plugins/food.md) | For a food shop: what went to the kitchen against what was sold, the real profit from home, recipes that learn |
+| [Food](docs/guide/plugins/food.md) | For a food shop: Kitchen buys, food cost % and the real profit from home; counts and recipes only if wanted |
 | [Catalogue](docs/guide/plugins/catalogue.md) | Tens of thousands of real products on the PC: pick one and its name, unit and your fields fill in; later fixes wait for your yes |
 
 ## Apps

@@ -25,7 +25,7 @@ whenever the screens change.
 |---|---|
 | [Install & Shop Builder](install.md) | Building a shop, file vs server mode, Windows and Linux, moving a shop to another PC |
 | [Updates & backups](updates-backups.md) | Releases, updating a shop, automatic backups, the copy folder, Karots cloud |
-| [Demo Room](demo-room.md) | The five demo shops, unlocking, the printers and cheats |
+| [Demo Room](demo-room.md) | The six demo shops, unlocking, the printers and cheats |
 
 ## Developers
 
