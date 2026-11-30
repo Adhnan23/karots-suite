@@ -47,6 +47,7 @@ func (h *handlers) Me(c echo.Context) error {
 			CanExitKiosk:       middleware.CanExitKioskCtx(ctx),
 			IsSystem:           middleware.IsSystemUserCtx(ctx),
 			MayUseShelf:        middleware.MayUseShelf(middleware.CurrentRole(c), middleware.CanUseShelf(c)),
+			BlindClose:         middleware.BlindClose(c),
 		},
 		Locked:        middleware.IsLocked(c),
 		MovedTo:       movedTo(c),

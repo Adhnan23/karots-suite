@@ -63,6 +63,7 @@ export function UsersPage() {
                   <Live r={who?.find((r) => r.userId === u.id)} />
                   <span className="mt-2 flex flex-wrap gap-1">
                     {PERMS.filter((p) => u[p.k]).map((p) => <span key={p.k} className="rounded-pill bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">{p.label}</span>)}
+                    {u.blindClose && u.role === 'cashier' && !u.sendsToCashier && <span className="rounded-pill bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Blind close</span>}
                     {u.receiptPrinter && <span className="rounded-pill bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">own printer</span>}
                   </span>
                 </span>
@@ -86,7 +87,7 @@ function Live({ r }: { r?: PresenceRow }) {
 function UserForm({ u, self, onClose }: { u?: StaffUser; self: boolean; onClose: () => void }) {
   const qc = useQueryClient()
   const [f, setF] = useState<StaffRequest>({ name: u?.name ?? '', phone: u?.phone ?? '', role: u?.role ?? 'cashier', pin: '', receiptPrinter: u?.receiptPrinter ?? '',
-    canHandleSuppliers: u?.canHandleSuppliers ?? false, canManageCredit: u?.canManageCredit ?? false, canSeeCost: u?.canSeeCost ?? false, canSeeLowStock: u?.canSeeLowStock ?? false, sendsToCashier: u?.sendsToCashier ?? false, canUseShelf: u?.canUseShelf ?? false })
+    canHandleSuppliers: u?.canHandleSuppliers ?? false, canManageCredit: u?.canManageCredit ?? false, canSeeCost: u?.canSeeCost ?? false, canSeeLowStock: u?.canSeeLowStock ?? false, sendsToCashier: u?.sendsToCashier ?? false, canUseShelf: u?.canUseShelf ?? false, blindClose: u?.blindClose ?? false })
   const [busy, setBusy] = useState(false)
   const up = (patch: Partial<StaffRequest>) => setF({ ...f, ...patch })
   const done = (msg: string) => { toast.success(msg); void qc.invalidateQueries({ queryKey: ['admin', 'users'] }); onClose() }
@@ -132,6 +133,7 @@ function UserForm({ u, self, onClose }: { u?: StaffUser; self: boolean; onClose:
           style={{ WebkitTextSecurity: 'disc' } as React.CSSProperties} className={cn(INPUT, 'tracking-[0.3em]')} placeholder={u ? 'unchanged' : '••••'} />
       </Field>
       {f.role === 'cashier' && PERMS.filter((p) => !f.sendsToCashier || p.k === 'canSeeCost' || p.k === 'canSeeLowStock' || p.k === 'canUseShelf').map((p) => <Toggle key={p.k} label={p.label} hint={p.hint} checked={f[p.k]} onChange={(v) => up({ [p.k]: v })} />)}
+      {f.role === 'cashier' && !f.sendsToCashier && <Toggle label="Blind close" hint="Counts the drawer without being told what should be in it. Admins and managers always see." checked={f.blindClose} onChange={(v) => up({ blindClose: v })} />}
       <Field label="Receipt printer (this person's counter)" hint="Blank = the shop's printer. For a second counter, e.g. tcp://192.168.1.50:9100.">
         <input aria-label="Receipt printer" value={f.receiptPrinter} onChange={(e) => up({ receiptPrinter: e.target.value })} className={INPUT} placeholder="Shop default" />
       </Field>

@@ -93,6 +93,8 @@ type Settings struct {
 	ExpiryWarnDays int `db:"expiry_warn_days" json:"expiry_warn_days"`
 	// CustomerOverdueDays: a customer's debt is overdue past this many days, unless they have their own; 0 = never (CUST-19).
 	CustomerOverdueDays int `db:"customer_overdue_days" json:"customer_overdue_days"`
+	// BlindShowDifference: a blind cashier sees over / short once their count is saved (DRAW-22).
+	BlindShowDifference bool `db:"blind_show_difference" json:"blind_show_difference"`
 }
 
 // Known appearance values. Anything else falls back to the first (default) so a
@@ -199,6 +201,7 @@ type UpdateInput struct {
 	ReorderSafetyDays      int   `json:"reorder_safety_days"  form:"reorder_safety_days"  validate:"min=0,max=60"`
 	ExpiryWarnDays         int   `json:"expiry_warn_days" form:"expiry_warn_days" validate:"min=0,max=730"`
 	CustomerOverdueDays    int   `json:"customer_overdue_days" form:"customer_overdue_days" validate:"min=0,max=730"`
+	BlindShowDifference    bool  `json:"blind_show_difference" form:"blind_show_difference"`
 }
 
 // LogoSrc returns the logo to use: the uploaded, self-contained image (works
@@ -277,7 +280,7 @@ func (r *Repository) Update(ctx context.Context, in UpdateInput) error {
 			label_name_font=$31, label_bottom_font=$32,
 			reorder_default_days=$33, reorder_safety_days=$34,
 			label_print_as=$35, expiry_warn_days=$36, receipt_thanks=$37,
-			customer_overdue_days=$38
+			customer_overdue_days=$38, blind_show_difference=$39
 		WHERE id = 1`,
 		in.ShopName, in.ShopNameSi, in.Address, in.Phone,
 		in.CurrencyCode, in.CurrencySymbol, in.ReceiptFooter,
@@ -294,7 +297,7 @@ func (r *Repository) Update(ctx context.Context, in UpdateInput) error {
 		nameFont, bottomFont,
 		in.ReorderDefaultDays, in.ReorderSafetyDays,
 		in.LabelPrintAs, in.ExpiryWarnDays, strings.TrimSpace(in.ReceiptThanks),
-		in.CustomerOverdueDays)
+		in.CustomerOverdueDays, in.BlindShowDifference)
 	return err
 }
 

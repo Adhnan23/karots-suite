@@ -40,6 +40,8 @@ type UserFlags struct {
 	// CanUseShelf lets a cashier or sales person use Karots Shelf, the shop staff's
 	// product app (admins and managers always may: MayUseShelf).
 	CanUseShelf bool
+	// BlindClose: the raw tick; BlindClose(c) adds "cashiers only" (DRAW-21).
+	BlindClose bool
 	// IsSystem marks the hidden system/support account. It gates vendor-only
 	// maintenance surfaces (e.g. the locked appearance panel) that not even the
 	// shop admin may reach.
@@ -73,6 +75,15 @@ const ctxCanSeeCost = "can_see_cost"
 const ctxCanSeeLowStock = "can_see_low_stock"
 const ctxSendsToCashier = "sends_to_cashier"
 const ctxCanUseShelf = "can_use_shelf"
+const ctxBlindClose = "blind_close"
+
+// BlindClose reports whether the current user counts the drawer blind: the tick
+// is on and they are a cashier. Admins and managers always see (DRAW-21).
+func BlindClose(c echo.Context) bool {
+	b, _ := c.Get(ctxBlindClose).(bool)
+	role, _ := c.Get(ctxRole).(string)
+	return b && role == "cashier"
+}
 
 // CanHandleSuppliers reports the flag for the current request. Admins and
 // managers are NOT covered here — this is the raw per-user flag.

@@ -71,6 +71,7 @@ export interface Flags {
   canExitKiosk: boolean;
   isSystem: boolean;
   mayUseShelf: boolean; // Karots Shelf: admin / manager, or the tick
+  blindClose: boolean; // a cashier never told the drawer's expected cash (DRAW-21); never admin / manager
 }
 /**
  * Appearance is the system-user-locked look. BrandColor / Radius are the legacy
@@ -2094,6 +2095,7 @@ export interface StaffUser {
   canSeeLowStock: boolean;
   sendsToCashier: boolean;
   canUseShelf: boolean; // Karots Shelf (cashier / sales person; admin and manager always)
+  blindClose: boolean; // counts the drawer blind (cashiers only, DRAW-21)
   since: string;
 }
 /**
@@ -2112,6 +2114,7 @@ export interface StaffRequest {
   canSeeLowStock: boolean;
   sendsToCashier: boolean;
   canUseShelf: boolean; // Karots Shelf (cashier / sales person; admin and manager always)
+  blindClose: boolean; // counts the drawer blind (cashiers only, DRAW-21)
 }
 /**
  * PresenceBeat is a signed-in screen's heartbeat (every 20 s, on route change and
@@ -3462,6 +3465,7 @@ export interface ShopSettings {
   reorderSafetyDays: number /* int */;
   expiryWarnDays: number /* int */; // lots warn this long before expiry, unless their supplier has its own
   customerOverdueDays: number /* int */; // a customer's debt is overdue past this, unless they have their own; 0 = never
+  blindShowDifference: boolean; // a blind cashier sees over / short once their count is saved (DRAW-22)
 }
 /**
  * SettingsLocker is an active locker for the default-locker picker.

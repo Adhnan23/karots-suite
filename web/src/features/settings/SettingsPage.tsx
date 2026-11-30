@@ -53,7 +53,7 @@ export function SettingsPage() {
             )}
           </Section>
           <Section title="Till & cash" sub="The drawer, and how cash going in and out of it is tracked." saved={s}
-            keys={['openCashDrawer', 'drawerKickPin', 'allowUntrackedCash', 'defaultLockerId', 'allowContinueLastCount']}>
+            keys={['openCashDrawer', 'drawerKickPin', 'allowUntrackedCash', 'defaultLockerId', 'allowContinueLastCount', 'blindShowDifference']}>
             {({ v, set }) => (
               <>
                 <Toggle label="Open the drawer on cash events" hint="Needs a drawer wired to the receipt printer. Cash sales, deposits, withdrawals, credit collected and no-sale — never card-only sales."
@@ -69,6 +69,8 @@ export function SettingsPage() {
                   checked={v.allowUntrackedCash} onChange={(x) => set('allowUntrackedCash', x)} />
                 <Toggle label="Offer “Continue last count” when opening" hint="Turn off for one drawer shared by several people — a carried-over count goes stale."
                   checked={v.allowContinueLastCount} onChange={(x) => set('allowContinueLastCount', x)} />
+                <Toggle label="Show over / short after the count" hint="For blind cashiers, once their count is saved."
+                  checked={v.blindShowDifference} onChange={(x) => set('blindShowDifference', x)} />
               </>
             )}
           </Section>

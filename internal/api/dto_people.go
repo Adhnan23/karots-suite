@@ -116,6 +116,7 @@ type StaffUser struct {
 	CanSeeLowStock     bool   `json:"canSeeLowStock"`
 	SendsToCashier     bool   `json:"sendsToCashier"`
 	CanUseShelf        bool   `json:"canUseShelf"` // Karots Shelf (cashier / sales person; admin and manager always)
+	BlindClose         bool   `json:"blindClose"`  // counts the drawer blind (cashiers only, DRAW-21)
 	Since              string `json:"since"`
 }
 
@@ -133,6 +134,7 @@ type StaffRequest struct {
 	CanSeeLowStock     bool   `json:"canSeeLowStock"`
 	SendsToCashier     bool   `json:"sendsToCashier"`
 	CanUseShelf        bool   `json:"canUseShelf"` // Karots Shelf (cashier / sales person; admin and manager always)
+	BlindClose         bool   `json:"blindClose"`  // counts the drawer blind (cashiers only, DRAW-21)
 }
 
 // PresenceBeat is a signed-in screen's heartbeat (every 20 s, on route change and

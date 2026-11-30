@@ -43,6 +43,7 @@ type ShopSettings struct {
 	ReorderSafetyDays      int    `json:"reorderSafetyDays"`
 	ExpiryWarnDays         int    `json:"expiryWarnDays"`      // lots warn this long before expiry, unless their supplier has its own
 	CustomerOverdueDays    int    `json:"customerOverdueDays"` // a customer's debt is overdue past this, unless they have their own; 0 = never
+	BlindShowDifference    bool   `json:"blindShowDifference"` // a blind cashier sees over / short once their count is saved (DRAW-22)
 }
 
 // SettingsLocker is an active locker for the default-locker picker.

@@ -110,6 +110,7 @@ func JWTAuthWith(secret string, own UserValidator) echo.MiddlewareFunc {
 			c.Set(ctxCanSeeLowStock, flags.CanSeeLowStock)
 			c.Set(ctxSendsToCashier, flags.SendsToCashier)
 			c.Set(ctxCanUseShelf, flags.CanUseShelf)
+			c.Set(ctxBlindClose, flags.BlindClose)
 			// Templates read the flags from the request context (see flags.go),
 			// which response.render hands to templ.
 			c.SetRequest(c.Request().WithContext(

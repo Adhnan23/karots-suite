@@ -59,6 +59,7 @@ type Flags struct {
 	CanExitKiosk       bool `json:"canExitKiosk"`
 	IsSystem           bool `json:"isSystem"`
 	MayUseShelf        bool `json:"mayUseShelf"` // Karots Shelf: admin / manager, or the tick
+	BlindClose         bool `json:"blindClose"`  // a cashier never told the drawer's expected cash (DRAW-21); never admin / manager
 }
 
 // Appearance is the system-user-locked look. BrandColor / Radius are the legacy

@@ -31,12 +31,14 @@ type User struct {
 	// CanSeeCost lets a cashier see product cost/margin in the till info popup.
 	CanSeeCost bool `db:"can_see_cost" json:"can_see_cost"`
 	// CanSeeLowStock gives a cashier the till's Low stock tab (admins and managers always).
-	CanSeeLowStock bool      `db:"can_see_low_stock" json:"can_see_low_stock"`
+	CanSeeLowStock bool `db:"can_see_low_stock" json:"can_see_low_stock"`
 	// SendsToCashier makes a cashier a sales person: no money, carts go to the cashier.
 	SendsToCashier bool `db:"sends_to_cashier" json:"sends_to_cashier"`
 	// CanUseShelf lets a cashier or sales person use Karots Shelf (admins and managers always).
-	CanUseShelf bool      `db:"can_use_shelf" json:"can_use_shelf"`
-	CreatedAt      time.Time `db:"created_at" json:"created_at"`
+	CanUseShelf bool `db:"can_use_shelf" json:"can_use_shelf"`
+	// BlindClose: a cashier who counts the drawer without being told what should be in it (DRAW-21).
+	BlindClose bool      `db:"blind_close" json:"blind_close"`
+	CreatedAt  time.Time `db:"created_at" json:"created_at"`
 	// The device they are signed in on now, when one person one device is on.
 	ActiveDevice      *string    `db:"active_device"       json:"-"`
 	ActiveDeviceLabel *string    `db:"active_device_label" json:"-"`
@@ -89,6 +91,7 @@ type CreateUserInput struct {
 	CanSeeLowStock string `json:"can_see_low_stock" form:"can_see_low_stock" validate:"omitempty"`
 	SendsToCashier string `json:"sends_to_cashier" form:"sends_to_cashier" validate:"omitempty"`
 	CanUseShelf    string `json:"can_use_shelf" form:"can_use_shelf" validate:"omitempty"`
+	BlindClose     string `json:"blind_close" form:"blind_close" validate:"omitempty"`
 }
 
 // UpdateUserInput edits a user's profile/role and optionally resets the PIN
@@ -112,6 +115,7 @@ type UpdateUserInput struct {
 	CanSeeLowStock string `json:"can_see_low_stock" form:"can_see_low_stock" validate:"omitempty"`
 	SendsToCashier string `json:"sends_to_cashier" form:"sends_to_cashier" validate:"omitempty"`
 	CanUseShelf    string `json:"can_use_shelf" form:"can_use_shelf" validate:"omitempty"`
+	BlindClose     string `json:"blind_close" form:"blind_close" validate:"omitempty"`
 }
 
 // checkboxOn reads an HTML checkbox value. Browsers omit unticked boxes and
