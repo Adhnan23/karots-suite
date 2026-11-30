@@ -6,6 +6,31 @@ battle report). The catalogue and the Onboard / Shelf apps keep their own detail
 
 ## Now (2026-11-30)
 
+**IN PROGRESS — Food plugin, stage 1 (resume here).** Plan `docs/plans/2026-11-30-food-stage1.md` (Tasks 1–11 done;
+progress notes in `.superpowers/sdd/2026-11-30-food-stage1/progress.md`), spec `docs/specs/food-stage1.md` (see its
+"Revision after hand testing"), rules `docs/rules/plugins/food.md` (FOOD-1–16). After the user's hand testing Food became
+**simple first**: kitchen items (core **Not for sale**, SALE-57) bought with **Kitchen buy** (Market = paid in full, or
+any supplier on credit; straight to the kitchen), the Food page = spent / food sales / **food cost %** / profit + trend,
+optional **Count what's left** (periodic inventory: profit counts only what was used, Finance's line is "Kitchen
+costs"), dishes = name + price; **Detailed kitchen** switch shows recipes (Menu in kitchen units), the recipe check
+(trusted only when every dish sold has a recipe), suggestions, closing weeks, Swap. Core changes on the way: blind
+close, delivery straight out (STK-25), plain services count up (SALE-56), not for sale (SALE-57), StockForm
+`outOnArrival` / `prepare` / `payInFull`.
+**Last full run (2026-11-30, before 8f016f0d):** web green, 281/282 e2e (appearance-receipts flaked: 9/9 alone), Go
+red only on docscheck (`docs/images/plugins/food.jpg` missing). **Remaining steps, in this order (agreed):**
+(3) Kottu Corner as a Demo Room shop — port `scripts/dev/kottu_corner.py` (the dev seed: 5 weeks, Sunday counts) into
+`internal/demo/shops` + a Food gen, then `make docs-shots` gives food.jpg; (2) rewrite `docs/guide/plugins/food.md`
+for simple-first with the real shots; (1) `make test-all` again (must be green for a Release); (4) battle the plugin:
+a random-days machine, `make mutate`, the coverage map; then update this page, delete the plan + stage-1 spec.
+**Dev server** (`make dev`): `suite_db` = fake **Kottu Corner** (Admin 0771234567/1234, Cashier 0771111111/1111),
+plugins on with `make plugins P=all` (run `make core-only` before committing). Iman's reset shop is in
+`/mnt/nvme_512GB/karots/db-dumps/suite_db-before-food-20261130-1248.dump`.
+**After stage 1 (agreed ideas, in `docs/specs/food-dining.md`):** stage 2 in Food — sizes, add-ons, notes, custom
+price on a dish line (recipe scaled by price), takeaway price, available today, dish photos, a **Dishes** view (what
+sells, slow dishes; with recipes the menu-engineering matrix), and **dishes in Combos** (CMB-1 change). Dining =
+tables, waiters, bill at the table, service charge, QR, **menu screens** (uploaded designs + built-in smart designs
+filled from the Menu; no editor).
+
 **The suite is feature-complete for a shop's day, battle-tested end to end, and measured on low-spec PCs.** First
 shop: Iman Pharmacy Kalpitiya (`iman-pharmacy-kalpitiya`, install id FC1A79F7, support PIN `make support-pin
 ID=FC1A79F7`): onboarding almost done, **no real sales yet**. Latest Release to Iman: **2026.11.30.0957** (weight labels,

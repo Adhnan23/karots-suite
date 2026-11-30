@@ -164,3 +164,15 @@ picks Food's till features up from its own side (AGENTS hard rule), with a route
 - Core never knows Food or Dining. Plugins change each other's data only through hooks.
 - Never stop a sale: a missing printer, a dead kitchen station or a QR glitch never blocks taking money.
 - Not pharmacy- or restaurant-shaped core: every core seam must make sense for any shop.
+
+## After stage 1's hand testing (user, 2026-11-30)
+
+- **Stage 2 (Food, switches):** sizes with their own prices (half / full; Detailed: a size uses the recipe × a factor),
+  add-ons attached to their dish as a core line group (extra cheese; may have a recipe), notes, a **custom price** on a
+  dish line ("make one for Rs 1,500"; Detailed: recipe × typed ÷ menu price; who may: a switch), takeaway vs eat-in
+  price, available today, dish photos, a **Dishes** view (plates, sales, share, trend, slow dishes; with recipes the
+  menu-engineering matrix: stars, popular-but-thin, profitable-but-rare, drop), and **dishes in Combos** (CMB-1: plain
+  services may be members).
+- **Dining's menu screens:** shops upload their own designs (images / short videos, made anywhere) **and** pick
+  built-in smart designs filled live from the Menu (photos, prices, sold out, combos, best sellers, time of day); one
+  rotation per screen; shown through the Customer screen plugin's display. No in-app editor (considered, too big).
