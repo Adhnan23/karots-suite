@@ -30,6 +30,7 @@ func mergeProduct(ctx context.Context, tx *sqlx.Tx, from, into int64) error {
 		`UPDATE food_recipe_first SET component_id = $2 WHERE component_id = $1`,
 		// The suggestion history follows the ingredient.
 		`UPDATE food_recipe_changes SET component_id = $2 WHERE component_id = $1`,
+		`UPDATE food_recipe_changes SET to_component_id = $2 WHERE to_component_id = $1`,
 	} {
 		if _, err := tx.ExecContext(ctx, q, from, into); err != nil {
 			return err

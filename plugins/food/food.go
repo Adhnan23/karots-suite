@@ -36,7 +36,7 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 	reg.AddProductMerger(plugin.ProductMerger{Key: "food", Merge: mergeProduct}) // FOOD-11
 	h := handlers{p}
 	reg.Cashier().GET("/food/kitchen", h.kitchen) // anyone signed in: the till's kitchen tabs
-	a := reg.Admin() // /api/v1/x — admin + manager
+	a := reg.Admin()                              // /api/v1/x — admin + manager
 	a.GET("/food/settings", h.settings)
 	a.PUT("/food/settings", h.saveSettings)
 	a.GET("/food/figures", h.figures)
@@ -46,4 +46,10 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 	a.GET("/food/suggestions", h.learning)
 	a.POST("/food/suggestions/:componentId/apply", h.decideSuggestion(true))
 	a.POST("/food/suggestions/:componentId/dismiss", h.decideSuggestion(false))
+	a.GET("/food/menu", h.menu)
+	a.POST("/food/menu", h.saveDish)
+	a.PUT("/food/menu/:id", h.saveDish)
+	a.POST("/food/menu/swap", h.swap)
+	a.GET("/food/menu/swaps", h.swaps)
+	a.POST("/food/menu/swaps/:id/back", h.swapBack)
 }

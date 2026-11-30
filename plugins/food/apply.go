@@ -71,8 +71,9 @@ func Suggestions(ctx context.Context, q sqlx.QueryerContext, only int64) ([]Sugg
 		if err := sqlx.SelectContext(ctx, q, &rows, `SELECT l.ratio, r.id FROM food_review_lines l
 			JOIN food_reviews r ON r.id = l.review_id
 			WHERE l.product_id = $1 AND NOT r.left_out AND l.ratio IS NOT NULL
-			  AND r.from_day > COALESCE((SELECT fr.from_day FROM food_recipe_changes c JOIN food_reviews fr ON fr.id = c.upto_review
-			                              WHERE c.component_id = $1 ORDER BY c.id DESC LIMIT 1), '-infinity'::date)
+			  AND r.from_day > COALESCE((SELECT CASE WHEN c.kind = 'swap' THEN c.at::date ELSE fr.from_day END
+			                              FROM food_recipe_changes c LEFT JOIN food_reviews fr ON fr.id = c.upto_review
+			                              WHERE c.component_id = $1 OR c.to_component_id = $1 ORDER BY c.id DESC LIMIT 1), '-infinity'::date)
 			ORDER BY r.from_day, r.id`, ing.ID); err != nil {
 			return nil, err
 		}

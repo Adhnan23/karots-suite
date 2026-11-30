@@ -41,3 +41,12 @@ export const refreshFood = (qc: QueryClient) => {
   void qc.invalidateQueries({ queryKey: ['admin', 'food'] })
   void qc.invalidateQueries({ queryKey: ['till'] })
 }
+
+export type DishLine = { productId: number; name: string; unit: string; amount: string; yield: boolean; cost: string }
+export type Dish = { id: number; name: string; price: string; categoryId: number; category: string; cost: string; editable: boolean; lines: DishLine[] }
+export type Ingredient = { id: number; name: string; unit: string; cost: string; ingredient: boolean }
+export type Menu = { dishes: Dish[]; ingredients: Ingredient[] }
+export type Swap = { id: number; from: number; to: number; fromName: string; toName: string; factor: string; dishes: number }
+
+export const menuQuery = queryOptions({ queryKey: ['admin', 'food', 'menu'], queryFn: () => api<Menu>('/x/food/menu') })
+export const swapsQuery = queryOptions({ queryKey: ['admin', 'food', 'swaps'], queryFn: () => api<Swap[]>('/x/food/menu/swaps') })

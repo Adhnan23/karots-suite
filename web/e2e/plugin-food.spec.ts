@@ -76,6 +76,10 @@ test('admin sets up the kitchen: freezes the flour and makes the Market supplier
 test('the cashier sends 2 to the kitchen, then market-buys 1 straight to the kitchen', async ({ page }) => {
   await login(page, '0770000005', '/till') // the receiver: may take in deliveries
   await openTill(page)
+  // SALE-57: an ingredient set up in Kitchen setup is never offered on Sell.
+  await page.getByLabel('Scan a barcode or search products').fill(flour)
+  await expect(page.getByText(`Results for “${flour}”`)).toBeVisible()
+  await expect(page.getByRole('button', { name: new RegExp(`^${flour}`) })).toHaveCount(0)
   await page.goto('/till/x/food-kitchen')
   await page.getByRole('button', { name: new RegExp(flour) }).click()
   await page.getByLabel('Quantity to the kitchen').fill('2')
@@ -118,4 +122,39 @@ test("admin reads this week's review: put out, should have used, gap and profit"
   const kpis = page.getByRole('region', { name: "The kitchen's figures" })
   for (const k of ['Put out', 'Should have used', 'Used beyond the recipes', 'Profit']) await expect(kpis.getByText(k, { exact: true })).toBeVisible()
   await shots(page, 'review', true)
+})
+
+test('admin makes a dish in the Menu, with a new ingredient, then swaps the flour and back', async ({ page }) => {
+  await login(page, '0770000001', '/admin/x/food/menu')
+  await page.getByRole('button', { name: 'New dish' }).click()
+  await page.getByLabel('Dish name').fill(`Food Kottu ${tag}`)
+  await page.getByLabel('Dish price').fill('500')
+  await page.getByRole('button', { name: 'Add an ingredient' }).click()
+  await page.getByLabel('Ingredient', { exact: true }).last().fill(flour)
+  await page.getByRole('option', { name: new RegExp(flour) }).first().click()
+  await page.getByLabel(`Amount of ${flour}`).fill('2') // pcs: the e2e flour's unit
+  await page.getByRole('button', { name: 'Add an ingredient' }).click()
+  await page.getByLabel('Ingredient', { exact: true }).last().fill(`Food Cheese ${tag}`)
+  await page.getByRole('option', { name: /New ingredient/ }).click()
+  await page.getByLabel(`Unit of Food Cheese ${tag}`).selectOption({ label: 'Piece (pcs)' })
+  await page.getByLabel(`Cost of Food Cheese ${tag}`).fill('50')
+  await page.getByLabel(`Amount of Food Cheese ${tag}`).fill('1')
+  await expect(page.getByText('Cost a plate Rs. 130.00')).toBeVisible() // 2 × 40 + 1 × 50
+  await shots(page, 'dish', true)
+  await page.getByRole('button', { name: 'Save dish' }).click()
+  const row = page.getByRole('table', { name: 'Dishes' }).getByRole('row').filter({ hasText: `Food Kottu ${tag}` })
+  await expect(row).toContainText('Rs. 130.00')
+  await expect(row).toContainText('Rs. 370.00')
+
+  await page.getByRole('button', { name: 'Swap an ingredient' }).click()
+  await page.getByLabel('Ingredient to replace').selectOption({ label: flour })
+  await page.getByLabel('Ingredient to use').selectOption({ label: `Food Cheese ${tag} (pcs)` })
+  await shots(page, 'swap')
+  await page.getByRole('button', { name: 'Swap', exact: true }).click()
+  const swapped = page.getByRole('region', { name: 'Swapped ingredients' })
+  await expect(swapped).toContainText(`Food Cheese ${tag} in place of ${flour}`)
+  await expect(row).toContainText(`Food Cheese ${tag} 3 pcs`) // its own 1 + the flour's 2
+  await shots(page, 'menu', true)
+  await swapped.getByRole('button', { name: 'Swap back' }).click()
+  await expect(row).toContainText(`${flour} 2 pcs`)
 })

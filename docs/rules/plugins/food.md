@@ -37,6 +37,8 @@ Columns: **Do** · **Store** (in the store / in the kitchen, never below zero) �
 | Review: close / leave out of learning | FOOD-5 | — a | — a | FOOD-5 | FOOD-7 | FOOD-5 | PLG-6 |
 | Suggestion: apply / dismiss | FOOD-6 | — a | — a | FOOD-5 | FOOD-6,7 | FOOD-6 | PLG-4,6 |
 | Creep warning | FOOD-6 | — a | — a | — a | FOOD-6 | — a | — f |
+| Menu: a dish made or edited (+ new ingredients) | FOOD-12 | FOOD-12 | FOOD-12 | FOOD-3 | — b | — h | FOOD-12, PLG-4 |
+| Swap an ingredient (and back) | FOOD-13 | — a | — a | FOOD-13 | FOOD-13 | FOOD-13 | FOOD-13, PLG-4 |
 | Ingredient or dish merged (core) | FOOD-11 | — e | — a | FOOD-11 | FOOD-11 | — g | PLG-4 |
 | Food not compiled in | FOOD-9 | FOOD-9 | FOOD-9 | — a | — a | — a | — f |
 
@@ -47,6 +49,7 @@ Columns: **Do** · **Store** (in the store / in the kitchen, never below zero) �
 - `— e` Core's sale and return rules (area 1) hold unchanged.
 - `— f` Read-only.
 - `— g` Core's product merge has no undo; Food follows it.
+- `— h` Edited again (a dish is never deleted from the Menu: core's Disable does that).
 
 ## Rules
 
@@ -111,4 +114,19 @@ FOOD-11 A product merge (core's ProductMerger) leaves no Food row on the merged-
         value winning, as core keeps the kept product's recipe line. Learning carries on from the moved
         history. (Decided 2026-11-30, the user left it to me.)
         Checked by: example, ledgercheck (no Food row names a merged-away product).
+
+FOOD-12 Menu: a dish is a core service and its recipe is core's — never a second store. Saving a dish writes, in
+        one transaction, its new ingredients (stocked products, counted in storage and not for sale, SALE-57), the
+        service (name, price, category; a new one in the shop's default unit) and its whole list of ingredients
+        through core's recipe save (the recipe's cost lines stay). Amounts are typed in kitchen units — grams for
+        a kg ingredient, ml for a litre one, its own unit otherwise — and stored in the ingredient's unit (80 g →
+        0.08 kg). Cost per plate = Σ amount × the ingredient's cost price; profit per plate = price − that. A dish
+        with a "makes n" line is edited in Services, not here. A failure at any step leaves nothing behind.
+        Checked by: example, faults (a failure at every statement), unit tests (kitchen units).
+
+FOOD-13 Swap: "use B instead of A" changes, in one transaction through core's recipe save, every chosen dish
+        that uses A: A's line becomes B at A's amount × the factor typed (1 = the same), added to B's amount if the
+        dish already has B. It is recorded (who, when, each dish before → after); Swap back is a swap the other way.
+        Learning starts fresh for both ingredients: only weeks that start after the swap can suggest for them.
+        Checked by: example, faults (a failure leaves every recipe as it was).
 ```
