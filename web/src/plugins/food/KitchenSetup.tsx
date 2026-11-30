@@ -13,8 +13,8 @@ import { cn } from '@/lib/utils'
 import { kitchenQuery, refreshFood, settingsQuery, type Kind, type Settings } from './api'
 import { CHIP } from './ui'
 
-/** Food → Kitchen setup: a checklist that reads core (FOOD-10). Freezing goes through
- * core's freeze; recipes are edited where core edits them (Services). */
+/** Food → Kitchen setup: a checklist that reads core (FOOD-10). Setting ingredients up
+ * goes through core's freeze and not for sale; dishes get their recipes in Food → Menu. */
 export function KitchenSetup() {
   const qc = useQueryClient()
   const admin = useQuery(meQuery).data?.user.role === 'admin'
@@ -61,8 +61,8 @@ export function KitchenSetup() {
         ))}
       </Step>
       <Step done={k.noRecipe.length === 0} title="Every dish has its recipe"
-        sub={k.noRecipe.length ? "Services sold with no recipe use nothing on paper. If one is a dish, give it its recipe in Services." : 'Every service has a recipe.'}
-        action={k.noRecipe.length > 0 && <Button variant="outline" asChild><Link to="/admin/services">Open Services</Link></Button>}>
+        sub={k.noRecipe.length ? 'A dish sold with no recipe uses nothing on paper. Give it its recipe in the Menu (tea or a fee can stay as it is).' : 'Every dish has a recipe.'}
+        action={k.noRecipe.length > 0 && <Button variant="outline" asChild><Link to="/admin/x/$key/$" params={{ key: 'food', _splat: 'menu' }}>Open the Menu</Link></Button>}>
         {k.noRecipe.map((i) => <li key={i.id} className="truncate">{i.name}</li>)}
       </Step>
       <Step done={k.marketSupplierId > 0} title="A Market supplier for market buys"
