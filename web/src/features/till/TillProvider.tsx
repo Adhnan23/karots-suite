@@ -28,7 +28,7 @@ export function TillProvider({ userId, saleType, children }: { userId: number; s
     if (!slots.tillWatchers.length) return
     const name = qc.getQueryData<TillCustomer[]>(['till', 'customers'])?.find((c) => c.id === state.customerId)?.name ?? ''
     tellWatchers(tillView(state, name))
-  }, [qc, state.lines, state.billDiscount, state.billDiscountType, state.customerId, state.lastAddedKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [qc, state.lines, state.billDiscount, state.billDiscountType, state.customerId, state.lastAddedKey, state.tenders, state.draft.amount, state.draft.method, state.keep]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => tellWatchers(tillView(initialState(saleType), '')), [saleType])
   useEffect(() => {
     if (!state.notice) return

@@ -31,7 +31,7 @@ describe('tillView: what the customer screen shows (CSC-3)', () => {
     expect(v.saved).toBe(112.5)
     expect(v.lines[1].group).toBe('Tea + Bun combo')
     expect(v.lines[0].group).toBe('')
-    expect(v.lines[3]).toMatchObject({ name: 'Anchor milk powder 400g', qty: 1, unitPrice: 1250, discount: 62.5, net: 1187.5 })
+    expect(v.lines[3]).toMatchObject({ productId: 1, name: 'Anchor milk powder 400g', qty: 1, unitPrice: 1250, discount: 62.5, net: 1187.5 })
     expect(v.lastKey).toBe(4)
     expect(v.count).toBe(5)
     expect(v.customer).toBe('Mr. Fazil')
@@ -50,6 +50,28 @@ describe('tillView: what the customer screen shows (CSC-3)', () => {
     expect(v.count).toBe(1)
   })
   it('an empty cart is an empty view', () => {
-    expect(tillView(initialState('retail'), '')).toEqual({ lines: [], count: 0, lastKey: 0, customer: '', saved: 0, total: 0 })
+    expect(tillView(initialState('retail'), '')).toEqual({ lines: [], count: 0, lastKey: 0, customer: '', saved: 0, total: 0, given: 0, change: 0, due: 0 })
+  })
+})
+
+const cash = (amount: string) => ({ method: 'cash', amount, reference: '', accountId: '', meta: {} })
+
+describe('tillView: the money typed at Pay (CSC-13)', () => {
+  it('nothing typed: no given, no change, the whole total still to pay', () => {
+    expect(tillView(sale(), '')).toMatchObject({ given: 0, change: 0, due: 1577.5 })
+  })
+  it('the amount being typed counts at once, with the change it will give', () => {
+    expect(tillView(sale({ draft: cash('2000') }), '')).toMatchObject({ given: 2000, change: 422.5, due: 0 })
+  })
+  it('short money says what is still to pay', () => {
+    expect(tillView(sale({ draft: cash('1000') }), '')).toMatchObject({ given: 1000, change: 0, due: 577.5 })
+  })
+  it('payments added and the one being typed add up; what the shop keeps comes off the change', () => {
+    const v = tillView(sale({ tenders: [{ ...cash('500'), method: 'card' }], draft: cash('1100'), keep: '2.50' }), '')
+    expect(v).toMatchObject({ given: 1600, change: 20, due: 0 })
+  })
+  it('on account is a debt, not money given', () => {
+    const v = tillView(sale({ draft: { ...cash('1577.50'), method: 'credit' } }), '')
+    expect(v).toMatchObject({ given: 0, change: 0, due: 0 })
   })
 })

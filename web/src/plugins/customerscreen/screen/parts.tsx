@@ -1,8 +1,9 @@
 import { Check } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { money } from '@/lib/money'
 import { cn } from '@/lib/utils'
-import type { Media, ShopInfo, TillPaid, TillView } from './types'
+import { nudgeFor } from './nudge'
+import type { Offer, ShopInfo, TillPaid, TillView } from './types'
 import './screen.css'
 
 /** An amount as the receipt prints it, without the symbol (1,577.50). */
@@ -52,48 +53,6 @@ export function ShopMark({ shop, className }: { shop: ShopInfo; className?: stri
   return <div className={cn('grid place-items-center rounded-[var(--radius-sm)] bg-[var(--cs-accent)] font-black text-[var(--cs-bg)]', className)}>{initials}</div>
 }
 
-/** The admin's pictures and videos in turn (CSC-8, CSC-10): a picture for its seconds, a video muted to its end;
- *  a file that won't load is skipped and the show goes on. Nothing playable → empty. */
-export function Slideshow({ media, className, empty = null }: { media: Media[]; className?: string; empty?: ReactNode }) {
-  const [broken, setBroken] = useState<Set<number>>(() => new Set())
-  const list = media.filter((m) => !m.missing && !broken.has(m.id))
-  const [at, setAt] = useState(0)
-  const [round, setRound] = useState(0)
-  const cur = list.length ? list[at % list.length] : null
-  const advance = () => { setAt((i) => (i + 1) % Math.max(1, list.length)); setRound((r) => r + 1) }
-  const skip = (id: number) => setBroken((b) => new Set(b).add(id))
-  const adv = useRef(advance)
-  adv.current = advance
-
-  useEffect(() => {
-    if (!cur || cur.kind !== 'picture') return
-    const t = setTimeout(() => adv.current(), Math.max(2, cur.seconds) * 1000)
-    return () => clearTimeout(t)
-  }, [cur, round])
-
-  // Load the next picture ahead, so it shows at once.
-  const after = list.length > 1 ? list[(at + 1) % list.length] : null
-  useEffect(() => {
-    if (after?.kind === 'picture') new Image().src = after.url
-  }, [after])
-
-  if (!cur) return <>{empty}</>
-  // The whole advert always shows (contain); a blurred copy fills the frame around it, whatever its shape.
-  return (
-    <div className={cn('relative overflow-hidden', className)}>
-      {cur.kind === 'picture' && <img key={`bg-${cur.id}`} src={cur.url} alt="" aria-hidden className="cs-fade absolute inset-0 size-full scale-110 object-cover blur-2xl brightness-75" />}
-      {cur.kind === 'video' ? (
-        <video key={`${cur.id}-${round}`} src={cur.url} muted autoPlay playsInline preload="auto"
-          onEnded={() => (list.length === 1 ? setRound((r) => r + 1) : advance())} onError={() => skip(cur.id)}
-          className="cs-fade absolute inset-0 size-full bg-[var(--cs-panel)] object-contain" />
-      ) : (
-        <img key={`${cur.id}-${round}`} src={cur.url} alt="" onError={() => skip(cur.id)}
-          className="cs-fade absolute inset-0 size-full object-contain" />
-      )}
-    </div>
-  )
-}
-
 /** The admin's ticker lines moving along a strip. */
 export function Ticker({ lines, className }: { lines: string[]; className?: string }) {
   if (!lines.length) return null
@@ -105,12 +64,43 @@ export function Ticker({ lines, className }: { lines: string[]; className?: stri
   )
 }
 
+/** The moving adverts along the bottom of every design (CSC-14); none written → no strip. */
+export function TickerStrip({ lines }: { lines: string[] }) {
+  return <Ticker lines={lines} className="shrink-0 bg-[var(--cs-strip)] py-[1.2cqw] text-[2.2cqw] text-[var(--cs-stripText)]" />
+}
+
+/** The money typed at Pay, live (CSC-13): Given and the change, or what is still to pay. Nothing typed → nothing. */
+export function Paying({ view, className }: { view: TillView; className?: string }) {
+  if (!(view.given > 0)) return null
+  return (
+    <div className={cn('cs-new flex flex-wrap items-baseline gap-x-[2.4cqw] gap-y-[0.4cqw] text-[1.9cqw]', className)}>
+      <span>Given <b className="tabular-nums">{amt(view.given)}</b></span>
+      {view.due > 0
+        ? <span>Still to pay <b className="tabular-nums">{amt(view.due)}</b></span>
+        : <span className="font-bold text-[var(--cs-save)]">Your change <b className="text-[1.3em] font-black tabular-nums">{amt(view.change)}</b></span>}
+    </div>
+  )
+}
+
+/** The combo the cart is closest to (CSC-16): what to add for one set and what that set saves. */
+export function NudgeBar({ offers, view, className }: { offers: Offer[]; view: TillView; className?: string }) {
+  const n = nudgeFor(offers, view)
+  if (!n) return null
+  const add = n.add.map((a) => (a.qty === 1 ? a.name : `${a.qty} × ${a.name}`)).join(' + ')
+  return (
+    <div role="note" className={cn('cs-new flex items-center gap-[1.2cqw] rounded-[var(--radius-sm)] bg-[color-mix(in_oklab,var(--cs-save)_16%,transparent)] px-[1.4cqw] py-[0.9cqw] text-[1.7cqw]', className)}>
+      <span className="shrink-0 rounded-[var(--pill)] bg-[var(--cs-save)] px-[1cqw] text-[1.3cqw] font-extrabold uppercase text-[var(--cs-bg)]">{n.offer.kind}</span>
+      <span className="min-w-0">Add <b>{add}</b> and save <b className="tabular-nums text-[var(--cs-save)]">{amt(Number(n.offer.save))}</b> · {n.offer.title}</span>
+    </div>
+  )
+}
+
 /** The cart as the customer sees it: each line, its savings, a group's label, the line just added marked. */
 export function CartLines({ view, className, tag }: { view: TillView; className?: string; tag?: string }) {
   const last = useRef<HTMLDivElement>(null)
   useEffect(() => { void last.current?.scrollIntoView({ block: 'nearest' }) }, [view.lastKey, view.lines.length])
   return (
-    <div className={cn('min-h-0 flex-1 overflow-hidden [mask-image:linear-gradient(transparent,black_1.5cqw)]', className)}>
+    <div className={cn('-mx-[1.4cqw] min-h-0 flex-1 overflow-hidden px-[1.4cqw] [mask-image:linear-gradient(transparent,black_1.5cqw)]', className)}>
       {view.lines.map((l) => (
         <div key={l.key} ref={l.key === view.lastKey ? last : undefined}
           className={cn('grid grid-cols-[1fr_auto] gap-x-[2cqw] border-b border-[color-mix(in_oklab,var(--cs-text)_14%,transparent)] py-[1cqw]',

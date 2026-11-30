@@ -14,7 +14,8 @@ till already decided.
 ## The words the rules use
 
 - **Till view** — what the customer should see now: the cart's lines (name, qty, price, discount, net, group label),
-  item count, the last line added, the customer's name, You save, the total. Made by core from the till's own state.
+  item count, the last line added, the customer's name, You save, the total, and at Pay the money given so far with
+  the change (or what is still to pay). Made by core from the till's own state.
 - **Phase** (on the screen, never stored): **idle** (no lines / no view) → **selling** (lines) → **paid** (after Pay,
   `paid_seconds`) → idle.
 - **Screen** — a page showing one till's view (second monitor, later a tablet); **pairing code** — 6 digits a screen
@@ -37,6 +38,10 @@ Columns: **Do** · **Screen** (what a following screen shows) · **Till** (core'
 | Slideshow files | CSC-8 | CSC-8,10 | — a | CSC-10 | CSC-8, PLG-5 |
 | Design (Appearance) | CSC-6 | CSC-6 | — a | CSC-10 | CSC-6 |
 | Unlink (admin) / re-pair | CSC-9 | CSC-9 | — a | CSC-10 | PLG-5 |
+| Money typed at Pay | CSC-13 | CSC-13 | CSC-4 | CSC-5 | CSC-4 |
+| Ticker / no pictures | CSC-14 | CSC-14 | — a | — b | CSC-8 |
+| Offers (combos, markdowns) | CSC-15 | CSC-15 | — a | CSC-10 | CSC-15 |
+| Nearly a combo (nudge) | CSC-16 | CSC-16 | CSC-4 | — b | — b |
 
 a — not touched. b — nothing stored.
 
@@ -101,4 +106,29 @@ CSC-12 A shop has many cashiers: each till PC's screens show only that PC's sale
        name the cashier who made its last change (several cashiers taking turns on one PC each show as they
        serve).
        Checked by: example, battle (two tills, two screens, both selling at once).
+
+CSC-13 While the cashier types the money given at Pay, the screen shows it live: Given = the Pay panel's money
+       so far (the payments added and the amount being typed), and Your change = the change it will give (after
+       what the shop keeps), or Still to pay while Given is short — the Pay panel's own figures (CSC-3), never
+       worked out on the screen. Nothing typed yet shows neither. After Pay the paid sale's figures replace them.
+       Checked by: example (core's tillView against the Pay panel's figures).
+
+CSC-14 The moving adverts run along the bottom of every design whenever the shop has written any (none = no
+       strip). With no picture or video to show (none uploaded, or every one missing), the slideshow's place
+       shows the shop itself — its logo or initials, name, address and phone — never an empty block.
+       Checked by: example.
+
+CSC-15 The screen shows the shop's offers from whichever plugins in the build offer them (the generic offers
+       hook: Combos, Clearance; a plugin not built in adds nothing, and the screen never names one). The admin
+       switches each source off or on (on at first). Offers take turns with the pictures — when nobody is buying,
+       and while selling in the adverts' place (with ads while selling on). Clock & ticker shows its pictures and
+       offers in a framed panel beside the clock (and beside the cart while selling), and with none of either
+       shows the clock alone. A source that fails is left out; the others still show. Screens get fresh offers when the look
+       changes and every few minutes.
+       Checked by: example (a source switched off, a failing source, no sources).
+
+CSC-16 While selling, a combo the cart holds part of — some of a set's products, none of them already rung as
+       that combo — is shown first: what to add for one set and what that set saves (the offer's own figures).
+       A cart with nothing towards a combo shows no nudge. It only shows: the till is never changed or asked.
+       Checked by: example.
 ```

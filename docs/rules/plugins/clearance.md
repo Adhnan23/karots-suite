@@ -25,6 +25,7 @@ once, a failure, bad requests).
 | Snooze / bring back | CLR-5 | CLR-5 | PLG-1 | CLR-8 | PLG-4,5 |
 | Dead stock, disable | CLR-6 | — c | PLG-1 | — c | PLG-4,5 |
 | Settings | CLR-7 | — c | — a | — c | PLG-5 |
+| Offers to customers (the offers hook) | CLR-10 | — c | — a | — c | — b |
 
 a — nothing to move. b — read-only. c — not shown there.
 
@@ -68,4 +69,9 @@ CLR-8  A product merge keeps the kept product's markdown; the duplicate's moves 
 CLR-9  The data holds its own shape: one row per product, status approved or dismissed, a snooze at 0 %, an
        approved markdown above 0 and under 100 %, settings in range, no row for a product that doesn't exist.
        Checked by: ledgercheck.
+
+CLR-10 The markdowns offered to customers (the generic offers hook, e.g. a customer screen) are exactly the live
+       ones the till offers (CLR-1): the product, its selling price, the price after the markdown and what it
+       saves.
+       Checked by: example.
 ```

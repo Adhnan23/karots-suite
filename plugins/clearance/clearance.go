@@ -33,6 +33,8 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 	// The till: card badge, apply / skip prompt and ⓘ row — live markdowns only.
 	reg.AddProductBadgeProvider(plugin.ProductBadgeProvider{Batch: p.store.BadgesFor})
 	reg.AddProductSaleSuggestionProvider(plugin.ProductSaleSuggestionProvider{Batch: p.store.SuggestionsFor})
+	// The live markdowns customers may be shown (CLR-10).
+	reg.AddOfferSource(plugin.OfferSource{Key: "clearance", Name: "Clearance (markdowns)", List: p.store.Offers})
 	reg.AddProductDetailContributor(plugin.ProductDetailContributor{
 		Rows: func(ctx context.Context, id int64) ([]plugin.DetailRow, error) {
 			m, err := p.store.live(ctx, []int64{id})

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { TillPaid, TillView } from '../../slots'
 import { next, type Phase } from './state'
 
-const v = (n: number): TillView => ({ lines: Array.from({ length: n }, (_, i) => ({ key: i, name: 'x', qty: 1, unitPrice: 1, discount: 0, net: 1, group: '' })), count: n, lastKey: n - 1, customer: '', saved: 0, total: n })
+const v = (n: number): TillView => ({ lines: Array.from({ length: n }, (_, i) => ({ key: i, productId: i, name: 'x', qty: 1, unitPrice: 1, discount: 0, net: 1, group: '' })), count: n, lastKey: n - 1, customer: '', saved: 0, total: n, given: 0, change: 0, due: 0 })
 const paid: TillPaid = { total: 100, given: 150, change: 50, methods: ['cash'], customer: '', saved: 0 }
 const idle: Phase = { kind: 'idle' }
 

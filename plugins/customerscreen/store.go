@@ -27,6 +27,7 @@ type Settings struct {
 	Ticker          []string          `json:"ticker"`
 	AdsWhileSelling bool              `json:"adsWhileSelling"`
 	PaidSeconds     int               `json:"paidSeconds"`
+	OffersOff       []string          `json:"offersOff"` // offer sources switched off (CSC-15)
 }
 
 // Media is one slideshow file: the file lives at URL in the uploads folder.
@@ -74,30 +75,37 @@ func (s *Store) Settings(ctx context.Context) (Settings, error) {
 		Ticker                                         pq.StringArray
 		AdsWhileSelling                                bool `db:"ads_while_selling"`
 		PaidSeconds                                    int  `db:"paid_seconds"`
+		OffersOff                                      pq.StringArray
 	}
 	err := s.db.QueryRowxContext(ctx, `SELECT design, colours, idle_big, idle_small, paid_big, paid_small, ticker,
-		ads_while_selling, paid_seconds FROM cs_settings WHERE id = 1`).
-		Scan(&r.Design, &r.Colours, &r.IdleBig, &r.IdleSmall, &r.PaidBig, &r.PaidSmall, &r.Ticker, &r.AdsWhileSelling, &r.PaidSeconds)
+		ads_while_selling, paid_seconds, offers_off FROM cs_settings WHERE id = 1`).
+		Scan(&r.Design, &r.Colours, &r.IdleBig, &r.IdleSmall, &r.PaidBig, &r.PaidSmall, &r.Ticker, &r.AdsWhileSelling, &r.PaidSeconds, &r.OffersOff)
 	if err != nil {
 		return Settings{}, err
 	}
 	out := Settings{Design: r.Design, Colours: map[string]string{}, IdleBig: r.IdleBig, IdleSmall: r.IdleSmall,
-		PaidBig: r.PaidBig, PaidSmall: r.PaidSmall, Ticker: []string(r.Ticker), AdsWhileSelling: r.AdsWhileSelling, PaidSeconds: r.PaidSeconds}
+		PaidBig: r.PaidBig, PaidSmall: r.PaidSmall, Ticker: []string(r.Ticker), AdsWhileSelling: r.AdsWhileSelling, PaidSeconds: r.PaidSeconds, OffersOff: []string(r.OffersOff)}
 	if out.Ticker == nil {
 		out.Ticker = []string{}
+	}
+	if out.OffersOff == nil {
+		out.OffersOff = []string{}
 	}
 	return out, json.Unmarshal(r.Colours, &out.Colours)
 }
 
 // SaveSettings stores everything but the design (CSC-6).
 func (s *Store) SaveSettings(ctx context.Context, in Settings) error {
+	if in.OffersOff == nil {
+		in.OffersOff = []string{}
+	}
 	c, err := json.Marshal(in.Colours)
 	if err != nil {
 		return err
 	}
 	_, err = s.db.ExecContext(ctx, `UPDATE cs_settings SET colours = $1, idle_big = $2, idle_small = $3, paid_big = $4,
-		paid_small = $5, ticker = $6, ads_while_selling = $7, paid_seconds = $8, updated_at = now() WHERE id = 1`,
-		c, in.IdleBig, in.IdleSmall, in.PaidBig, in.PaidSmall, pq.Array(in.Ticker), in.AdsWhileSelling, in.PaidSeconds)
+		paid_small = $5, ticker = $6, ads_while_selling = $7, paid_seconds = $8, offers_off = $9, updated_at = now() WHERE id = 1`,
+		c, in.IdleBig, in.IdleSmall, in.PaidBig, in.PaidSmall, pq.Array(in.Ticker), in.AdsWhileSelling, in.PaidSeconds, pq.Array(in.OffersOff))
 	return err
 }
 

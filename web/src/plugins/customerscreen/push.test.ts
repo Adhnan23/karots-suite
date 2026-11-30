@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TillView } from '../slots'
 import { createPusher } from './push'
 
-const view = (total: number): TillView => ({ lines: [], count: 0, lastKey: 0, customer: '', saved: 0, total })
+const view = (total: number): TillView => ({ lines: [], count: 0, lastKey: 0, customer: '', saved: 0, total, given: 0, change: 0, due: 0 })
 const paid = { total: 100, given: 150, change: 50, methods: ['cash'], customer: '', saved: 0 }
 const flush = () => vi.advanceTimersByTimeAsync(0)
 

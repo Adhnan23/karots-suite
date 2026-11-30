@@ -25,6 +25,9 @@ const maxView = 256 << 10
 
 var streamPing = 20 * time.Second
 
+// lookEvery: an open screen gets the look again this often, so its offers stay fresh (CSC-15).
+var lookEvery = 5 * time.Minute
+
 // tickets: an EventSource can't send headers and URLs reach logs, so a screen trades its key for a one-time
 // ticket that opens its stream once, within a minute (as Pocket Cashier's feed does).
 type tickets struct {
@@ -218,7 +221,8 @@ func (h handlers) lookJSON(ctx context.Context) ([]byte, error) {
 	if shop.Logo == "" && cfg.LogoURL != nil {
 		shop.Logo = *cfg.LogoURL
 	}
-	return json.Marshal(map[string]any{"settings": st, "media": ms, "shop": shop})
+	offers, sources := shopOffers(ctx, st.OffersOff)
+	return json.Marshal(map[string]any{"settings": st, "media": ms, "shop": shop, "offers": offers, "offerSources": sources})
 }
 
 // shopInfo is what the customer already sees on a receipt, plus the shop's palette.
@@ -270,6 +274,8 @@ func (h handlers) stream(c echo.Context) error {
 	w.Flush()
 	ping := time.NewTicker(streamPing)
 	defer ping.Stop()
+	fresh := time.NewTicker(lookEvery)
+	defer fresh.Stop()
 	for {
 		select {
 		case <-ctx.Done():
@@ -279,6 +285,10 @@ func (h handlers) stream(c echo.Context) error {
 				return nil // cut: unlinked or just paired
 			}
 			write(e.name, e.data)
+		case <-fresh.C:
+			if b, err := h.lookJSON(ctx); err == nil {
+				write("look", b)
+			}
 		case <-ping.C:
 			fmt.Fprint(w, ": ping\n\n")
 			h.p.store.Seen(ctx, sc.ID)

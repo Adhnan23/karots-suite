@@ -27,6 +27,7 @@ Columns: **Do** · **Till** (menu, badge, hints, auto apply) · **Sale** (core m
 | Ring a combo (n sets) | CMB-3 | CMB-3 | CMB-4 | CMB-6 | CMB-5 | — a | CMB-5 |
 | Auto apply (setting) | CMB-7 | CMB-7 | CMB-4 | CMB-6 | CMB-5 | — a | PLG-5 |
 | A member disabled / a service / no stock | CMB-2 | CMB-2 | CMB-4 | — a | — a | CMB-9 | — b |
+| Offers to customers (the offers hook) | CMB-11 | — a | — a | — a | — a | — a | — b |
 
 a — nothing to move. b — read-only.
 
@@ -79,4 +80,9 @@ CMB-10 The data holds its own shape: deal type and value in range, dates in orde
        qty above 0, one settings row; every sold row names a sale that exists, sets above 0, net and
        discount not below 0.
        Checked by: ledgercheck.
+
+CMB-11 The combos offered to customers (the generic offers hook, e.g. a customer screen) are exactly the ones
+       the till can ring now (CMB-2: on, in its dates, no problem member): its name, members with their qty in
+       one set, one set's full retail price, its price and what it saves — CMB-3's figures.
+       Checked by: example.
 ```

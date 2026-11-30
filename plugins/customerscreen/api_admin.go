@@ -68,7 +68,16 @@ func checkSettings(in *Settings) error {
 		}
 	}
 	in.Ticker = ticker
+	off := []string{}
+	for _, k := range in.OffersOff {
+		if k = strings.TrimSpace(k); k != "" && len(k) <= 40 {
+			off = append(off, k)
+		}
+	}
+	in.OffersOff = off
 	switch {
+	case len(in.OffersOff) > 30:
+		return apperr.Validation("too many offer switches")
 	case in.PaidSeconds < 2 || in.PaidSeconds > 30:
 		return apperr.Validation("After Pay shows for 2 to 30 seconds")
 	case len(in.Ticker) > 20:

@@ -14,7 +14,7 @@ export function TextsForm({ s, set }: { s: Settings; set: (p: Partial<Settings>)
       {line('idleSmall', 'Screen saver · small line', 'e.g. Open 8 am – 9 pm · Free BP check Fridays')}
       {line('paidBig', 'After Pay · big line', 'e.g. Thank you!')}
       {line('paidSmall', 'After Pay · small line', 'e.g. Get well soon · Please check your change')}
-      <Field label="Moving adverts (one per line)" hint="Run along the bottom in Clock & ticker" className="sm:col-span-2">
+      <Field label="Moving adverts (one per line)" hint="Run along the bottom of the screen" className="sm:col-span-2">
         <textarea className={`${INPUT} h-auto min-h-24 py-2`} rows={4} value={s.ticker.join('\n')}
           onChange={(e) => set({ ticker: e.target.value.split('\n') })} />
       </Field>

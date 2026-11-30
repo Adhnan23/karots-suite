@@ -1,4 +1,5 @@
-import { CartLines, Clock, PaidBlock, ShopMark, Slideshow, amt } from '../parts'
+import { CartLines, Clock, NudgeBar, PaidBlock, Paying, ShopMark, amt } from '../parts'
+import { Slideshow } from '../slides'
 import { ON_PANEL } from '../colours'
 import type { DesignProps } from './props'
 
@@ -16,6 +17,7 @@ function Serving({ cashier }: { cashier: string }) {
  *  right; while selling the panel holds the total and the savings, the lines run down the right. */
 export function Split({ look, phase, cashier }: DesignProps) {
   const { settings: st, media, shop } = look
+  const offers = look.offers ?? []
   const panel = `flex w-[36%] shrink-0 flex-col justify-between bg-[var(--cs-panel)] p-[3.5cqw] text-[var(--cs-panelText)] ${ON_PANEL}`
   if (phase.kind === 'paid') {
     return <div className={`grid size-full place-items-center bg-[var(--cs-panel)] text-[var(--cs-panelText)] ${ON_PANEL}`}><PaidBlock paid={phase.paid} big={st.paidBig} small={st.paidSmall} /></div>
@@ -33,10 +35,11 @@ export function Split({ look, phase, cashier }: DesignProps) {
             <div className="text-[1.6cqw] opacity-70">Total to pay</div>
             <div className="text-[6cqw] font-black leading-[1.05] tabular-nums">{amt(v.total)}</div>
             {v.saved > 0 && <div className="mt-[1cqw] w-max rounded-[var(--pill)] bg-[var(--cs-save)] px-[1.6cqw] py-[0.6cqw] text-[1.7cqw] font-extrabold text-[var(--cs-panel)]">You save {amt(v.saved)}</div>}
+            <Paying view={v} className="mt-[1.4cqw] flex-col [&_span]:block" />
           </div>
           <div className="text-[1.4cqw] opacity-60">{[`${v.count} item${v.count === 1 ? '' : 's'}`, v.customer].filter(Boolean).join(' · ')}</div>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col px-[3cqw] py-[2.6cqw] text-[2cqw]"><CartLines view={v} /></div>
+        <div className="flex min-w-0 flex-1 flex-col px-[3cqw] py-[2.6cqw] text-[2cqw]"><CartLines view={v} /><NudgeBar offers={offers} view={v} className="mt-[1cqw]" /></div>
       </div>
     )
   }
@@ -52,8 +55,7 @@ export function Split({ look, phase, cashier }: DesignProps) {
         <Clock className="text-[7cqw] font-extralight" dateClass="mt-[0.6cqw] text-[1.5cqw] opacity-70" />
         <Serving cashier={cashier} />
       </div>
-      <Slideshow media={media} className="m-[2cqw] ml-0 flex-1 rounded-[var(--radius)]"
-        empty={<div className="m-[2cqw] ml-0 flex-1 rounded-[var(--radius)] bg-[color-mix(in_oklab,var(--cs-accent)_35%,var(--cs-panel))]" />} />
+      <Slideshow media={media} offers={offers} shop={shop} welcome className="m-[2cqw] ml-0 flex-1 rounded-[var(--radius)]" />
     </div>
   )
 }

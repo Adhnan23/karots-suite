@@ -9,6 +9,7 @@ import { lookQuery, saveSettings } from '../api'
 import { designFor } from '../screen/designs'
 import type { Settings } from '../screen/types'
 import { ColoursEditor } from './ColoursEditor'
+import { OffersForm } from './OffersForm'
 import { Preview, type PreviewPhase } from './Preview'
 import { Screens } from './Screens'
 import { SlideshowEditor } from './SlideshowEditor'
@@ -73,6 +74,11 @@ export function ScreenPage() {
       <Card title="Lines" sub="Words on the screen. Empty lines don’t show.">
         <TextsForm s={draft} set={set} />
       </Card>
+      {look.offerSources?.length > 0 && (
+        <Card title="Offers" sub="Deals and markdowns take turns with the pictures, and a cart that's nearly a combo is told what to add.">
+          <OffersForm look={look} s={draft} set={set} />
+        </Card>
+      )}
       <Card title="Colours" sub="Start from the shop’s palette; change any colour to make the screen your own.">
         <ColoursEditor colours={draft.colours} set={(colours) => set({ colours })} />
       </Card>

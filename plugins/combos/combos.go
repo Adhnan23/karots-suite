@@ -46,4 +46,6 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 	a.DELETE("/combos/:id", h.remove)
 	// Flag member products in till search so the cashier knows a combo exists.
 	reg.AddProductBadgeProvider(plugin.ProductBadgeProvider{Batch: p.store.BadgesFor})
+	// The combos customers may be shown (CMB-11).
+	reg.AddOfferSource(plugin.OfferSource{Key: "combos", Name: "Combos (deals)", List: offers(p.store)})
 }
