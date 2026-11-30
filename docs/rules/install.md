@@ -1,6 +1,6 @@
 # Installing and running a shop: backups, copies, updates, Setup, the Shop Builder
 
-Code: `internal/backup` (backup.go: dump / restore; scheduler.go: automatic backups and rotation; files.go: the
+Code: `internal/backup` (backup.go: dump / restore; pictures.go: product pictures beside local backups; scheduler.go: automatic backups and rotation; files.go: the
 list and safe names; restore_rows.go: old / new columns, sequences; buckets.go: partial and setup-only exports;
 copies*.go: the copy folder and Karots cloud; seal.go), `internal/api/admin_data.go` + `admin_copies.go` (the Data
 page), `internal/update` (manifest.go: signature, versions; check.go; apply.go: download, backup, swap;
@@ -30,10 +30,11 @@ way) · **Twice** (at once, or run again) · **Bad input** (damaged file, wrong 
 | Feature | Do | While selling | Cut | Twice | Bad input | Versions | Trouble |
 |---|---|---|---|---|---|---|---|
 | Automatic backup | BAK-1,2 | BAK-1 | BAK-3 | BAK-4 | — a | BAK-7 | BAK-12 |
+| Product pictures in local backups | BAK-13,14 | BAK-1 | BAK-13 | BAK-13,15 | BAK-14 | BAK-7 | BAK-13,14 |
 | Download a backup (full, plugin groups, setup only) | BAK-2,10 | BAK-1 | — b | — c | BAK-11 | BAK-7 | — b |
 | Restore (Data page, Setup `-restore`) | BAK-5 | BAK-6 | BAK-5 | BAK-6 | BAK-5,11 | BAK-7 | BAK-6 |
 | Secrets, sessions after a restore | BAK-8,9 | BAK-9 | — c | — c | — c | BAK-8 | — c |
-| Copy folder | CPY-1 | CPY-6 | CPY-1 | CPY-2 | CPY-5 | — d | CPY-1,6 |
+| Copy folder | CPY-1,7 | CPY-6 | CPY-1 | CPY-2 | CPY-5 | — d | CPY-1,6 |
 | Karots cloud | CPY-3 | CPY-6 | CPY-3 | CPY-2,3 | CPY-4 | — d | CPY-6 |
 | Fetch from a copy place | CPY-5 | BAK-6 | CPY-1 | CPY-2 | CPY-4,5 | BAK-7 | CPY-6 |
 | Update: check | UPD-1,2 | — c | — c | — c | UPD-1 | UPD-2 | UPD-7 |
@@ -44,7 +45,7 @@ way) · **Twice** (at once, or run again) · **Bad input** (damaged file, wrong 
 | Setup: second screen (a customer-facing page on a second monitor) | SET-12 | SET-12 | SET-2 | SET-3,12 | SET-12 | — d | SET-12 |
 | Setup: Update | SET-3 | — e | SET-2 | SET-2 | SET-1 | SET-3 | SET-2 |
 | Setup: mode change (file ⇄ server) | SET-4 | — e | SET-4 | SET-4 | — c | BAK-7 | SET-4 |
-| Setup: Uninstall | SET-5 | — e | SET-5 | SET-2 | SET-5 | — d | SET-5 |
+| Setup: Uninstall | SET-5,13 | — e | SET-5 | SET-2 | SET-5 | — d | SET-5 |
 | Setup: Bring back a shop | SET-6 | — e | BAK-5 | SET-6 | BAK-5 | BAK-7 | SET-6 |
 | Terms, Setup's log | SET-7,8 | — c | — c | — c | — c | — c | — c |
 | File mode | SET-9 | — c | SET-9 | SET-9 | SET-9 | SET-9 | SET-9 |
@@ -112,6 +113,23 @@ BAK-11 Only an admin backs up or restores; a backup is named by its bare file na
 BAK-12 Backups never stop the till: one at start, then every interval; a failure is logged and the next one
        tries again.
        Checked by: example.
+BAK-13 A local backup carries the product pictures it names (PIC-1): each picture file is kept once in the
+       `pictures/` folder beside the backups, named by what's in it (so the same picture on two products, or in
+       28 backups, is one file), and the backup lists which it needs (address → picture). A backup taken when no
+       picture changed adds no file. Pictures go in before the backup file is renamed into place, each through a
+       .tmp: a power cut leaves no half picture and no backup naming a picture that isn't there. A picture whose
+       file is already gone is left out (the product stays "picture missing", PIC-5), never a failed backup.
+       Only product pictures: the Customer screen's files never (CSC-10). Karots cloud never gets pictures, and a
+       backup downloaded from the Data page is the data only (user, 2026-11-30).
+       Checked by: example, faults.
+BAK-14 A restore puts back every picture the backup lists that this PC lacks — from the `pictures/` folder
+       beside the backup file, else the backups folder's — into uploads/products under its own address; a file
+       already there under that name is left alone (names never change what's in them). A picture found nowhere
+       leaves its product "picture missing", never a failed or half restore.
+       Checked by: example.
+BAK-15 A picture is deleted from a `pictures/` folder only when no backup kept in that folder lists it (checked
+       after rotation); a backup that can't be read keeps every picture (never delete when unsure).
+       Checked by: example.
 
 CPY-1  The copy folder gets every one of the newest BACKUP_KEEP local backups it lacks, oldest first, each through
        a .tmp (a pulled USB leaves nothing that looks restorable), keeping the backup's own time; it keeps the
@@ -136,6 +154,10 @@ CPY-5  Fetch brings back only a backup the place lists (the page never names a p
 
 CPY-6  Copy trouble never reaches the till: it is stored on backup_copies and shown on the Data page; the folder
        preset is seeded once (an owner who cleared it keeps it cleared).
+       Checked by: example.
+CPY-7  The copy folder counts as local (user, 2026-11-30): it gets the pictures each backup it copies lists, into
+       its own `pictures/` (each once, before that backup), and prunes them by BAK-15. Fetching a backup from it
+       brings its pictures back beside the local backups first, so the restore finds them (BAK-14).
        Checked by: example.
 
 UPD-1  Only what Karots signed is installed: the manifest's ed25519 signature over the version and the unpacked
@@ -241,6 +263,11 @@ SET-12 Second screen is this PC's choice (kept by an Update like kiosk / backgro
        every 30 seconds, and nothing it does ever holds up or closes the till's own window. The admin / support
        kiosk-exit stops both. A Firefox-family kiosk can't be placed on a monitor: Setup says so and opens no
        second screen.
+       Checked by: example.
+SET-13 The Karots backups folder carries pictures too: the program's own backups there (final, before-update,
+       before-move) write theirs beside them (BAK-13), and Uninstall copies each kept automatic backup's
+       `pictures/` with it; Bring back a shop then restores them (BAK-14). The program finds its uploads folder
+       beside itself (UPLOADS_DIR wins), whatever folder Setup runs it from.
        Checked by: example.
 
 BLD-1  A build leaves the tree core-only — plugin lists and the PostgreSQL bundle put back — whether it worked
