@@ -94,6 +94,7 @@ type foodMachine struct {
 	spent, sales, drawer  decimal.Decimal
 	plates                []*fSold
 	counts                map[string]decimal.Decimal // day → worth counted
+	prior                 *decimal.Decimal           // the latest count before yesterday, as the run found it
 	detailedOn            bool
 	today, yesterday      string
 }
@@ -132,6 +133,12 @@ func newFoodMachine(t *rapid.T, s *ltest.Shop, run int) *foodMachine {
 	m.drawer = decimal.RequireFromString(d.Summary.Expected)
 	w := m.page(t)
 	m.spent, m.sales = decimal.RequireFromString(w.PutOut), decimal.RequireFromString(w.FoodSales)
+	var older []decimal.Decimal
+	s.Must(t, s.DB.Select(&older, `SELECT COALESCE((SELECT SUM(l.worth) FROM food_count_lines l WHERE l.count_id = c.id), 0)
+		FROM food_counts c WHERE c.day < $1 ORDER BY c.day DESC LIMIT 1`, m.yesterday))
+	if len(older) == 1 {
+		m.prior = &older[0]
+	}
 	for _, day := range []string{m.yesterday, m.today} {
 		var worth []decimal.Decimal
 		s.Must(t, s.DB.Select(&worth, `SELECT COALESCE(SUM(l.worth), 0) FROM food_counts c LEFT JOIN food_count_lines l ON l.count_id = c.id
@@ -336,7 +343,11 @@ func (m *foodMachine) check(t *rapid.T) {
 		}
 	}
 	w := m.page(t)
+	// Left before: the latest count by yesterday (yesterday's, else an older one).
 	before, hasBefore := m.counts[m.yesterday]
+	if !hasBefore && m.prior != nil {
+		before, hasBefore = *m.prior, true
+	}
 	after, counted := m.counts[m.today]
 	if !counted {
 		after = before
