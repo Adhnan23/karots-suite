@@ -751,6 +751,7 @@ export interface CopyPerson {
   pinHash: string;
   canManageCredit: boolean;
   canSeeCost: boolean;
+  blindClose: boolean; // a cashier never told the drawer's expected cash (DRAW-21)
   /**
    * LastCount: their last close, note by note ({value: count}), for "Continue last count".
    */

@@ -5,6 +5,7 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"time"
 
@@ -130,7 +131,7 @@ func copyRows(ctx context.Context, db *sqlx.DB, c *TillCopy) error {
 	}
 	// Never an admin or the system user: a PIN hash on a phone can be cracked.
 	if err := db.SelectContext(ctx, &c.People, `SELECT id, name, phone, role::text AS role, pin_hash AS pinhash,
-		can_manage_credit AS canmanagecredit, can_see_cost AS canseecost
+		can_manage_credit AS canmanagecredit, can_see_cost AS canseecost, blind_close AND role = 'cashier' AS blindclose
 		FROM users WHERE is_active AND NOT is_system AND NOT sends_to_cashier AND role IN ('cashier', 'manager') ORDER BY name`); err != nil {
 		return apperr.Internal("failed to load people", err)
 	}
@@ -146,13 +147,20 @@ func copyRows(ctx context.Context, db *sqlx.DB, c *TillCopy) error {
 	if err != nil {
 		return err
 	}
+	var blind []int64 // DRAW-21: a blind cashier's expected cash never reaches a phone
+	if err := db.SelectContext(ctx, &blind, `SELECT id FROM users WHERE blind_close AND role = 'cashier'`); err != nil {
+		return apperr.Internal("failed to load people", err)
+	}
 	for _, s := range open {
 		sum, err := reg.Summary(ctx, s.UserID)
 		if err != nil {
 			return err
 		}
-		c.Sessions = append(c.Sessions, CopySession{ID: s.ID, UserID: s.UserID, OpenedAt: s.OpenedAt.Format(time.RFC3339),
-			OpeningCash: dec2(s.OpeningCash), Expected: dec2(sum.Expected)})
+		cs := CopySession{ID: s.ID, UserID: s.UserID, OpenedAt: s.OpenedAt.Format(time.RFC3339), OpeningCash: dec2(s.OpeningCash), Expected: dec2(sum.Expected)}
+		if slices.Contains(blind, s.UserID) {
+			cs.Expected = ""
+		}
+		c.Sessions = append(c.Sessions, cs)
 	}
 	if err := db.SelectContext(ctx, &c.Held, `SELECT id, cashier_id AS userid, COALESCE(label, '') AS label, sale_type AS saletype,
 		COALESCE(customer_id, 0) AS customerid, discount::text AS discount, cart::text AS cart, item_count AS itemcount, total::text AS total,

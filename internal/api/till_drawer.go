@@ -58,7 +58,11 @@ func (h *handlers) TillDrawer(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	out := DrawerState{Summary: drawerSummary(sum), Denominations: make([]Denomination, 0, len(dens)), Lockers: make([]Locker, 0, len(lks))}
+	summary := drawerSummary(sum)
+	if middleware.BlindClose(c) { // DRAW-21: nothing the expected cash could be added up from
+		summary.CashSales, summary.PayIns, summary.Withdrawals, summary.Expected = "", "", "", ""
+	}
+	out := DrawerState{Summary: summary, Denominations: make([]Denomination, 0, len(dens)), Lockers: make([]Locker, 0, len(lks))}
 	for _, d := range dens {
 		out.Denominations = append(out.Denominations, Denomination{Value: d.Value.String(), IsNote: d.IsNote})
 	}
@@ -109,7 +113,19 @@ func (h *handlers) TillCloseDrawer(c echo.Context) error {
 	if res.Session.ClosingCash != nil {
 		out.Counted = dec2(*res.Session.ClosingCash)
 	}
+	if middleware.BlindClose(c) { // DRAW-22: stored as any close; told over / short only if the shop says so
+		out.CashSales, out.ExpectedCash = "", ""
+		if !h.blindSeesDifference(c) {
+			out.Difference = ""
+		}
+	}
 	return c.JSON(http.StatusOK, out)
+}
+
+// blindSeesDifference is the shop's "Show over / short after the count" (DRAW-22).
+func (h *handlers) blindSeesDifference(c echo.Context) bool {
+	st, err := h.d.Settings.Get(c.Request().Context())
+	return err == nil && st.BlindShowDifference
 }
 
 func (h *handlers) moneyMove(c echo.Context, move func(ctx echo.Context, in cashregister.MovementInput) (int64, error)) error {

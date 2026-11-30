@@ -66,6 +66,7 @@ type CopyPerson struct {
 	PinHash         string `json:"pinHash"`
 	CanManageCredit bool   `json:"canManageCredit"`
 	CanSeeCost      bool   `json:"canSeeCost"`
+	BlindClose      bool   `json:"blindClose"` // a cashier never told the drawer's expected cash (DRAW-21)
 	// LastCount: their last close, note by note ({value: count}), for "Continue last count".
 	LastCount map[string]float64 `json:"lastCount" db:"-"`
 }

@@ -63,5 +63,28 @@ func (h *handlers) CounterZReport(c echo.Context) error {
 		}
 		out.Floats = append(out.Floats, fg)
 	}
+	if middleware.BlindClose(c) {
+		h.blindZ(c, &out)
+	}
 	return c.JSON(http.StatusOK, out)
+}
+
+// blindZ takes out of a blind cashier's own X / Z read everything the drawer's
+// expected cash could be worked out from (DRAW-21): only their own counts stay,
+// and over / short once closed if the shop shows it (DRAW-22).
+func (h *handlers) blindZ(c echo.Context, z *ZReport) {
+	z.ExpectedCash, z.Gross, z.Discount, z.Returns, z.Net = "", "", "", "", ""
+	if z.ClosedAt == "" || !h.blindSeesDifference(c) {
+		z.Difference = ""
+	}
+	for i := range z.ByMethod {
+		if z.ByMethod[i].Method == "cash" {
+			z.ByMethod[i].Amount = ""
+		}
+	}
+	for i := range z.Moves {
+		if t := z.Moves[i].Type; t != "opening" && t != "closing" {
+			z.Moves[i].Amount = ""
+		}
+	}
 }
