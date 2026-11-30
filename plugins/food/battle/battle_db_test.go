@@ -38,3 +38,9 @@ func TestFOOD_Settings(t *testing.T) {
 	}
 	s.Audit(t)
 }
+
+// PLG-7: every table Food makes is in its data group.
+func TestPLG7_DataGroup(t *testing.T) {
+	ltest.Shared(t)
+	ltest.DataGroupHoldsTables(t, "food")
+}

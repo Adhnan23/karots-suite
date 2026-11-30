@@ -38,4 +38,7 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 	a.GET("/food/settings", h.settings)
 	a.PUT("/food/settings", h.saveSettings)
 	a.GET("/food/figures", h.figures)
+	a.GET("/food/reviews", h.reviews)
+	a.POST("/food/reviews", h.closeReview)
+	a.POST("/food/reviews/:id/left-out", h.leftOut)
 }

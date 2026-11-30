@@ -56,23 +56,25 @@ FOOD-1  To the kitchen and a kitchen write-off move exactly the quantity typed, 
 
 FOOD-2  Put out (worth) for a period = Σ of its ingredients' to_shelf movements out minus back, to the cent,
         for exactly the movements dated in the shop's days of the period.
-        Checked by: example, ledgercheck (recomputed from stock_movements for every closed review).
+        Checked by: example (a closed review equals the live figures at close), ledgercheck (a stored
+        review's put out = Σ its lines).
 
 FOOD-3  Should have used for a period = Σ cost_price × quantity over non-void sale lines of services with a
         recipe, to the cent; a void sale leaves it. A return leaves it too: the dish was cooked and core books
         its cost as a loss (RET-11) — lowering it as well would count that cost twice on Finance (user,
         2026-11-30).
-        Checked by: example, ledgercheck (recomputed from sale_items for every closed review).
+        Checked by: example. (A stored review is never recomputed: FOOD-5 says later changes leave it.)
 
 FOOD-4  Gap = Put out − Should have used. Finance carries it as the line "Kitchen used beyond the
         recipes" = −Gap for the same range (RPT-39), so Finance's net profit already is the food view's
         profit; the Kitchen review shows that same figure (never subtracts the Gap a second time).
-        Checked by: example (both pages, the same period).
+        Checked by: example (both pages, the same period), ledgercheck (stored gap = put out − should).
 
 FOOD-5  A closed review's stored figures never change when later sales, returns, recipes, prices or
         movements change; reopening is refused. Leaving it out of learning (with a note) changes only that.
         Closing the same period twice closes it once.
-        Checked by: example, faults (twice, two at once).
+        Checked by: example, faults (twice, two at once, a failure at every statement), ledgercheck (a note when
+        left out; a Monday week or a calendar month).
 
 FOOD-6  Food never changes a recipe without the owner's Apply. Apply changes only the suggested ingredient, in
         every recipe that uses it, by the shown ratio, rounded to the ingredient unit's precision, through
