@@ -35,8 +35,10 @@ Core already gives each cashier their own session and stores counted − expecte
 the expected amount while closing (`CloseRegister.tsx` "Expected in the drawer") and on the drawer pill
 (`DrawerPill.tsx`), so they can count to it. **New core setting, every shop kind:** with Blind close on, the cashier
 never sees the expected cash, selling or closing; they count, save, then see over / short only if the owner allows;
-admin always sees it. A new DRAW rule first. **Where (user, 2026-11-30): core Settings → "Till & cash"** — two
-switches: *Blind close*, and *Show over / short after the count* (only with Blind close on).
+admin always sees it. A new DRAW rule first. **Where (user, 2026-11-30): per person** — a *Blind close* tick on
+the Users page (like *Sales person* / *Karots Shelf*; a `users` column; everyone starts unticked, so nothing changes
+until the owner ticks someone); core Settings → "Till & cash" keeps one shop-wide switch, *Show over / short after the
+count*, for blind cashiers. Admins and managers always see everything.
 
 ### 2. Food made: **no slip, no food**
 Every order goes through the system and the kitchen slip prints from it. A slip always lands on a bill; a bill can't
