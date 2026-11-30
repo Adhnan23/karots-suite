@@ -27,7 +27,10 @@ page's Download: data only (user). Pruning skips pictures under an hour old (a b
 Noticed: `TestBattlePowerCutBackups` can fail with every plugin compiled in (Repairs adds its config row at start, so
 a cut before the restore reads as "half") — passes core-only and alone. **Next session: (4) variants** (design talk first). User's input (2026-11-30): options can nest and aren't
 always a full grid — phone cases: models × colours, usually the same colours for every model, but some models (iPhone)
-have their own colour set. Design for shared values with per-parent exceptions; every leaf a real product.
+have their own colour set. Design for shared values with per-parent exceptions; every leaf a real product. Decided: **2 levels at most**; the
+till picks **one level at a time**; each variant is its own product named family + values ("Atlas whiteboard marker
+Blue", "Phone case S22 Black"). Careful with the products sheet import / export and stock-take / count sheets (user):
+each variant a row, with a family column so a sheet round-trips.
 
 **DONE 2026-11-30 — Food plugin, stage 1 (not released yet).** Rules `docs/rules/plugins/food.md` (FOOD-1–16), guide
 `docs/guide/plugins/food.md`. **Simple first**: kitchen items (core **Not for sale**, SALE-57) bought with **Kitchen
