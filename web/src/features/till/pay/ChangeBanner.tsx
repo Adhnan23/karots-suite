@@ -30,7 +30,8 @@ export function ChangeBanner() {
   // The drawer may be empty (all banked at close, opened at zero for a late customer):
   // say so before change is handed out of nowhere — a warning, never a block.
   const ui = useTillUi()
-  const short = drawer?.summary.session ? shortForChange(give, num(drawer.summary.expected)) : 0
+  // A blind cashier's drawer has no figure (DRAW-21): they see the notes themselves.
+  const short = drawer?.summary.session && drawer.summary.expected !== '' ? shortForChange(give, num(drawer.summary.expected)) : 0
   const notes = notesFor(give, (drawer?.denominations ?? []).map((d) => num(d.value)))
   const keepBtn = 'rounded-pill border border-border bg-card px-2.5 py-1 text-till-sm font-bold aria-pressed:border-success aria-pressed:bg-success aria-pressed:text-background'
 
@@ -94,7 +95,7 @@ export function ChangeBanner() {
           {cfg.canManageCredit ? ' You can approve it when you complete.' : ' A manager must approve.'}
         </p>
       )}
-      {drawer?.summary.session && <p className="text-till-sm text-faint">In drawer {money(sym, drawer.summary.expected)}</p>}
+      {drawer?.summary.session && drawer.summary.expected !== '' && <p className="text-till-sm text-faint">In drawer {money(sym, drawer.summary.expected)}</p>}
     </div>
   )
 }

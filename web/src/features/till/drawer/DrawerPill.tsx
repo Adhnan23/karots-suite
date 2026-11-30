@@ -26,6 +26,7 @@ export function DrawerPill() {
   if (!s) {
     return <span className="flex items-center gap-2 whitespace-nowrap rounded-pill border border-border bg-muted px-3 py-1.5 text-till-sm">{dot} Till closed</span>
   }
+  const blind = d.summary.expected === '' // a blind cashier is never told it (DRAW-21)
   const cash = money(cfg.symbol, d.summary.expected)
   const toggleHidden = () => {
     const next = !hidden
@@ -37,10 +38,10 @@ export function DrawerPill() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={`Till open, ${hidden ? 'amount hidden' : `${cash} in the drawer`}`}
+        <button type="button" aria-label={blind ? 'Till open' : `Till open, ${hidden ? 'amount hidden' : `${cash} in the drawer`}`}
           className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-pill border border-border bg-muted px-3 py-1.5 text-till-sm hover:border-selected">
           {dot}
-          <b className="tabular-nums">{hidden ? `${cfg.symbol} ••••` : cash}</b>
+          <b className="tabular-nums">{blind ? 'Till open' : hidden ? `${cfg.symbol} ••••` : cash}</b>
           <ChevronDown size={14} className="text-faint" />
         </button>
       </DropdownMenuTrigger>
@@ -48,7 +49,7 @@ export function DrawerPill() {
         <p className="text-till-sm font-semibold text-muted-foreground">Till open since {opened}</p>
         <dl className="mt-2 grid grid-cols-[1fr_auto] gap-y-1 text-till-body leading-[1.43]">
           <dt className="text-muted-foreground">Float</dt><dd className="text-right tabular-nums">{money(cfg.symbol, s.openingCash)}</dd>
-          <dt className="text-muted-foreground">In drawer now</dt><dd className="text-right font-bold tabular-nums">{cash}</dd>
+          {!blind && <><dt className="text-muted-foreground">In drawer now</dt><dd className="text-right font-bold tabular-nums">{cash}</dd></>}
         </dl>
         <div className="mt-3 grid grid-cols-3 gap-1.5">
           <button type="button" onClick={() => go('deposit')} className="flex items-center justify-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-border bg-card px-1.5 py-2 text-till-sm font-semibold hover:border-selected">
@@ -61,9 +62,9 @@ export function DrawerPill() {
             <LockIcon size={13} /> Close
           </button>
         </div>
-        <button type="button" onClick={toggleHidden} className="mt-2 flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-1 py-1.5 text-till-sm text-muted-foreground hover:text-foreground">
+        {!blind && <button type="button" onClick={toggleHidden} className="mt-2 flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-1 py-1.5 text-till-sm text-muted-foreground hover:text-foreground">
           {hidden ? <Eye size={15} /> : <EyeOff size={15} />} {hidden ? 'Show the amount on the bar' : 'Hide the amount on the bar'}
-        </button>
+        </button>}
       </DropdownMenuContent>
     </DropdownMenu>
   )

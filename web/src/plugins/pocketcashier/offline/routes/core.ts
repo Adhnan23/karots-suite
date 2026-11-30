@@ -17,6 +17,10 @@ function config(c: RouteCtx): Partial<TillConfig> {
   }
 }
 
+/** The drawer's figures; all blank for a blind cashier, as the PC sends them (DRAW-21). */
+const figures = (expected: string) =>
+  expected === '' ? { cashSales: '', payIns: '', withdrawals: '', expected } : { cashSales: '0', payIns: '0', withdrawals: '0', expected }
+
 function drawer(c: RouteCtx): Partial<DrawerState> | null {
   if (!c.copy) return null
   const session = c.copy.sessions.find((s) => s.userId === c.userId)
@@ -24,7 +28,7 @@ function drawer(c: RouteCtx): Partial<DrawerState> | null {
   return {
     summary: {
       session: open ? { id: session?.id ?? 0, openingCash: session?.openingCash ?? '0', openedAt: session?.openedAt ?? '' } : undefined,
-      cashSales: '0', payIns: '0', withdrawals: '0', expected: expectedCash(c.copy, c.userId, c.out), stale: false,
+      ...figures(expectedCash(c.copy, c.userId, c.out)), stale: false,
     },
     denominations: c.copy.denominations ?? [],
     lockers: c.copy.places.filter((p) => p.cashierAccess).map((p) => ({ id: p.id, name: p.name, kind: p.kind, balance: '0' })),

@@ -74,7 +74,7 @@ export function DrawerSheet({ kind, copy, expected, lastCount, onSend, onClose }
       <SheetContent side="bottom" className="max-h-[92dvh] gap-3 overflow-y-auto p-4">
         <SheetHeader className="p-0">
           <SheetTitle>{t.title}</SheetTitle>
-          {kind !== 'open' && <SheetDescription>The drawer should hold about {money(copy.symbol, expected)}.</SheetDescription>}
+          {kind !== 'open' && expected !== '' && <SheetDescription>The drawer should hold about {money(copy.symbol, expected)}.</SheetDescription>}
         </SheetHeader>
         {counting && kind === 'open' && copy.allowContinueLast && countTotal(denoms, fromBreakdown(lastCount)) > 0 && (
           <button type="button" onClick={() => setCounts(fromBreakdown(lastCount))}

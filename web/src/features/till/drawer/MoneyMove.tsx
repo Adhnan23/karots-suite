@@ -30,7 +30,7 @@ export function MoneyMove({ kind }: { kind: 'withdraw' | 'deposit' }) {
   async function submit() {
     const a = num(amount)
     if (a <= 0) return void toast.error(`Enter an amount to ${kind}`)
-    if (out && a > num(d?.summary.expected)) return void toast.error("Can't withdraw more than what's in the drawer")
+    if (out && d?.summary.expected !== '' && a > num(d?.summary.expected)) return void toast.error("Can't withdraw more than what's in the drawer")
     if (!untrackedOk && !num(lockerId)) {
       return void toast.error(lockers.length ? 'Choose a locker to withdraw into' : 'No locker set up — ask an admin to add one first')
     }
@@ -57,7 +57,7 @@ export function MoneyMove({ kind }: { kind: 'withdraw' | 'deposit' }) {
           <DialogTitle>
             <span className={out ? 'text-danger' : 'text-success'}>{out ? '↑' : '↓'}</span> {out ? 'Withdraw cash' : 'Deposit cash'}
           </DialogTitle>
-          <DialogDescription>In the drawer now: {money(cfg.symbol, d?.summary.expected)}</DialogDescription>
+          <DialogDescription>{d?.summary.expected === '' ? 'Type the amount from your count.' : `In the drawer now: ${money(cfg.symbol, d?.summary.expected)}`}</DialogDescription>
         </DialogHeader>
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void submit() }}>
           <input autoFocus aria-label="Amount" placeholder="Amount" inputMode="decimal" autoComplete="off" value={amount}

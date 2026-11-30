@@ -53,8 +53,8 @@ export function Menu({ who, copy, out, live, onSent, onSwitch, onPage, tickets =
   return (
     <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-3 pb-3">
       <div className="rounded-[var(--radius)] bg-hero bg-[image:var(--hero-art)] px-4 py-3 text-hero-foreground shadow-md">
-        <div className="text-[11.5px] text-hero-muted">{open ? (live ? 'Drawer open · should hold' : 'Drawer open · should hold about') : 'Drawer closed'}</div>
-        {open && <div className="font-display text-2xl font-extrabold tabular-nums">{money(copy.symbol, expected)}</div>}
+        <div className="text-[11.5px] text-hero-muted">{!open ? 'Drawer closed' : expected === '' ? 'Drawer open' : live ? 'Drawer open · should hold' : 'Drawer open · should hold about'}</div>
+        {open && expected !== '' && <div className="font-display text-2xl font-extrabold tabular-nums">{money(copy.symbol, expected)}</div>}
       </div>
       {notice && <p role="status" className="px-1 text-sm font-semibold text-success">{notice}</p>}
       {open ? (

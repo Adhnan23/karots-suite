@@ -26,6 +26,8 @@ function Tr({ l, r, b }: { l: ReactNode; r: ReactNode; b?: boolean }) {
 /** Day-end (Z) — or, while the till is still open, an X read of the shift so far. A4 friendly. */
 export function ZPage({ z, shop, sym }: { z: ZReport; shop: ShopHeader; sym: string }) {
   const diff = num(z.difference)
+  // "" = not sent to a blind cashier (DRAW-21): a dash, never Rs 0.00.
+  const cash = (v: string | number) => (v === '' ? '—' : money(sym, v))
   return (
     <article className="mx-auto flex max-w-[760px] flex-col gap-6 bg-paper p-10 text-ink print:p-0">
       <header className="flex items-end justify-between border-b-2 border-ink pb-3">
@@ -41,32 +43,32 @@ export function ZPage({ z, shop, sym }: { z: ZReport; shop: ShopHeader; sym: str
       <div className="grid grid-cols-2 gap-8">
         <Section title="Sales">
           <Tr l="Sales count" r={z.salesCount} />
-          <Tr l="Gross" r={money(sym, z.gross)} />
-          <Tr l="Discounts" r={money(sym, z.discount)} />
-          <Tr l="Refunds given" r={money(sym, z.returns)} />
-          <Tr l="Net sales" r={money(sym, z.net)} b />
+          <Tr l="Gross" r={cash(z.gross)} />
+          <Tr l="Discounts" r={cash(z.discount)} />
+          <Tr l="Refunds given" r={cash(z.returns)} />
+          <Tr l="Net sales" r={cash(z.net)} b />
         </Section>
         <Section title="Payments by method">
           {z.byMethod.length === 0 && <Tr l="No payments" r="" />}
-          {z.byMethod.map((m) => <Tr key={m.method} l={METHOD[m.method] ?? m.method} r={money(sym, m.amount)} />)}
+          {z.byMethod.map((m) => <Tr key={m.method} l={METHOD[m.method] ?? m.method} r={cash(m.amount)} />)}
         </Section>
       </div>
       <Section title="Cash reconciliation">
-        <Tr l="Opening cash" r={money(sym, z.openingCash)} />
-        {z.expectedCash && <Tr l="Expected in drawer" r={money(sym, z.expectedCash)} />}
-        {z.closingCash && <Tr l="Counted at close" r={money(sym, z.closingCash)} />}
-        {z.difference && <Tr l="Over / short" r={`${diff > 0 ? '+' : ''}${money(sym, diff)}`} b />}
+        <Tr l="Opening cash" r={cash(z.openingCash)} />
+        {z.expectedCash && <Tr l="Expected in drawer" r={cash(z.expectedCash)} />}
+        {z.closingCash && <Tr l="Counted at close" r={cash(z.closingCash)} />}
+        {z.difference && <Tr l="Over / short" r={`${diff > 0 ? '+' : ''}${cash(diff)}`} b />}
       </Section>
       <Section title="Cash movements">
         {z.moves.length === 0 && <Tr l="No movements" r="" />}
         {z.moves.map((m, i) => (
-          <Tr key={i} l={<><span className="inline-block w-20 whitespace-nowrap">{clock(m.at)}</span>{MOVE[m.type] ?? m.type}{m.reason && <span className="opacity-60"> · {m.reason}</span>}</>} r={money(sym, m.amount)} />
+          <Tr key={i} l={<><span className="inline-block w-20 whitespace-nowrap">{clock(m.at)}</span>{MOVE[m.type] ?? m.type}{m.reason && <span className="opacity-60"> · {m.reason}</span>}</>} r={cash(m.amount)} />
         ))}
       </Section>
       {z.floats.map((g) => (
         <Section key={g.group} title={g.group}>
-          {g.items.map((it) => <Tr key={it.name} l={it.name} r={money(sym, it.balance)} />)}
-          <Tr l="Total" r={money(sym, g.total)} b />
+          {g.items.map((it) => <Tr key={it.name} l={it.name} r={cash(it.balance)} />)}
+          <Tr l="Total" r={cash(g.total)} b />
         </Section>
       ))}
       <p className="text-center text-[11px] opacity-60">Printed {stamp(new Date().toISOString())}</p>

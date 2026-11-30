@@ -21,8 +21,10 @@ export function drawerOpen(copy: TillCopy, userId: number, out: Action[]): boole
 }
 
 /** The cash the drawer should hold: the copy's figure plus what the PC hasn't
- * heard of yet — cash sales less the change handed back, deposits, withdrawals. */
+ * heard of yet — cash sales less the change handed back, deposits, withdrawals.
+ * "" for a blind cashier: never told it, not even worked out here (DRAW-21). */
 export function expectedCash(copy: TillCopy, userId: number, out: Action[]): string {
+  if (copy.people?.find((p) => p.id === userId)?.blindClose) return ''
   let cash = num(copy.sessions.find((s) => s.userId === userId)?.expected ?? 0)
   for (const a of mine(out, userId)) {
     const b = a.body as { cashIn?: string; cashOut?: string; openingCash?: string; amount?: string; total?: string; changeGiven?: string; payments?: Pay[] }
@@ -44,6 +46,7 @@ export function expectedCash(copy: TillCopy, userId: number, out: Action[]): str
 
 /** A close against what the drawer should hold (the PC's "Till closed" figures). */
 export function closeNote(counted: string, expected: string, sym: string): string {
+  if (expected === '') return `Counted ${money(sym, counted)}` // a blind cashier (DRAW-21)
   const d = r2(num(counted) - num(expected))
   const diff = Math.abs(d) < 0.005 ? 'exact' : `${money(sym, Math.abs(d))} ${d < 0 ? 'short' : 'over'}`
   return `Counted ${money(sym, counted)} · expected ${money(sym, expected)} · ${diff}`

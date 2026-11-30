@@ -79,7 +79,7 @@ export function CloseRegister({ logout, stale }: { logout?: boolean; stale?: str
             )}
             <DialogHeader>
               <DialogTitle>Close the till</DialogTitle>
-              <DialogDescription>Count the drawer to close this session. Expected in the drawer: {money(cfg.symbol, d?.summary.expected)}.</DialogDescription>
+              <DialogDescription>Count the drawer to close this session.{d?.summary.expected !== '' && ` Expected in the drawer: ${money(cfg.symbol, d?.summary.expected)}.`}</DialogDescription>
             </DialogHeader>
             <div className={cn('grid gap-6', sections.nodes.length > 0 && 'grid-cols-[3fr_2fr]')}>
               <div className="flex flex-col gap-4">
@@ -99,11 +99,11 @@ export function CloseRegister({ logout, stale }: { logout?: boolean; stale?: str
           <>
             <DialogHeader><DialogTitle>Till closed</DialogTitle></DialogHeader>
             <dl className="grid grid-cols-[1fr_auto] gap-y-1.5 text-till-lead tabular-nums">
-              <dt className="text-muted-foreground">Cash sales</dt><dd>{money(cfg.symbol, result.cashSales)}</dd>
-              <dt className="text-muted-foreground">Expected</dt><dd>{money(cfg.symbol, result.expectedCash)}</dd>
+              {result.cashSales !== '' && <><dt className="text-muted-foreground">Cash sales</dt><dd>{money(cfg.symbol, result.cashSales)}</dd></>}
+              {result.expectedCash !== '' && <><dt className="text-muted-foreground">Expected</dt><dd>{money(cfg.symbol, result.expectedCash)}</dd></>}
               <dt className="text-muted-foreground">Counted</dt><dd>{money(cfg.symbol, result.counted)}</dd>
-              <dt className="font-semibold">Over / short</dt>
-              <dd className={cn('font-display text-till-xl leading-[1.4] font-bold', diff < 0 ? 'text-danger' : 'text-success')}>{diff > 0 ? '+' : ''}{money(cfg.symbol, diff)}</dd>
+              {result.difference !== '' && <><dt className="font-semibold">Over / short</dt>
+              <dd className={cn('font-display text-till-xl leading-[1.4] font-bold', diff < 0 ? 'text-danger' : 'text-success')}>{diff > 0 ? '+' : ''}{money(cfg.symbol, diff)}</dd></>}
             </dl>
             <DialogFooter>
               <Button variant="secondary" asChild><a href={`/print/z/${result.sessionId}`} target="_blank" rel="noreferrer">Day-end (Z) report</a></Button>

@@ -49,3 +49,14 @@ describe('the phone drawer', () => {
     expect(closeNote('2000', '2000.00', 'Rs.')).toBe('Counted Rs. 2,000.00 · expected Rs. 2,000.00 · exact')
   })
 })
+
+describe('a blind cashier on the phone (DRAW-21)', () => {
+  const blind = { ...copy, sessions: [{ id: 1, userId: 7, openedAt: '', openingCash: '500.00', expected: '' }], people: [{ id: 7, blindClose: true }] } as unknown as TillCopy
+  it('never works out the expected cash', () => {
+    expect(expectedCash(blind, 7, [act('sale', { total: '250', payments: [{ method: 'cash', amount: '500' }] })])).toBe('')
+    expect(expectedCash(blind, 7, [act('open', { openingCash: '500' })])).toBe('')
+  })
+  it('notes a close with only what was counted', () => {
+    expect(closeNote('1150', '', 'Rs')).toBe('Counted Rs 1,150.00')
+  })
+})
