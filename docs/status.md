@@ -25,7 +25,9 @@ plugins on with `make plugins P=all` (run `make core-only` before committing). I
 `/mnt/nvme_512GB/karots/db-dumps/suite_db-before-food-20261130-1248.dump`.
 **Next session: Food stage 2** (user, 2026-11-30). First, **product pictures in core** (user's idea: pictures on the till's
 cashier menu tiles, read by the Customer screen, Food's dish photos, Dining's menus, Pocket); open: backups (uploads/
-isn't backed up today), thumbnails, Pocket offline, sources (product page, Shelf camera, Catalogue). **Agreed ideas, in `docs/specs/food-dining.md`:** stage 2 in Food — sizes, add-ons, notes, custom
+isn't backed up today), thumbnails, Pocket offline, sources (product page, Shelf camera, Catalogue). Then the till flow (user): tapping a dish opens a picker
+like Which price? — sizes, add-ons, quick notes, custom price; only dishes with options open it, the usual size is
+one tap. Open: who sets a custom price, a generic core picker or Food's, add-ons as lines or inside the dish. **Agreed ideas, in `docs/specs/food-dining.md`:** stage 2 in Food — sizes, add-ons, notes, custom
 price on a dish line (recipe scaled by price), takeaway price, available today, dish photos, a **Dishes** view (what
 sells, slow dishes; with recipes the menu-engineering matrix), and **dishes in Combos** (CMB-1 change). Dining =
 tables, waiters, bill at the table, service charge, QR, **menu screens** (uploaded designs + built-in smart designs
