@@ -70,7 +70,7 @@ test('admin sets up the kitchen: freezes the flour and makes the Market supplier
   await expect(page.getByRole('listitem').filter({ hasText: flour })).toHaveCount(0)
   const make = page.getByRole('button', { name: 'Make it' })
   if (await make.isVisible()) await make.click() // once per shop
-  await expect(page.getByText('Market buys at the till go to it, paid now.')).toBeVisible()
+  await expect(page.getByText('Till → Market buy: what you buy for the kitchen goes to it, paid now.')).toBeVisible()
 })
 
 test('the cashier sends 2 to the kitchen, then market-buys 1 straight to the kitchen', async ({ page }) => {
@@ -89,7 +89,7 @@ test('the cashier sends 2 to the kitchen, then market-buys 1 straight to the kit
   expect(await storeQty(page)).toBe(8)
 
   await page.goto('/till/x/food-market')
-  await expect(page.getByLabel('Straight to the kitchen')).toBeChecked()
+  await expect(page.getByLabel('Straight to the kitchen')).toHaveCount(0) // simple: always straight to the kitchen
   await page.getByLabel('Add a product').fill(flour)
   await page.getByRole('button', { name: new RegExp(`^${flour}`) }).click() // the search hit, not "add it as new"
   await page.getByLabel(`Cost of ${flour}`).fill('40')
@@ -106,7 +106,7 @@ test('a sales person has no Market buy (FOOD-1)', async ({ page }) => {
   await expect(page.locator('a[href="/till/x/food-market"]')).toHaveCount(0)
 })
 
-test("admin reads this week's review: put out, should have used, gap and profit", async ({ page }) => {
+test("admin reads this week's food cost, counts what's left, then switches on the recipe check", async ({ page }) => {
   // Suggestions need three closed past weeks (Go battle tests cover them); the shots show the card with sample data.
   if (process.env.SHOTS) {
     await page.route('**/api/v1/x/food/suggestions', (r) => r.fulfill({ json: {
@@ -116,11 +116,24 @@ test("admin reads this week's review: put out, should have used, gap and profit"
     } }))
   }
   await login(page, '0770000001', '/admin/x/food')
-  await expect(page.getByText('Not over yet')).toBeVisible()
+  const kpis = page.getByRole('region', { name: 'The kitchen this period' })
+  for (const k of ['Spent on the kitchen', 'Food sales', 'Food cost', 'Profit']) await expect(kpis.getByText(k, { exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Recipe check' })).toHaveCount(0) // simple: no recipe check
+  await shots(page, 'overview', true)
+
+  await page.getByRole('button', { name: "Count what's left" }).click()
+  await page.getByLabel(`Left of ${flour}`).fill('1')
+  await shots(page, 'count')
+  await page.getByRole('button', { name: 'Save the count' }).click()
+  await expect(page.getByText(/What's left on .* is kept/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Kitchen setup' }).click()
+  const detailed = page.getByRole('switch', { name: /^Detailed kitchen/ })
+  await page.locator('label').filter({ hasText: 'Detailed kitchen' }).click() // the switch itself is drawn, not shown
+  await expect(detailed).toBeChecked()
+  await page.getByRole('button', { name: 'Overview' }).click()
   const row = page.getByRole('table', { name: 'Ingredients' }).getByRole('row').filter({ hasText: flour })
   await expect(row).toContainText('3 pcs') // 2 sent + 1 market buy
-  const kpis = page.getByRole('region', { name: "The kitchen's figures" })
-  for (const k of ['Put out', 'Should have used', 'Used beyond the recipes', 'Profit']) await expect(kpis.getByText(k, { exact: true })).toBeVisible()
   await shots(page, 'review', true)
 })
 

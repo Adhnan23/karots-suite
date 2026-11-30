@@ -50,17 +50,51 @@ func figuresDTO(f Figures) FiguresDTO {
 	return out
 }
 
-// figures answers a period's figures: ?from=&to= (inclusive shop days).
+// WeekDTO is the Food page for a period (FOOD-14, FOOD-15); money as strings, null = not known.
+type WeekDTO struct {
+	FiguresDTO
+	Trusted    bool        `json:"trusted"` // false: a dish with no recipe sold, no ratios (FOOD-16)
+	FoodSales  string      `json:"foodSales"`
+	NoRecipe   []PlatesDTO `json:"noRecipe"`
+	LeftBefore *string     `json:"leftBefore"`
+	LeftAfter  *string     `json:"leftAfter"`
+	Used       *string     `json:"used"`
+	FoodCost   *string     `json:"foodCost"` // percent, 1 place
+}
+
+type PlatesDTO struct {
+	Name   string `json:"name"`
+	Plates string `json:"plates"`
+}
+
+func money2(d *decimal.Decimal) *string {
+	if d == nil {
+		return nil
+	}
+	s := d.StringFixed(2)
+	return &s
+}
+
+// figures answers a period's Food page: ?from=&to= (inclusive shop days).
 func (h handlers) figures(c echo.Context) error {
 	from, to, err := reports.ParseRange(c.QueryParam("from"), c.QueryParam("to"))
 	if err != nil {
 		return err
 	}
-	f, err := Compute(c.Request().Context(), h.p.core.DB, from, to)
+	w, err := Overview(c.Request().Context(), h.p.core.DB, from, to)
 	if err != nil {
-		return err
+		return apperr.Internal("failed to read the kitchen's figures", err)
 	}
-	return c.JSON(http.StatusOK, figuresDTO(f))
+	out := WeekDTO{FiguresDTO: figuresDTO(w.Figures), Trusted: w.Trusted, FoodSales: w.FoodSales.StringFixed(2), NoRecipe: []PlatesDTO{},
+		LeftBefore: money2(w.LeftBefore), LeftAfter: money2(w.LeftAfter), Used: money2(w.Used)}
+	for _, p := range w.NoRecipe {
+		out.NoRecipe = append(out.NoRecipe, PlatesDTO{Name: p.Name, Plates: p.Plates.String()})
+	}
+	if w.FoodCost != nil && w.FoodCost.Valid {
+		s := w.FoodCost.Decimal.StringFixed(1)
+		out.FoodCost = &s
+	}
+	return c.JSON(http.StatusOK, out)
 }
 
 type ReviewDTO struct {

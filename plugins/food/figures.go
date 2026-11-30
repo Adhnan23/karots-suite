@@ -9,8 +9,11 @@ import (
 )
 
 // Figures is a period's kitchen review (docs/rules/plugins/food.md FOOD-2–4).
+// Trusted is false when a dish with no recipe sold: the recipe check can't
+// tell its use from waste, so no line has a ratio (FOOD-16).
 type Figures struct {
 	PutOut, Should, Gap decimal.Decimal
+	Trusted             bool
 	Lines               []IngredientLine
 }
 
@@ -26,9 +29,15 @@ type IngredientLine struct {
 	Ratio       decimal.NullDecimal `db:"-"`
 }
 
-// ingredientsSQL: frozen products used in at least one recipe.
+// ingredientsSQL: the kitchen's items — counted by the store (frozen) and set up
+// for the kitchen (not for sale) or used in a recipe (FOOD-14).
 const ingredientsSQL = `SELECT p.id FROM products p WHERE p.stock_frozen
-	AND EXISTS (SELECT 1 FROM product_recipes r WHERE r.component_product_id = p.id)`
+	AND (p.not_for_sale OR EXISTS (SELECT 1 FROM product_recipes r WHERE r.component_product_id = p.id))`
+
+// noRecipeSoldSQL: a dish (a service, not a pass-through) with no recipe sold in [$1, $2).
+const noRecipeSoldSQL = `SELECT EXISTS (SELECT 1 FROM sale_items si JOIN sales s ON s.id = si.sale_id JOIN products p ON p.id = si.product_id
+	WHERE s.status <> 'void' AND s.created_at >= $1 AND s.created_at < $2 AND p.is_service AND NOT p.pass_through
+	  AND NOT EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = si.product_id))`
 
 // Compute reads a period [from, to) from core's rows: to_shelf movements of
 // ingredients (out minus back) and the booked cost of recipe sale lines. A
@@ -68,9 +77,14 @@ func Compute(ctx context.Context, q sqlx.QueryerContext, from, to time.Time) (Fi
 		ORDER BY p.name`, from, to); err != nil {
 		return f, err
 	}
+	var blind bool
+	if err := sqlx.GetContext(ctx, q, &blind, noRecipeSoldSQL, from, to); err != nil {
+		return f, err
+	}
+	f.Trusted = !blind
 	for i, l := range f.Lines {
 		f.PutOut = f.PutOut.Add(l.PutOutWorth)
-		if l.PutOutQty.IsPositive() && l.ExpectedQty.IsPositive() {
+		if f.Trusted && l.PutOutQty.IsPositive() && l.ExpectedQty.IsPositive() {
 			f.Lines[i].Ratio = decimal.NewNullDecimal(l.PutOutQty.DivRound(l.ExpectedQty, 4))
 		}
 	}

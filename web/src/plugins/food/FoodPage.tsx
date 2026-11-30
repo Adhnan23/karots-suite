@@ -5,16 +5,16 @@ import { Menu } from './Menu'
 import { Review } from './Review'
 import { CHIP } from './ui'
 
-/** Apps → Food: the kitchen review (/admin/x/food), the Menu (…/menu) and Kitchen setup (…/setup). */
+/** Apps → Food: the overview (/admin/x/food), the Menu (…/menu) and Kitchen setup (…/setup). */
 export function FoodPage({ path }: { path: string }) {
   const tab = path === 'setup' || path === 'menu' ? path : 'review'
   const go = useNavigate()
   const to = (_splat: string) => void go({ to: '/admin/x/$key/$', params: { key: 'food', _splat } })
   return (
     <>
-      <PageHead title="Food" sub="What went to the kitchen against what the sales say it should have used." />
+      <PageHead title="Food" sub="What the kitchen cost against what the dishes sold." />
       <div className="mb-3 flex gap-1.5 overflow-x-auto">
-        <button type="button" aria-pressed={tab === 'review'} className={CHIP} onClick={() => to('')}>Kitchen review</button>
+        <button type="button" aria-pressed={tab === 'review'} className={CHIP} onClick={() => to('')}>Overview</button>
         <button type="button" aria-pressed={tab === 'menu'} className={CHIP} onClick={() => to('menu')}>Menu</button>
         <button type="button" aria-pressed={tab === 'setup'} className={CHIP} onClick={() => to('setup')}>Kitchen setup</button>
       </div>

@@ -11,19 +11,19 @@ import { num, qtyText } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { kitchenQuery, refreshFood, type KitchenItem } from './api'
 
-/** Till → To the kitchen: an ingredient out of the store, by the quantity typed
- * (core's Put out, FOOD-1). Only frozen ingredients are listed: the store counts them. */
+/** Till → To the kitchen: a kitchen item out of the store, by the quantity typed (core's
+ * Put out, FOOD-1). Simple kitchens only see what a delivery left in the store. */
 export function ToKitchen() {
   const data = useQuery(kitchenQuery).data
   const [q, setQ] = useState('')
   const [id, setId] = useState<number | null>(null)
-  const list = (data?.ingredients ?? []).filter((i) => i.frozen)
+  const list = (data?.ingredients ?? []).filter((i) => i.frozen && (data?.detailed || num(i.stock) > 0)) // simple: only what a delivery left in the store
   const shown = list.filter((i) => i.name.toLowerCase().includes(q.trim().toLowerCase()))
   const cur = list.find((i) => i.id === id)
   return (
     <CounterPage flush aside={cur ? <Send key={cur.id} item={cur} onDone={() => setId(null)} /> : (
       <p className="m-auto max-w-[280px] p-8 text-center text-faint">
-        {list.length ? 'Pick what goes to the kitchen.' : 'No ingredients yet: the owner sets them up in Food → Kitchen setup.'}
+        {list.length ? 'Pick what goes to the kitchen.' : 'Nothing in the store: kitchen buys go straight to the kitchen.'}
       </p>
     )}>
       <PaneTitle title="To the kitchen" sub={`${list.length} ${list.length === 1 ? 'ingredient' : 'ingredients'} in the store`} />

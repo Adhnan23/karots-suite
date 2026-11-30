@@ -58,7 +58,7 @@ func (k kitchen) finance(t *testing.T) finance {
 // foodLine is Finance's Food line ("0" when Finance leaves out a zero line).
 func (f finance) foodLine() string {
 	for _, l := range f.PluginIncome {
-		if l.Label == "Kitchen used beyond the recipes" {
+		if l.Label == "Kitchen costs" {
 			return l.Amount
 		}
 	}

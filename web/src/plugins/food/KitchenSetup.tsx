@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import { meQuery } from '@/api/session'
+import { Toggle } from '@/components/admin/fields'
 import { SURFACE } from '@/components/admin/PageHead'
 import { Button } from '@/components/ui/button'
 import { errMsg } from '@/features/till/api'
@@ -22,6 +23,7 @@ export function KitchenSetup() {
   const [busy, setBusy] = useState(false)
   if (!k) return null
   const loose = k.ingredients.filter((i) => !i.frozen || i.sold) // not counted by the store, or still on the till
+  const ready = k.ingredients.length - loose.length
 
   async function run(what: () => Promise<unknown>, ok: string) {
     setBusy(true)
@@ -49,8 +51,12 @@ export function KitchenSetup() {
 
   return (
     <div className="flex flex-col gap-3">
-      <Step done={loose.length === 0} title="Ingredients are set up"
-        sub={loose.length ? 'The store counts them, what goes to the kitchen is put out, and the till never offers them. Sales cost them by the recipes.' : `All ${k.ingredients.length} recipe ingredients are set up.`}
+      <Step done={k.marketSupplierId > 0} title="A Market supplier for kitchen buys"
+        sub={k.marketSupplierId ? 'Till → Market buy: what you buy for the kitchen goes to it, paid now.' : 'Things bought for the kitchen (the market, the shop down the road) are booked to one supplier called Market.'}
+        action={admin && !k.marketSupplierId && <Button disabled={busy} onClick={() => void market()}><Store size={16} /> Make it</Button>} />
+      <Step done={loose.length === 0} title="Kitchen items"
+        sub={loose.length ? 'These recipe ingredients still show at the till. Set them up: the till stops offering them and the kitchen counts them as spent.'
+          : ready ? `${ready} kitchen ${ready === 1 ? 'item' : 'items'}. Whatever you buy with Market buy becomes one by itself.` : 'Whatever you buy with Market buy becomes a kitchen item by itself: never offered at the till.'}
         action={admin && loose.length > 1 && <Button disabled={busy} onClick={() => void setUp(loose.map((i) => i.id))}>Set up all {loose.length}</Button>}>
         {loose.map((i) => (
           <li key={i.id} className="flex items-center gap-2">
@@ -60,14 +66,11 @@ export function KitchenSetup() {
           </li>
         ))}
       </Step>
-      <Step done={k.noRecipe.length === 0} title="Every dish has its recipe"
+      {k.detailed && <Step done={k.noRecipe.length === 0} title="Every dish has its recipe"
         sub={k.noRecipe.length ? 'A dish sold with no recipe uses nothing on paper. Give it its recipe in the Menu (tea or a fee can stay as it is).' : 'Every dish has a recipe.'}
         action={k.noRecipe.length > 0 && <Button variant="outline" asChild><Link to="/admin/x/$key/$" params={{ key: 'food', _splat: 'menu' }}>Open the Menu</Link></Button>}>
         {k.noRecipe.map((i) => <li key={i.id} className="truncate">{i.name}</li>)}
-      </Step>
-      <Step done={k.marketSupplierId > 0} title="A Market supplier for market buys"
-        sub={k.marketSupplierId ? 'Market buys at the till go to it, paid now.' : 'Things bought at the market are booked to one supplier called Market.'}
-        action={admin && !k.marketSupplierId && <Button disabled={busy} onClick={() => void market()}><Store size={16} /> Make it</Button>} />
+      </Step>}
       {admin && <Prefs />}
     </div>
   )
@@ -108,19 +111,25 @@ function Prefs() {
     }
   }
   return (
+    <>
+    <section className={cn(SURFACE, 'flex flex-col gap-1 px-4 py-3')}>
+      <Toggle label="Detailed kitchen" checked={s.detailed} onChange={(detailed) => void save({ detailed })}
+        hint="For kitchens that write recipes: cost a plate, the recipe check against what went to the kitchen, suggestions, closing weeks and Swap. Off, Food stays simple: spent, sales, food cost %. Nothing is lost either way." />
+    </section>
     <section className={cn(SURFACE, 'flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 text-[13px]')}>
       <span className="flex items-center gap-2">
-        <span className="font-semibold text-muted-foreground">Review by</span>
+        <span className="font-semibold text-muted-foreground">Open on the</span>
         {(['week', 'month'] as Kind[]).map((x) => (
           <button key={x} type="button" aria-pressed={s.reviewKind === x} className={CHIP} onClick={() => void save({ reviewKind: x })}>{x === 'week' ? 'Week' : 'Month'}</button>
         ))}
       </span>
-      <label className="flex items-center gap-2">
+      {s.detailed && <label className="flex items-center gap-2">
         <span className="font-semibold text-muted-foreground">Suggest a recipe change past</span>
         <input aria-label="Tolerance percent" inputMode="decimal" value={pct} onChange={(e) => setTol(e.target.value.replace(/[^\d.]/g, ''))}
           onBlur={() => tol !== null && void save({ toleranceRatio: String(Number(tol) / 100) })}
           className="h-9 w-16 rounded-[var(--radius-sm)] border border-input bg-background px-2 text-right tabular-nums" />%
-      </label>
+      </label>}
     </section>
+    </>
   )
 }

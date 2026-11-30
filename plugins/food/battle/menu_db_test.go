@@ -236,5 +236,7 @@ func TestFOOD12_SaveAndSwapSweep(t *testing.T) { // compares every table: runs a
 		n++
 		k.s.Must(t, s.Admin.Do("POST", "/api/v1/x/food/menu/swap", map[string]any{"from": k.flour, "to": atta, "factor": "1.1"}, nil))
 		k.s.Must(t, k.s.DB.GetContext(context.Background(), &sw, `SELECT id FROM food_recipe_changes WHERE to_component_id = $1`, atta))
-	}, func() error { return s.Admin.Do("POST", fmt.Sprintf("/api/v1/x/food/menu/swaps/%d/back", sw), nil, nil) })
+	}, func() error {
+		return s.Admin.Do("POST", fmt.Sprintf("/api/v1/x/food/menu/swaps/%d/back", sw), nil, nil)
+	})
 }

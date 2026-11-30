@@ -27,16 +27,17 @@ func (p *Plugin) Migrations() (fs.FS, string) { return migrations.FS, "food" }
 func (p *Plugin) Setup(reg *plugin.Registry) {
 	p.core = reg.Core
 	reg.AddDataGroup(plugin.DataGroup{Key: "food", Name: "Food / kitchen reviews",
-		Tables: []string{"food_settings", "food_reviews", "food_review_lines", "food_recipe_first", "food_recipe_changes"}})
+		Tables: []string{"food_settings", "food_reviews", "food_review_lines", "food_recipe_first", "food_recipe_changes", "food_counts", "food_count_lines"}})
 	// FOOD-4: Finance's net profit carries the kitchen gap, so it is the food view's profit.
-	reg.AddPLIncome(plugin.PLIncome{Label: "Kitchen used beyond the recipes", Amount: func(ctx context.Context, from, to time.Time) (decimal.Decimal, error) {
+	reg.AddPLIncome(plugin.PLIncome{Label: "Kitchen costs", Amount: func(ctx context.Context, from, to time.Time) (decimal.Decimal, error) {
 		f, err := Compute(ctx, p.core.DB, from, to)
 		return f.Gap.Neg(), err
 	}})
 	reg.AddProductMerger(plugin.ProductMerger{Key: "food", Merge: mergeProduct}) // FOOD-11
 	h := handlers{p}
-	reg.Cashier().GET("/food/kitchen", h.kitchen) // anyone signed in: the till's kitchen tabs
-	a := reg.Admin()                              // /api/v1/x — admin + manager
+	reg.Cashier().GET("/food/kitchen", h.kitchen)      // anyone signed in: the till's kitchen tabs
+	reg.Cashier().POST("/food/kitchen/setup", h.setUp) // Market buy: what it buys becomes a kitchen item
+	a := reg.Admin()                                   // /api/v1/x — admin + manager
 	a.GET("/food/settings", h.settings)
 	a.PUT("/food/settings", h.saveSettings)
 	a.GET("/food/figures", h.figures)
@@ -46,6 +47,8 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 	a.GET("/food/suggestions", h.learning)
 	a.POST("/food/suggestions/:componentId/apply", h.decideSuggestion(true))
 	a.POST("/food/suggestions/:componentId/dismiss", h.decideSuggestion(false))
+	a.GET("/food/counts", h.countSheet)
+	a.POST("/food/counts", h.saveCount)
 	a.GET("/food/menu", h.menu)
 	a.POST("/food/menu", h.saveDish)
 	a.PUT("/food/menu/:id", h.saveDish)

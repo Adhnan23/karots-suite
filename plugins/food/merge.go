@@ -28,6 +28,12 @@ func mergeProduct(ctx context.Context, tx *sqlx.Tx, from, into int64) error {
 		`DELETE FROM food_recipe_first d USING food_recipe_first k
 		  WHERE d.component_id = $1 AND k.component_id = $2 AND k.recipe_id = d.recipe_id`,
 		`UPDATE food_recipe_first SET component_id = $2 WHERE component_id = $1`,
+		// A count holding both: one line, quantities and worth added.
+		`UPDATE food_count_lines k SET qty = k.qty + d.qty, worth = k.worth + d.worth
+		   FROM food_count_lines d WHERE d.product_id = $1 AND k.product_id = $2 AND k.count_id = d.count_id`,
+		`DELETE FROM food_count_lines d USING food_count_lines k
+		  WHERE d.product_id = $1 AND k.product_id = $2 AND k.count_id = d.count_id`,
+		`UPDATE food_count_lines SET product_id = $2 WHERE product_id = $1`,
 		// The suggestion history follows the ingredient.
 		`UPDATE food_recipe_changes SET component_id = $2 WHERE component_id = $1`,
 		`UPDATE food_recipe_changes SET to_component_id = $2 WHERE to_component_id = $1`,

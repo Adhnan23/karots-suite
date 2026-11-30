@@ -37,6 +37,7 @@ func init() {
 		      UNION ALL SELECT 'first value', recipe_id || '/' || component_id, recipe_id FROM food_recipe_first
 		      UNION ALL SELECT 'first value', recipe_id || '/' || component_id, component_id FROM food_recipe_first
 		      UNION ALL SELECT 'recipe change', id::text, component_id FROM food_recipe_changes
-		      UNION ALL SELECT 'recipe change', id::text, to_component_id FROM food_recipe_changes WHERE to_component_id IS NOT NULL) x
+		      UNION ALL SELECT 'recipe change', id::text, to_component_id FROM food_recipe_changes WHERE to_component_id IS NOT NULL
+		      UNION ALL SELECT 'count line', count_id || '/' || product_id, product_id FROM food_count_lines) x
 		JOIN products p ON p.id = x.pid WHERE p.merged_into_id IS NOT NULL`)
 }

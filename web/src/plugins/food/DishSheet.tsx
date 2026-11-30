@@ -28,7 +28,7 @@ let seq = 0
 const fromDish = (d: Dish | null): Row[] => (d?.lines ?? []).map((l) => ({ key: ++seq, productId: l.productId, name: l.name, unit: l.unit, cost: l.cost, amount: toKitchen(l.amount, l.unit) }))
 
 /** New dish / edit a dish (FOOD-12): saved with its recipe, and any new ingredient, in one step. */
-export function DishSheet({ dish, menu, onClose }: { dish: Dish | null; menu: Menu; onClose: () => void }) {
+export function DishSheet({ dish, menu, detailed, onClose }: { dish: Dish | null; menu: Menu; detailed: boolean; onClose: () => void }) {
   const qc = useQueryClient()
   const sym = useSuspenseQuery(configQuery).data.symbol
   const cats = useQuery(categoriesQuery).data ?? []
@@ -71,7 +71,7 @@ export function DishSheet({ dish, menu, onClose }: { dish: Dish | null; menu: Me
   const fresh = rows.some((r) => !r.productId)
   return (
     <FormSheet open onOpenChange={(o) => !o && onClose()} title={dish ? `Edit ${dish.name}` : 'New dish'} submit="Save dish" busy={busy} onSubmit={() => void save()} wide>
-      {dish && !dish.editable ? (
+      {dish && !dish.editable && detailed ? (
         <p className="text-[13px] text-muted-foreground">This dish has a "one makes n" line. Edit it in Services.</p>
       ) : (
         <>
@@ -84,6 +84,7 @@ export function DishSheet({ dish, menu, onClose }: { dish: Dish | null; menu: Me
               </select>
             </Field>
           </div>
+          {!detailed ? (dish?.lines.length ? <p className="text-[13px] text-muted-foreground">Its recipe stays as it is (switch on Detailed kitchen in Kitchen setup to change it).</p> : null) : <>
           <div className="flex flex-col gap-2">
             <b className="text-[13px] text-muted-foreground">One plate uses</b>
             {rows.map((r) => <Line key={r.key} r={r} sym={sym} menu={menu} units={units} taken={rows.map((x) => x.productId)} set={(p) => set(r.key, p)} remove={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} />)}
@@ -101,6 +102,7 @@ export function DishSheet({ dish, menu, onClose }: { dish: Dish | null; menu: Me
             <span>Profit a plate <b className={cn(num(price) > 0 && profit / num(price) < 1 / 3 && 'text-danger')}>{money(sym, profit)}</b></span>
           </p>
           <p className="text-[12px] text-faint">New ingredients are counted in the store and never offered at the till.</p>
+          </>}
         </>
       )}
     </FormSheet>

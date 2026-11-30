@@ -40,6 +40,8 @@ Columns: **Do** · **Store** (in the store / in the kitchen, never below zero) �
 | Menu: a dish made or edited (+ new ingredients) | FOOD-12 | FOOD-12 | FOOD-12 | FOOD-3 | — b | — h | FOOD-12, PLG-4 |
 | Swap an ingredient (and back) | FOOD-13 | — a | — a | FOOD-13 | FOOD-13 | FOOD-13 | FOOD-13, PLG-4 |
 | Ingredient or dish merged (core) | FOOD-11 | — e | — a | FOOD-11 | FOOD-11 | — g | PLG-4 |
+| Count what's left (optional) | FOOD-15 | — i | — a | FOOD-15 | — b | FOOD-15 | FOOD-15, PLG-4 |
+| Detailed kitchen switched on / off | FOOD-14 | — a | — a | FOOD-14 | FOOD-14 | FOOD-14 | — f |
 | Food not compiled in | FOOD-9 | FOOD-9 | FOOD-9 | — a | — a | — a | — f |
 
 - `— a` Nothing moves.
@@ -49,6 +51,7 @@ Columns: **Do** · **Store** (in the store / in the kitchen, never below zero) �
 - `— e` Core's sale and return rules (area 1) hold unchanged.
 - `— f` Read-only.
 - `— g` Core's product merge has no undo; Food follows it.
+- `— i` Food keeps the count itself: core's stock never changes for it.
 - `— h` Edited again (a dish is never deleted from the Menu: core's Disable does that).
 
 ## Rules
@@ -70,9 +73,10 @@ FOOD-3  Should have used for a period = Σ cost_price × quantity over non-void 
         2026-11-30).
         Checked by: example. (A stored review is never recomputed: FOOD-5 says later changes leave it.)
 
-FOOD-4  Gap = Put out − Should have used. Finance carries it as the line "Kitchen used beyond the
-        recipes" = −Gap for the same range (RPT-39), so Finance's net profit already is the food view's
-        profit; the Kitchen review shows that same figure (never subtracts the Gap a second time).
+FOOD-4  Gap = Put out − Should have used. Finance carries it as the line "Kitchen costs" = −Gap for the same
+        range (RPT-39; it was "Kitchen used beyond the recipes" — with dishes that have no recipe that read as
+        waste, user 2026-11-30), so Finance's net profit already is the food view's profit; the Food page shows
+        that same figure (never subtracts the Gap a second time).
         Checked by: example (both pages, the same period), ledgercheck (stored gap = put out − should).
 
 FOOD-5  A closed review's stored figures never change when later sales, returns, recipes, prices or
@@ -129,4 +133,25 @@ FOOD-13 Swap: "use B instead of A" changes, in one transaction through core's re
         dish already has B. It is recorded (who, when, each dish before → after); Swap back is a swap the other way.
         Learning starts fresh for both ingredients: only weeks that start after the swap can suggest for them.
         Checked by: example, faults (a failure leaves every recipe as it was).
+
+FOOD-14 Simple first (user, 2026-11-30, after looking at how restaurant systems work): Food starts with
+        nothing to learn. Kitchen items are set up once, kitchen buys go straight to the kitchen (Market buy),
+        and a dish is a name and a price. The Food page reads, for a week or month: Spent on the kitchen (put
+        out, FOOD-2), Food sales (the dishes' revenue as Finance counts it: services that aren't pass-through,
+        after bill discounts, tax and returns), Food cost % = spent (or used, FOOD-15) ÷ food sales, and
+        Profit = Finance's net profit. "Detailed kitchen" (off by default) shows recipes, the recipe check,
+        suggestions, closing reviews and Swap; switching it on or off never changes a figure.
+        Checked by: example.
+
+FOOD-15 Count what's left (optional): a count of kitchen items (usually the 5–10 dearest) is kept for its
+        day, one per day (saving that day again replaces it), each item at its cost price then. Food never
+        changes core's stock for it. A period with a count on the day before it starts and on its last day
+        reads Food used = put out + left before − left after; without both it reads spent. An item a count
+        leaves out is taken as none left.
+        Checked by: example, faults (a failure at every statement).
+
+FOOD-16 The recipe check is only trusted when the sales can say what was used: in a period where a dish
+        with no recipe sold, no ingredient line has a ratio, so no suggestion comes from it, and the review
+        names those dishes and their plates.
+        Checked by: example.
 ```

@@ -92,7 +92,7 @@ top-up) · **Agree** (two reports showing the same thing show the same number).
   these (STK-24).
 - **RPT-39** A plugin's P&L line (Finance) adds to net profit with its own sign and shows with it: an income
   "+ Rs 1,200", a cost "− Rs 1,200" — never "+ −1,200". A line of 0 isn't shown. Core never names the plugin.
-  *Food stage 1, 2026-11-30 (Food's "Kitchen used beyond the recipes"). example.*
+  *Food stage 1, 2026-11-30 (Food's "Kitchen costs"). example.*
 
 ### By time and peak hours
 

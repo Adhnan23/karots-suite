@@ -9,16 +9,17 @@ import { Button } from '@/components/ui/button'
 import { configQuery, errMsg } from '@/features/till/api'
 import { money, num } from '@/lib/money'
 import { cn } from '@/lib/utils'
-import { menuQuery, refreshFood, swapsQuery, type Dish } from './api'
+import { menuQuery, refreshFood, settingsQuery, swapsQuery, type Dish } from './api'
 import { DishSheet } from './DishSheet'
 import { SwapSheet } from './SwapSheet'
 import { kitchenUnit, toKitchen } from './units'
 
-/** Food → Menu (FOOD-12, FOOD-13): the dishes with their cost and profit per plate,
- * made and edited in kitchen units; Swap an ingredient and swap it back. */
+/** Food → Menu: the dishes, each a name and a price (FOOD-14). With Detailed kitchen
+ * on: their recipes in kitchen units, cost and profit a plate, and Swap (FOOD-12, FOOD-13). */
 export function Menu() {
   const sym = useSuspenseQuery(configQuery).data.symbol
   const data = useQuery(menuQuery).data
+  const detailed = !!useQuery(settingsQuery).data?.detailed
   const [open, setOpen] = useState<Dish | 'new' | null>(null)
   const [swap, setSwap] = useState(false)
   const dishes = data?.dishes ?? []
@@ -26,19 +27,21 @@ export function Menu() {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         <Button className="h-10 gap-1.5 px-4 font-bold" disabled={!data} onClick={() => setOpen('new')}><Plus size={16} /> New dish</Button>
-        <Button variant="outline" className="h-10 gap-1.5 px-4 font-bold" disabled={!data} onClick={() => setSwap(true)}><ArrowLeftRight size={16} /> Swap an ingredient</Button>
+        {detailed && <Button variant="outline" className="h-10 gap-1.5 px-4 font-bold" disabled={!data} onClick={() => setSwap(true)}><ArrowLeftRight size={16} /> Swap an ingredient</Button>}
       </div>
-      <Swaps />
+      {detailed && <Swaps />}
       <DataList label="Dishes" rows={dishes} rowKey={(d) => d.id} onRow={(d) => setOpen(d)}
-        empty={<p className="p-6 text-center text-faint">No dishes yet. New dish makes one with its recipe.</p>}
+        empty={<p className="p-6 text-center text-faint">No dishes yet. New dish adds one: a name and a price.</p>}
         columns={[
           { key: 'name', header: 'Dish', cell: (d) => <span className="flex flex-col"><b>{d.name}</b><small className="text-faint">{d.category}</small></span> },
-          { key: 'uses', header: 'Uses', wide: true, cell: (d) => <Uses d={d} /> },
+          ...(detailed ? [{ key: 'uses', header: 'Uses', wide: true, cell: (d: Dish) => <Uses d={d} /> }] : []),
           { key: 'price', header: 'Price', num: true, cell: (d) => money(sym, d.price) },
-          { key: 'cost', header: 'Cost a plate', num: true, cell: (d) => d.lines.length ? money(sym, d.cost) : <span className="text-faint">no recipe</span> },
-          { key: 'profit', header: 'Profit a plate', num: true, cell: (d) => <Profit sym={sym} d={d} /> },
+          ...(detailed ? [
+            { key: 'cost', header: 'Cost a plate', num: true, cell: (d: Dish) => d.lines.length ? money(sym, d.cost) : <span className="text-faint">no recipe</span> },
+            { key: 'profit', header: 'Profit a plate', num: true, cell: (d: Dish) => <Profit sym={sym} d={d} /> },
+          ] : []),
         ]} />
-      {open && data && <DishSheet dish={open === 'new' ? null : open} menu={data} onClose={() => setOpen(null)} />}
+      {open && data && <DishSheet dish={open === 'new' ? null : open} menu={data} detailed={detailed} onClose={() => setOpen(null)} />}
       {swap && data && <SwapSheet menu={data} onClose={() => setSwap(false)} />}
     </div>
   )

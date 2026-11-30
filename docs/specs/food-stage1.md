@@ -86,7 +86,7 @@ Playwright: the till as a blind cashier shows no amount anywhere on drawer / Pay
   transaction variant.
 - **Plugin P&L lines may be negative:** `plugin.PLIncome` amounts already add into net profit
   (`admin_finance.go:64`) but `FinancePage.tsx:97` always prints "+". Show the sign from the amount. Food adds one
-  line: **"Kitchen used beyond the recipes"** (−gap), so core's Finance page is right for a food shop too.
+  line: **"Kitchen costs"** (−gap), so core's Finance page is right for a food shop too.
 
 ### The figures (period = [from, to) in the shop's day)
 - **Ingredients** = frozen products used in at least one recipe.
@@ -131,7 +131,7 @@ Nothing of core's is written except through core's own services (freeze, put out
 - **FOOD-2** Put out (worth) in a period = Σ of its to_shelf movements of ingredients, out minus back, to the cent.
 - **FOOD-3** Should have used = the cost of recipe sale lines, returns included (RET-11 books a
   returned dish as a loss), to the cent.
-- **FOOD-4** Gap = Put out − Should; Finance's "Kitchen used beyond the recipes" line = −Gap for the same period, so
+- **FOOD-4** Gap = Put out − Should; Finance's "Kitchen costs" line = −Gap for the same period, so
   Finance's net profit is the food view's profit (the review never subtracts the Gap twice).
 - **FOOD-5** A closed review never changes when later sales, returns, recipes or prices change.
 - **FOOD-6** A recipe is never changed by Food without the owner's Apply; Apply changes only the suggested
@@ -160,3 +160,16 @@ see food-dining.md). Stage 1's guide shots come from the dev shop until then. Pr
 ### Not in stage 1
 Menu sizes / add-ons / order types / prices per type (stage 2), kitchen slips, printer roles, open bills, delivery
 (stage 3), Dining (4–5).
+
+## Revision after hand testing (user, 2026-11-30)
+
+Research on how restaurant systems work (Toast/xtraCHEF, Square, Petpooja, Loyverse, MarginEdge) and the user's
+"restaurants don't like things that make their work more complicated" turned Food into three levels:
+
+1. **Simple (default):** set up kitchen items once, Market buy straight to the kitchen, dishes are a name and a
+   price. The Food page: spent on the kitchen, food sales, **food cost %**, profit, and the trend (FOOD-14).
+2. **Count what's left (optional):** the 5–10 dearest items at the end of a week or month; food used = left before
+   + put out − left after, the standard restaurant formula (FOOD-15).
+3. **Detailed kitchen (a switch):** recipes, the recipe check (actual vs recipes), suggestions, closing reviews,
+   Swap — as built in Tasks 8–11. The recipe check only counts in periods where every dish sold has a recipe
+   (FOOD-16). No estimated per-dish cost without a recipe: one honest food cost % instead.
