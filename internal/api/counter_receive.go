@@ -6,6 +6,7 @@ import (
 	"errors"
 	"karots-suite/internal/plugin"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"karots-suite/internal/features/payout"
 	"karots-suite/internal/features/products"
 	"karots-suite/internal/features/purchases"
+	"karots-suite/internal/features/stock"
 	"karots-suite/internal/features/supplierpay"
 	"karots-suite/internal/features/suppliers"
 	"karots-suite/internal/middleware"
@@ -139,6 +141,15 @@ func (h *handlers) CounterReceiveWalkIn(c echo.Context) error {
 	if err := c.Validate(&in); err != nil {
 		return err
 	}
+	var out []int64 // products whose lots go straight out on arrival (STK-25)
+	for _, l := range req.Lines {
+		if l.OutOnArrival && !slices.Contains(out, l.ProductID) {
+			if err := stock.RequireFrozen(ctx, h.d.DB, l.ProductID); err != nil {
+				return err
+			}
+			out = append(out, l.ProductID)
+		}
+	}
 	userID := middleware.CurrentUserID(c)
 	amt, given, err := h.deliveryPay(c, req.Pay)
 	if err != nil {
@@ -154,6 +165,11 @@ func (h *handlers) CounterReceiveWalkIn(c echo.Context) error {
 		}
 		if d, err = purchases.CreateTx(ctx, tx, in, userID); err != nil {
 			return err
+		}
+		for _, p := range out {
+			if err := stock.PutOutDeliveryTx(ctx, tx, d.Purchase.ID, p, userID); err != nil {
+				return err
+			}
 		}
 		paid, rec, src, err = h.settleDelivery(ctx, tx, d, amt, given, userID)
 		return err

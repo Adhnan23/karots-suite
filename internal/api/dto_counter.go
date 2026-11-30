@@ -413,6 +413,7 @@ type StockLine struct {
 	Discount     string `json:"discount"`     // what the supplier took off this line
 	DiscountType string `json:"discountType"` // fixed = Rs per unit · percent = off qty × cost
 	PackSize     string `json:"packSize"`     // > 1: qty, free, cost and a fixed discount are per pack ("" = units)
+	OutOnArrival bool   `json:"outOnArrival"` // a frozen product's line goes straight out of storage (walk-in only, STK-25)
 }
 
 type OrderView struct {
