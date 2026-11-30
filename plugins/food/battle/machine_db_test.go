@@ -25,10 +25,12 @@ import (
 // and today's Food page is held to the machine's books: spent (FOOD-2), food sales
 // and food cost % (FOOD-14), used after counts (FOOD-15).
 //
-// A plugin is one per process (its handlers read the last server built), so the
-// machine runs on the binary's one shop: each run makes its own items and dishes and
-// holds the page to what it read when it began. Not side by side: make battle runs it
-// beside the core machines, and it finishes well inside them.
+// A plugin is one per process (its handlers read the last server built), so shops
+// never run side by side here. In make test the machine shares the binary's one shop:
+// each run makes its own items and dishes and holds the page to what it read when it
+// began. A long run (make battle: -run Battle, the machine alone in its process) takes
+// a fresh shop per run, one after another, so the auditor after every step stays
+// small (on one shop for 20,000 steps it slowed to minutes a run).
 func TestBattleFood(t *testing.T) {
 	steps := 200
 	if n, err := strconv.Atoi(os.Getenv("KS_BATTLE_STEPS")); err == nil && n > 0 {
@@ -43,14 +45,25 @@ func TestBattleFood(t *testing.T) {
 			f.Value.Set(strconv.Itoa(v)) //nolint:errcheck
 		}
 	}
-	s := ltest.Shared(t).Shop
 	// Kitchen buy is for people who take in deliveries: the shop's cashier, for this test only.
-	_, err := s.DB.Exec(`UPDATE users SET can_handle_suppliers = true WHERE phone = '0770000002'`)
-	s.Must(t, err)
-	t.Cleanup(func() { s.DB.Exec(`UPDATE users SET can_handle_suppliers = false WHERE phone = '0770000002'`) }) //nolint:errcheck
+	grant := func(t ltest.T, s *ltest.Shop, on bool) {
+		_, err := s.DB.Exec(`UPDATE users SET can_handle_suppliers = $1 WHERE phone = '0770000002'`, on)
+		s.Must(t, err)
+	}
+	var shared *ltest.Shop
+	if steps <= 200 {
+		shared = ltest.Shared(t).Shop
+		grant(t, shared, true)
+		t.Cleanup(func() { grant(t, shared, false) })
+	}
 	run := 0
 	rapid.Check(t, func(rt *rapid.T) {
 		run++
+		s := shared
+		if s == nil {
+			s = ltest.NewShop(rt)
+			grant(rt, s, true)
+		}
 		m := newFoodMachine(rt, s, run)
 		rt.Repeat(map[string]func(*rapid.T){
 			"":         m.check,
