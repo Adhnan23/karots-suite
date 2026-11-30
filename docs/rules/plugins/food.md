@@ -1,0 +1,97 @@
+# Food (FOOD) — stage 1: the kitchen review
+
+Design: `docs/specs/food-stage1.md` (the whole idea: `docs/specs/food-dining.md`).
+Code (to be built): `plugins/food` (review.go: the figures; learn.go: suggestions; api.go; market.go),
+`web/src/plugins/food` (Kitchen setup, To the kitchen, Market buy, Kitchen review).
+Tables: `food_reviews`, `food_review_lines`, `food_recipe_first`, `food_recipe_changes`, `food_settings`.
+
+## The words the rules use
+
+- **Ingredient** — a frozen product (`products.stock_frozen`) used in at least one recipe (`product_recipes`).
+  **In the store** = core's "in storage" (counted); **in the kitchen** = core's "out for sale" (not counted).
+- **Menu item** — a service product with a recipe. Selling one books its frozen ingredients' cost and moves no stock
+  (core, STK-12).
+- **Put out** (a period) — the worth of ingredients' `to_shelf` movements going out to the kitchen, less those coming
+  back (a kitchen write-off returns the item by `to_shelf` before booking the damage, STK-8). Market buys straight to
+  the kitchen are put out too (STK-25).
+- **Should have used** (a period) — the booked cost of recipe sale lines: `cost_price × (quantity − returned_qty)`.
+- **Gap** = Put out − Should have used. **Profit (food view)** = Finance's net profit − Gap.
+- **Ratio** (an ingredient, a review) = put out quantity ÷ expected quantity (sold × today's recipe amount).
+- **Review** — a week (Mon–Sun) or month in the shop's day; **closed** = its figures stored.
+
+## The grid
+
+Columns: **Do** · **Store** (in the store / in the kitchen, never below zero) · **Money** (purchase, payment, P&L) ·
+**Review** (the figures) · **Learn** (suggestions) · **Undo** · **Faults** (power cut, twice, two at once).
+
+| Feature | Do | Store | Money | Review | Learn | Undo | Faults |
+|---|---|---|---|---|---|---|---|
+| Kitchen setup: freeze ingredients | FOOD-10 | STK-12 | — a | FOOD-2 | — b | STK-12 | PLG-5,6 |
+| To the kitchen (Put out) | FOOD-1 | FOOD-1, STK-12 | — a | FOOD-2 | FOOD-7 | — c | STK-23 |
+| Kitchen write-off (waste recorded) | FOOD-1 | STK-8 | STK-8 | FOOD-2 | FOOD-7 | — c | STK-23 |
+| Market buy, straight to the kitchen | FOOD-8 | STK-25 | FOOD-8 | FOOD-2 | FOOD-7 | — c | FOOD-8 |
+| Market buy, into the store | FOOD-8 | STK-6 | FOOD-8 | — d | — b | — c | FOOD-8 |
+| Menu item sold / returned | — e | STK-12 | — e | FOOD-3 | FOOD-7 | RET | — e |
+| Review: see a period | FOOD-4 | — a | FOOD-4, RPT-39 | FOOD-2,3,4 | — b | — a | — f |
+| Review: close / leave out of learning | FOOD-5 | — a | — a | FOOD-5 | FOOD-7 | FOOD-5 | PLG-6 |
+| Suggestion: apply / dismiss | FOOD-6 | — a | — a | FOOD-5 | FOOD-6,7 | FOOD-6 | PLG-4,6 |
+| Creep warning | FOOD-6 | — a | — a | — a | FOOD-6 | — a | — f |
+| Food not compiled in | FOOD-9 | FOOD-9 | FOOD-9 | — a | — a | — a | — f |
+
+- `— a` Nothing moves.
+- `— b` No figure the learning reads.
+- `— c` No undo: put right by the opposite action (put back by a kitchen write-off, a count), both stay on the list.
+- `— d` Stock in the store isn't used until put out.
+- `— e` Core's sale and return rules (area 1) hold unchanged.
+- `— f` Read-only.
+
+## Rules
+
+```
+FOOD-1  To the kitchen and a kitchen write-off move exactly the quantity typed, through core's own actions
+        (Put out, write-off), each naming who; the store never goes below zero (refused as core refuses).
+        A sales person may put out (core allows it) but never a Market buy (it pays).
+        Checked by: example, ledgercheck (core's STK checks).
+
+FOOD-2  Put out (worth) for a period = Σ of its ingredients' to_shelf movements out minus back, to the cent,
+        for exactly the movements dated in the shop's days of the period.
+        Checked by: example, ledgercheck (recomputed from stock_movements for every closed review).
+
+FOOD-3  Should have used for a period = Σ cost_price × (quantity − returned_qty) over non-void sale lines of
+        services with a recipe, to the cent; a return in the period lowers it, a void sale leaves it.
+        Checked by: example, ledgercheck (recomputed from sale_items for every closed review).
+
+FOOD-4  Gap = Put out − Should have used. Profit (food view) = Finance's net profit for the period − Gap.
+        Finance's "Kitchen used beyond the recipes" line = −Gap for the same period (RPT-39), so both pages
+        show the same profit.
+        Checked by: example (both pages, the same period).
+
+FOOD-5  A closed review's stored figures never change when later sales, returns, recipes, prices or
+        movements change; reopening is refused. Leaving it out of learning (with a note) changes only that.
+        Closing the same period twice closes it once.
+        Checked by: example, faults (twice, two at once).
+
+FOOD-6  Food never changes a recipe without the owner's Apply. Apply changes only the suggested ingredient, in
+        every recipe that uses it, by the shown ratio, rounded to the ingredient unit's precision, through
+        core's recipe save (whole recipe, one transaction), and records who, when, before and after. A
+        dismissed suggestion comes back only with new qualifying reviews. Creep: an amount more than 3 ×
+        the tolerance above its first value shows as creep, however many steps it took.
+        Checked by: example, faults (a failure leaves every recipe as it was).
+
+FOOD-7  A suggestion needs 3 closed reviews, not left out, whose ratios for that ingredient sit on the same
+        side of 1 by more than the tolerance (default 5 %); its ratio is their average.
+        Checked by: example (tables of ratios).
+
+FOOD-8  Market buy is one core walk-in delivery from the Market supplier, paid now from the till or a locker,
+        in one transaction with its payment; "Straight to the kitchen" puts every line out (STK-25), so the
+        store is unchanged. A power cut leaves all of it or none; sent twice, it's booked once.
+        Checked by: example, faults (power cut, twice).
+
+FOOD-9  With Food not compiled in, every core figure is what core alone computes (no P&L line, no tab), and
+        frozen ingredients stay frozen and sell as core sells them.
+        Checked by: example (core-only build).
+
+FOOD-10 Kitchen setup freezes only products the owner picks, through core's freeze (STK-12), and never
+        unfreezes or changes a recipe by itself.
+        Checked by: example.
+```

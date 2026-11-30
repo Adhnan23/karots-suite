@@ -51,7 +51,7 @@ Group 2 — plugins that sell through core's till (2026-11-21):
 [Combos](combos.md) (CMB) · [Print & Copy](documents.md) (DOC) · [Pharmacy](pharmacy.md) (PHA)
 
 Group 3 — plugins with money of their own (2026-11-21):
-[Repairs](repairs.md) (REP) · [Reload & Bills](recharge.md) (RCH)
+[Repairs](repairs.md) (REP) · [Reload & Bills](recharge.md) (RCH) · [Food](food.md) (FOOD, stage 1 written 2026-11-30, not built)
 
 Group 4 — plugins that only show what the till decided (2026-11-29):
 [Customer screen](customerscreen.md) (CSC)
