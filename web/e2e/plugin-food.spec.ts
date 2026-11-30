@@ -1,0 +1,122 @@
+import { expect, freshProduct, slipAsked, test, type Page } from './fixtures'
+
+// Food (plugin, built in for Playwright). Serial: one drawer, one kitchen.
+test.describe.configure({ mode: 'serial' })
+
+const tag = Date.now().toString().slice(-6)
+const flour = `Food Flour ${tag}`
+const barotta = `Food Barotta ${tag}`
+
+async function login(page: Page, phone: string, to: string) {
+  await page.goto('/login')
+  await page.getByLabel('Phone').fill(phone)
+  await page.getByLabel('PIN').fill('1234')
+  await page.getByRole('button', { name: /sign in/i }).click()
+  await page.waitForURL(/\/(till|admin)/)
+  await page.goto(to)
+  await page.waitForLoadState('networkidle')
+}
+
+async function openTill(page: Page) {
+  const dlg = page.getByRole('dialog', { name: 'Open the till' })
+  await expect(dlg.or(page.getByRole('button', { name: /^Till open/ }))).toBeVisible()
+  if (await dlg.isVisible()) {
+    await dlg.getByLabel(/Count of .*500\.00/).fill('2')
+    await dlg.getByRole('button', { name: 'Open the till' }).click()
+    await expect(dlg).toBeHidden()
+    const skip = page.getByRole('button', { name: 'Skip' })
+    await skip.waitFor({ state: 'visible', timeout: 1500 }).then(() => skip.click()).catch(() => undefined)
+  }
+}
+
+// SHOTS=<gate> saves each screen in four palettes / modes (and admin at 360 px) for the UI gate.
+async function shots(page: Page, name: string, phone = false) {
+  if (!process.env.SHOTS) return
+  const take = async (suffix: string) => {
+    for (const [skin, mode] of [['studio', 'light'], ['studio', 'dark'], ['night', 'dark'], ['bazaar', 'light']]) {
+      await page.evaluate(([s, m]) => { document.documentElement.dataset.palette = s; document.documentElement.dataset.theme = m }, [skin, mode])
+      await page.waitForTimeout(600) // colours ease between palettes
+      await page.screenshot({ path: `shots/${process.env.SHOTS}/food-${name}${suffix}-${skin}-${mode}.png`, fullPage: true })
+    }
+  }
+  await take('')
+  if (phone) {
+    const size = page.viewportSize()!
+    await page.setViewportSize({ width: 360, height: 800 })
+    await take('-360')
+    await page.setViewportSize(size)
+  }
+}
+
+const storeQty = async (page: Page) => {
+  const k = await (await page.request.get('/api/v1/x/food/kitchen')).json() as { ingredients: { name: string; stock: string }[] }
+  return Number(k.ingredients.find((i) => i.name === flour)?.stock)
+}
+
+test('admin sets up the kitchen: freezes the flour and makes the Market supplier', async ({ page }) => {
+  await login(page, '0770000001', '/admin')
+  const id = await freshProduct(page, flour) // cost 40
+  await page.request.post('/api/v1/admin/stock/adjust', { data: { productId: id, newQuantity: '10', note: 'e2e', batchId: 0 } })
+  const cat = (await (await page.request.get('/api/v1/admin/categories')).json()).find((c: { name: string }) => c.name === 'E2E Goods')
+  const dish = (await (await page.request.post('/api/v1/admin/services', { data: { name: barotta, categoryId: cat.id, unitId: 1, sellingPrice: '60' } })).json()).id
+  await page.request.post(`/api/v1/admin/products/${dish}/recipe`, { data: { components: [{ productId: id, amount: '0.1', mode: 'per' }], costs: [] } })
+
+  await page.getByRole('button', { name: 'Apps' }).click()
+  await page.getByRole('link', { name: /Food/ }).click()
+  await page.getByRole('button', { name: 'Kitchen setup' }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: flour })).toBeVisible()
+  await shots(page, 'setup', true)
+  await page.getByRole('listitem').filter({ hasText: flour }).getByRole('button', { name: 'Freeze' }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: flour })).toHaveCount(0)
+  const make = page.getByRole('button', { name: 'Make it' })
+  if (await make.isVisible()) await make.click() // once per shop
+  await expect(page.getByText('Market buys at the till go to it, paid now.')).toBeVisible()
+})
+
+test('the cashier sends 2 to the kitchen, then market-buys 1 straight to the kitchen', async ({ page }) => {
+  await login(page, '0770000005', '/till') // the receiver: may take in deliveries
+  await openTill(page)
+  await page.goto('/till/x/food-kitchen')
+  await page.getByRole('button', { name: new RegExp(flour) }).click()
+  await page.getByLabel('Quantity to the kitchen').fill('2')
+  await shots(page, 'to-kitchen')
+  await page.getByRole('button', { name: 'Send to the kitchen' }).click()
+  await expect(page.getByText(`2 pcs ${flour} went to the kitchen`)).toBeVisible()
+  expect(await storeQty(page)).toBe(8)
+
+  await page.goto('/till/x/food-market')
+  await expect(page.getByLabel('Straight to the kitchen')).toBeChecked()
+  await page.getByLabel('Add a product').fill(flour)
+  await page.getByRole('button', { name: new RegExp(`^${flour}`) }).click() // the search hit, not "add it as new"
+  await page.getByLabel(`Cost of ${flour}`).fill('40')
+  await page.getByLabel('Pay now').fill('40')
+  await shots(page, 'market-buy')
+  await page.getByRole('button', { name: /^Receive Rs\. 40\.00 of stock/ }).click()
+  await slipAsked(page, /Received Rs\. 40\.00 of stock · paid Rs\. 40\.00/)
+  expect(await storeQty(page)).toBe(8) // straight to the kitchen: the store is unchanged
+  await page.request.post('/api/v1/till/drawer/close', { data: { breakdown: {}, destLockerId: 0 } })
+})
+
+test('a sales person has no Market buy (FOOD-1)', async ({ page }) => {
+  await login(page, '0770000004', '/till')
+  await expect(page.locator('a[href="/till/x/food-market"]')).toHaveCount(0)
+})
+
+test("admin reads this week's review: put out, should have used, gap and profit", async ({ page }) => {
+  // Suggestions need three closed past weeks (Go battle tests cover them); the shots show the card with sample data.
+  if (process.env.SHOTS) {
+    await page.route('**/api/v1/x/food/suggestions', (r) => r.fulfill({ json: {
+      suggestions: [{ componentId: 1, name: flour, unit: 'kg', ratio: '1.1167', ratios: ['1.1200', '1.1000', '1.1300'],
+        recipes: [{ productId: 2, name: barotta, yield: false, before: '0.05', after: '0.055835' }, { productId: 3, name: 'Rotti', yield: false, before: '0.08', after: '0.089336' }] }],
+      creep: [{ recipeId: 3, componentId: 4, recipe: 'Kottu', component: 'Chicken', first: '0.1', now: '0.125' }],
+    } }))
+  }
+  await login(page, '0770000001', '/admin/x/food')
+  await page.getByRole('button', { name: 'After' }).click() // the review opens on last week
+  await expect(page.getByText('Not over yet')).toBeVisible()
+  const row = page.getByRole('table', { name: 'Ingredients' }).getByRole('row').filter({ hasText: flour })
+  await expect(row).toContainText('3 pcs') // 2 sent + 1 market buy
+  const kpis = page.getByRole('region', { name: "The kitchen's figures" })
+  for (const k of ['Put out', 'Should have used', 'Used beyond the recipes', 'Profit']) await expect(kpis.getByText(k, { exact: true })).toBeVisible()
+  await shots(page, 'review', true)
+})

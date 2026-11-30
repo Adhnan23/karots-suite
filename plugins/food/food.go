@@ -35,6 +35,7 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 	}})
 	reg.AddProductMerger(plugin.ProductMerger{Key: "food", Merge: mergeProduct}) // FOOD-11
 	h := handlers{p}
+	reg.Cashier().GET("/food/kitchen", h.kitchen) // anyone signed in: the till's kitchen tabs
 	a := reg.Admin() // /api/v1/x — admin + manager
 	a.GET("/food/settings", h.settings)
 	a.PUT("/food/settings", h.saveSettings)

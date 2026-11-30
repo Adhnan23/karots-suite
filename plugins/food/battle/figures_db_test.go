@@ -222,3 +222,28 @@ func sqlExec(s *ltest.Shop, q string, args ...any) error {
 	_, err := s.DB.ExecContext(context.Background(), q, args...)
 	return err
 }
+
+// The kitchen screens' read: every recipe ingredient with its storage count, for anyone signed in.
+func TestFOOD1_KitchenList(t *testing.T) {
+	k := newKitchen(t)
+	var got struct {
+		Ingredients []struct {
+			ID     int64
+			Stock  string
+			Frozen bool
+		}
+		NoRecipe []struct{ ID int64 }
+	}
+	bare := k.s.Service(t, "No recipe "+t.Name(), "30")
+	k.s.Must(t, k.s.Cashier.Do("GET", "/api/v1/x/food/kitchen", nil, &got))
+	var flour, listed bool
+	for _, i := range got.Ingredients {
+		flour = flour || (i.ID == k.flour && i.Frozen && i.Stock == "10.000000")
+	}
+	for _, i := range got.NoRecipe {
+		listed = listed || i.ID == bare
+	}
+	if !flour || !listed {
+		t.Errorf("kitchen list: flour %v, no-recipe service %v: %+v", flour, listed, got)
+	}
+}

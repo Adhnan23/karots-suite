@@ -1,0 +1,43 @@
+import { queryOptions, type QueryClient } from '@tanstack/react-query'
+import { api } from '@/api/client'
+
+// Mirrors plugins/food/{api,kitchen,settings}.go by hand. Money and quantities are decimal strings.
+
+export type KitchenItem = { id: number; name: string; unit: string; stock: string; frozen: boolean }
+export type Kitchen = { ingredients: KitchenItem[]; noRecipe: KitchenItem[]; marketSupplierId: number }
+
+export type Line = {
+  productId: number; name: string; unit: string
+  putOutQty: string; putOutWorth: string; expectedQty: string; ratio: string | null
+}
+export type Figures = { putOut: string; should: string; gap: string; lines: Line[] }
+export type Review = Figures & {
+  id: number; kind: Kind; fromDay: string; toDay: string; profit: string
+  leftOut: boolean; note: string; closedAt: string
+}
+export type Suggestion = {
+  componentId: number; name: string; unit: string; ratio: string; ratios: string[]
+  recipes: { productId: number; name: string; yield: boolean; before: string; after: string }[]
+}
+export type Creep = { recipeId: number; componentId: number; recipe: string; component: string; first: string; now: string }
+export type Learning = { suggestions: Suggestion[]; creep: Creep[] }
+export type Settings = { toleranceRatio: string; reviewKind: Kind; marketSupplierId: number }
+export type Kind = 'week' | 'month'
+
+export const kitchenQuery = queryOptions({ queryKey: ['till', 'food', 'kitchen'], queryFn: () => api<Kitchen>('/x/food/kitchen') })
+export const settingsQuery = queryOptions({ queryKey: ['admin', 'food', 'settings'], queryFn: () => api<Settings>('/x/food/settings') })
+export const reviewsQuery = queryOptions({ queryKey: ['admin', 'food', 'reviews'], queryFn: () => api<Review[]>('/x/food/reviews') })
+export const learningQuery = queryOptions({ queryKey: ['admin', 'food', 'learning'], queryFn: () => api<Learning>('/x/food/suggestions') })
+export const figuresQuery = (from: string, to: string) =>
+  queryOptions({ queryKey: ['admin', 'food', 'figures', from, to], queryFn: () => api<Figures>(`/x/food/figures?from=${from}&to=${to}`) })
+/** Finance's net profit for the same days: the food view's profit (FOOD-4). */
+export const profitQuery = (from: string, to: string) =>
+  queryOptions({
+    queryKey: ['admin', 'food', 'profit', from, to],
+    queryFn: async () => (await api<{ netProfit: string }>(`/admin/finance?from=${from}&to=${to}`)).netProfit,
+  })
+
+export const refreshFood = (qc: QueryClient) => {
+  void qc.invalidateQueries({ queryKey: ['admin', 'food'] })
+  void qc.invalidateQueries({ queryKey: ['till'] })
+}

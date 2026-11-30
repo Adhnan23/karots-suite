@@ -1,0 +1,47 @@
+package food
+
+import (
+	"net/http"
+
+	"karots-suite/internal/apperr"
+
+	"github.com/labstack/echo/v4"
+)
+
+// KitchenDTO is what the kitchen screens read (To the kitchen, Market buy,
+// Kitchen setup): every recipe ingredient with what's counted in storage, the
+// services sold with no recipe, and the Market supplier (0 = not made yet).
+type KitchenDTO struct {
+	Ingredients      []KitchenItemDTO `json:"ingredients"`
+	NoRecipe         []KitchenItemDTO `json:"noRecipe"`
+	MarketSupplierID int64            `json:"marketSupplierId"`
+}
+
+type KitchenItemDTO struct {
+	ID     int64  `json:"id" db:"id"`
+	Name   string `json:"name" db:"name"`
+	Unit   string `json:"unit" db:"unit"`
+	Stock  string `json:"stock" db:"stock"` // counted in storage
+	Frozen bool   `json:"frozen" db:"frozen"`
+}
+
+func (h handlers) kitchen(c echo.Context) error {
+	ctx := c.Request().Context()
+	db := h.p.core.DB
+	out := KitchenDTO{Ingredients: []KitchenItemDTO{}, NoRecipe: []KitchenItemDTO{}}
+	const cols = `p.id, p.name, u.abbreviation AS unit, p.stock_frozen AS frozen,
+		COALESCE((SELECT SUM(s.quantity) FROM stock s WHERE s.product_id = p.id), 0)::text AS stock
+		FROM products p JOIN units u ON u.id = p.unit_id WHERE p.is_active AND p.merged_into_id IS NULL`
+	if err := db.SelectContext(ctx, &out.Ingredients, `SELECT `+cols+`
+		AND EXISTS (SELECT 1 FROM product_recipes r WHERE r.component_product_id = p.id) ORDER BY p.name`); err != nil {
+		return apperr.Internal("failed to read the kitchen", err)
+	}
+	if err := db.SelectContext(ctx, &out.NoRecipe, `SELECT `+cols+` AND p.is_service
+		AND NOT EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = p.id) ORDER BY p.name`); err != nil {
+		return apperr.Internal("failed to read the kitchen", err)
+	}
+	if err := db.GetContext(ctx, &out.MarketSupplierID, `SELECT COALESCE(market_supplier_id, 0) FROM food_settings WHERE id = 1`); err != nil {
+		return apperr.Internal("failed to read the kitchen", err)
+	}
+	return c.JSON(http.StatusOK, out)
+}
