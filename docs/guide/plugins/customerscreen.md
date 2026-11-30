@@ -38,7 +38,7 @@ pictures**, so no two shops look alike.
 2. The screen shows a **6-digit code**. On the till, tap **Customer screen** (beside Held and Deposit) and type
    it. The screen now follows that till — even after the PC restarts. Each till PC has its own screen; with
    several cashiers, each screen shows only its own till's sale and who is serving there.
-3. **Apps → Customer screen** (`/admin/x/customerscreen`, admin or manager): the lines (screen saver and After
+3. **Apps → Customer screen** (admin or manager): the lines (screen saver and After
    Pay, big and small), the moving adverts, every colour, the slideshow (pictures show for their own seconds,
    videos play to their end), and which screens are linked (Unlink one to link it again).
 
