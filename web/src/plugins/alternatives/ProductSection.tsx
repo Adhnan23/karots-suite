@@ -64,3 +64,6 @@ function Membership({ productId, sourceId, onChange }: Props) {
     </fieldset>
   )
 }
+
+/** Fields to show: the product sits in an alternatives group. */
+export const useInGroup = (productId: number) => !!useQuery(productTierQuery(productId)).data?.tierId

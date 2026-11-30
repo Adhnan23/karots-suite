@@ -12,6 +12,8 @@ const shop: ProductFormDefaults = { taxRate: '18', supplierId: 7, reorderAuto: f
 describe('FORM-2 a new product starts at the shop defaults', () => {
   it('fills every default', () =>
     expect(applyDefaults(blank, shop)).toMatchObject({ taxRate: '18', supplierId: 7, reorderAuto: false, reorderLevel: 5, reorderStart: 5, trackSerial: true, warrantyMonths: 12, notForSale: true }))
+  it('Auto keeps its starting guess', () =>
+    expect(applyDefaults(blank, { ...none, reorderLevel: 3 })).toMatchObject({ reorderAuto: true, reorderLevel: 3, reorderStart: 3 }))
   it('no defaults leaves the blank form', () => expect(applyDefaults(blank, none)).toEqual({ ...blank, notForSale: false }))
 })
 

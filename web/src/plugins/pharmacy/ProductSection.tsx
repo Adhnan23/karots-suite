@@ -46,3 +46,9 @@ export function ProductSection({ productId, sourceId, onChange }: Props) {
     </fieldset>
   )
 }
+
+/** Fields to show: the product has any pharmacy mark. */
+export function usePharmacyFilled(productId: number) {
+  const f = useQuery(productFlagsQuery(productId)).data
+  return !!f && (f.controlled || f.rxOnly || !!f.dose || !!f.note)
+}

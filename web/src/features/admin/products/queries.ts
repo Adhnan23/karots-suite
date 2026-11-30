@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from '@/api/client'
-import type { AdminPack, AdminProduct, AdminProductRow, Count, Option, ProductBarcode, ProductList } from '@/api/types.gen'
+import type { AdminPack, AdminProduct, AdminProductRow, Count, Option, ProductBarcode, ProductFormSettings, ProductList } from '@/api/types.gen'
 
 export type ProductFilter = { q: string; category: number; low: boolean; disabled: boolean; page: number }
 
@@ -18,3 +18,6 @@ export const packsQuery = (id: number) =>
 
 export const barcodesQuery = (id: number) =>
   queryOptions({ queryKey: ['admin', 'product', id, 'barcodes'], queryFn: () => api<ProductBarcode[]>(`/admin/products/${id}/barcodes`) })
+
+/** The shop's product form: hidden fields and new-product defaults (FORM-1). */
+export const productFormQuery = queryOptions({ queryKey: ['admin', 'product-form'], queryFn: () => api<ProductFormSettings>('/admin/product-form') })

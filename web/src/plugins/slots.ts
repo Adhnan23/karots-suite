@@ -177,6 +177,11 @@ export type AdminPage = { key: string; Page: ComponentType<{ path: string }> }
  * 'loose' version of it (another unit, e.g. a 25 kg bag sold by the kg). */
 export type ProductFormSection = {
   key: string
+  /** Its name on the shop's Fields to show switches (FORM-1). */
+  label: string
+  /** A hook: does this product (or the one a copy starts from) hold data in the section? A hidden
+   * section still shows when it does (FORM-4). Left out = never filled. */
+  useFilled?: (productId: number, categoryId: number) => boolean
   Section: ComponentType<{ productId: number; sourceId: number; kind?: 'copy' | 'loose'; categoryId: number; where: 'form' | 'intake'; value: unknown; onChange: (v: unknown) => void; suggested?: unknown }>
 }
 

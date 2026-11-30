@@ -19,7 +19,7 @@ export const NO_DEFAULTS: ProductFormDefaults = { taxRate: '', supplierId: 0, re
 
 /** FORM-2: a new product starts at the shop's defaults, shown or hidden. */
 export function applyDefaults(f: ProductRequest, d: ProductFormDefaults): ProductRequest {
-  const level = d.reorderAuto ? 0 : d.reorderLevel
+  const level = d.reorderLevel // Auto: the starting guess
   return {
     ...f, taxRate: num(d.taxRate) ? d.taxRate : f.taxRate, supplierId: d.supplierId || f.supplierId,
     reorderAuto: d.reorderAuto, reorderLevel: level, reorderStart: level,

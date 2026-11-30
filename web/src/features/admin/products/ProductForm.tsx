@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { Copy, Merge, Package, Scale, Wand2 } from 'lucide-react'
+import { Copy, Merge, Package, Scale, SlidersHorizontal, Wand2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
-import type { AdminProduct, GeneratedBarcode, PackRequest, ProductRequest, ProductSaved } from '@/api/types.gen'
+import type { AdminProduct, GeneratedBarcode, PackRequest, ProductFormSettings, ProductRequest, ProductSaved } from '@/api/types.gen'
 import { ConfirmButton } from '@/components/admin/ConfirmButton'
 import { Field, INPUT, Toggle } from '@/components/admin/fields'
 import { FormSheet } from '@/components/admin/FormSheet'
@@ -23,7 +23,10 @@ import { MergeInto } from './MergeInto'
 import { editPrice, marginText, markupOf, type Prices } from './price'
 import { extraBody, type Extras, ProductAssists, ProductExtras, type Suggested } from './ProductExtras'
 import { SupplierPick } from '@/features/purchasing/SupplierPick'
-import { productQuery } from './queries'
+import { barcodesQuery, packsQuery, productFormQuery, productQuery } from './queries'
+import { applyDefaults, CORE_FIELDS, filledCore, visible } from './formFields'
+import { FieldsSheet } from './FieldsSheet'
+import { slots } from '@/plugins/slots'
 import { meQuery } from '@/api/session'
 import { defaultUnit } from '@/features/admin/units/defaultUnit'
 
@@ -38,18 +41,20 @@ const blank: ProductRequest = {
 const fromProduct = (p: AdminProduct, copy: boolean): ProductRequest => ({
   ...blank, name: p.name, nameLocal: p.nameLocal, barcode: copy ? '' : p.barcode, categoryId: p.categoryId, unitId: p.unitId,
   costPrice: p.costPrice, sellingPrice: p.sellingPrice, wholesalePrice: num(p.wholesalePrice) ? p.wholesalePrice : '', taxRate: num(p.taxRate) ? p.taxRate : '',
-  reorderLevel: p.reorderLevel, reorderAuto: p.reorderAuto, reorderStart: p.reorderStart, trackSerial: p.trackSerial, warrantyMonths: p.warrantyMonths, supplierId: p.supplierId, dupSourceName: copy ? p.name : '',
+  reorderLevel: p.reorderLevel, reorderAuto: p.reorderAuto, reorderStart: p.reorderStart, trackSerial: p.trackSerial, warrantyMonths: p.warrantyMonths, supplierId: p.supplierId, notForSale: !!p.notForSale, dupSourceName: copy ? p.name : '',
 })
 
 /** Loads what the form edits (the product, or the one being duplicated), then shows it. */
 export function ProductForm({ editing, onEdit, onClose }: { editing: Editing; onEdit: (e: Editing) => void; onClose: () => void }) {
   const src = editing.id || editing.copyOf || 0
   const p = useQuery({ ...productQuery(src), enabled: src > 0 }).data
-  if (src > 0 && !p) return null
-  return <Form product={editing.id ? p : undefined} sourceId={editing.copyOf ?? 0} init={p ? fromProduct(p, !editing.id) : blank} onEdit={onEdit} onClose={onClose} />
+  const pf = useQuery(productFormQuery).data
+  if ((src > 0 && !p) || !pf) return null
+  // FORM-2: a new product starts at the shop's defaults; a copy starts from its source.
+  return <Form product={editing.id ? p : undefined} sourceId={editing.copyOf ?? 0} init={p ? fromProduct(p, !editing.id) : applyDefaults(blank, pf.defaults)} pf={pf} onEdit={onEdit} onClose={onClose} />
 }
 
-function Form({ product, sourceId, init, onEdit, onClose }: { product?: AdminProduct; sourceId: number; init: ProductRequest; onEdit: (e: Editing) => void; onClose: () => void }) {
+function Form({ product, sourceId, init, pf, onEdit, onClose }: { product?: AdminProduct; sourceId: number; init: ProductRequest; pf: ProductFormSettings; onEdit: (e: Editing) => void; onClose: () => void }) {
   const me = useQuery(meQuery).data
   const qc = useQueryClient()
   const sym = useSuspenseQuery(configQuery).data.symbol
@@ -70,6 +75,16 @@ function Form({ product, sourceId, init, onEdit, onClose }: { product?: AdminPro
   const onHand = product ? num(product.stockQty) : 0
   const isCopy = !!init.dupSourceName
   const svc = !!product?.isService // a service holds no stock: no supplier, reorder or serials
+  const admin = me?.user.role === 'admin'
+  const [fieldsOpen, setFieldsOpen] = useState(false)
+  // FORM-4: a hidden field shows anyway when this product (or a copy's source) has it filled.
+  const src = product?.id || sourceId
+  const codes = useQuery({ ...barcodesQuery(product?.id ?? 0), enabled: !!product }).data
+  const packs = useQuery({ ...packsQuery(product?.id ?? 0), enabled: !!product }).data
+  const filled = filledCore(init, { barcodes: codes?.filter((b) => !b.main).length ?? 0, packs: packs?.length ?? 0 }, pf.defaults)
+  for (const s of slots.productFormSections) if (s.useFilled?.(src, init.categoryId)) filled.add(s.key) // slots are fixed at start: same hooks every render
+  const show = (key: string) => visible(key, pf.hidden, filled)
+  const hiddenCount = [...CORE_FIELDS.filter((c) => !svc || !('stock' in c)).map((c) => c.key), ...slots.productFormSections.map((x) => x.key)].filter((k) => !show(k)).length
 
   const refresh = () => void qc.invalidateQueries({ queryKey: ['admin'] })
   async function save() {
@@ -144,9 +159,9 @@ function Form({ product, sourceId, init, onEdit, onClose }: { product?: AdminPro
         <div className="empty:hidden md:col-span-2 md:row-start-2">
           <ProductAssists name={f.name} barcode={f.barcode} where="form" onFill={({ name, unitId, categoryId }) => set({ ...(name && { name }), ...(unitId && { unitId }), ...(categoryId && { categoryId }) })} setExtras={setExtras} setSuggested={setSuggested} />
         </div>
-        <Field className="md:col-start-2 md:row-start-1" label="Local name" hint="Optional — Sinhala / Tamil, printed on receipts.">
+        {show('local') && <Field className="md:col-start-2 md:row-start-1" label="Local name" hint="Optional — Sinhala / Tamil, printed on receipts.">
           <input name="prod-local" value={f.nameLocal} onChange={(e) => set({ nameLocal: e.target.value })} className={INPUT} />
-        </Field>
+        </Field>}
         <Field label="Category"><CategoryPicker label="Category" allowCreate value={f.categoryId} onChange={(categoryId) => set({ categoryId })} /></Field>
         <Field label="Unit">
           <select aria-label="Unit" value={unitId} onChange={(e) => set({ unitId: Number(e.target.value) })} className={cn(INPUT, 'appearance-auto')}>
@@ -160,7 +175,7 @@ function Form({ product, sourceId, init, onEdit, onClose }: { product?: AdminPro
         <Field label="Cost"><input inputMode="decimal" aria-label="Cost" value={prices.cost} onChange={(e) => price('cost', e.target.value)} className={cn(INPUT, 'tabular-nums')} placeholder="0.00" /></Field>
         <Field label="Markup ×"><input inputMode="decimal" aria-label="Markup" value={prices.markup} onChange={(e) => price('markup', e.target.value)} className={cn(INPUT, 'tabular-nums')} placeholder="1.25" /></Field>
         <Field label="Selling" hint={marginText(prices.cost, prices.selling)}><input inputMode="decimal" required aria-label="Selling" value={prices.selling} onChange={(e) => price('selling', e.target.value)} className={cn(INPUT, 'font-bold tabular-nums')} placeholder="0.00" /></Field>
-        <Field label="Wholesale" hint="Optional"><input inputMode="decimal" aria-label="Wholesale" value={f.wholesalePrice} onChange={(e) => set({ wholesalePrice: e.target.value.replace(/[^\d.]/g, '') })} className={cn(INPUT, 'tabular-nums')} placeholder="—" /></Field>
+        {show('wholesale') && <Field label="Wholesale" hint="Optional"><input inputMode="decimal" aria-label="Wholesale" value={f.wholesalePrice} onChange={(e) => set({ wholesalePrice: e.target.value.replace(/[^\d.]/g, '') })} className={cn(INPUT, 'tabular-nums')} placeholder="—" /></Field>}
       </fieldset>
       {priceChanged && onHand > 0 && (
         <Toggle label={`Apply ${money(sym, prices.selling)} to the ${qtyText(onHand)} ${product?.unitAbbr} on hand`}
@@ -174,35 +189,46 @@ function Form({ product, sourceId, init, onEdit, onClose }: { product?: AdminPro
             <Button type="button" variant="outline" className="h-[var(--control-h)] gap-1.5 px-3" onClick={generate} disabled={!!f.barcode}><Wand2 size={15} /> Generate</Button>
           </div>
         </Field>
-        {!svc && <Field label="Preferred supplier" hint={!f.supplierId && product?.ruleSupplierName ? `${product.ruleSupplierName} by ${product.ruleSupplierWhy}, until its first order or delivery sets its own.` : undefined}><SupplierPick label="Preferred supplier" value={f.supplierId} onChange={(supplierId) => set({ supplierId })} /></Field>}
-        {!svc && <ReorderLevel product={product} value={{ auto: f.reorderAuto ?? true, level: f.reorderLevel, start: f.reorderStart ?? 0 }}
+        {!svc && show('supplier') && <Field label="Preferred supplier" hint={!f.supplierId && product?.ruleSupplierName ? `${product.ruleSupplierName} by ${product.ruleSupplierWhy}, until its first order or delivery sets its own.` : undefined}><SupplierPick label="Preferred supplier" value={f.supplierId} onChange={(supplierId) => set({ supplierId })} /></Field>}
+        {!svc && show('reorder') && <ReorderLevel product={product} value={{ auto: f.reorderAuto ?? true, level: f.reorderLevel, start: f.reorderStart ?? 0 }}
           onChange={(v) => set({ reorderAuto: v.auto, reorderLevel: v.level, reorderStart: v.start })} />}
-        <Field label="Tax %" hint={me?.taxRegistered ? 'Leave empty for none.' : 'Not charged: the shop isn\'t registered for VAT (Settings → Tax).'}>
+        {show('tax') && <Field label="Tax %" hint={me?.taxRegistered ? 'Leave empty for none.' : 'Not charged: the shop isn\'t registered for VAT (Settings → Tax).'}>
           <input inputMode="decimal" aria-label="Tax" value={f.taxRate} onChange={(e) => set({ taxRate: e.target.value.replace(/[^\d.]/g, '') })} className={INPUT} placeholder="0" />
-        </Field>
+        </Field>}
       </div>
-      {product && <BarcodesBlock productId={product.id} onMain={(barcode) => set({ barcode })} />}
-      {!product && <NewBarcodes codes={newCodes} onChange={setNewCodes} />}
-      {!product && !svc && !units.find((u) => u.id === unitId)?.allowDecimal && (
+      {product && show('barcodes') && <BarcodesBlock productId={product.id} onMain={(barcode) => set({ barcode })} />}
+      {!product && show('barcodes') && <NewBarcodes codes={newCodes} onChange={setNewCodes} />}
+      {!product && !svc && show('packs') && !units.find((u) => u.id === unitId)?.allowDecimal && (
         <NewPacks packs={newPacks} onChange={setNewPacks} unit={units.find((u) => u.id === unitId)?.abbreviation ?? ''} unitPrice={prices.selling} sym={sym} />
       )}
-      {product && !svc && !units.find((u) => u.id === unitId)?.allowDecimal && (
+      {product && !svc && show('packs') && !units.find((u) => u.id === unitId)?.allowDecimal && (
         <PacksBlock productId={product.id} unit={product.unitAbbr} unitPrice={prices.selling} stockQty={product.stockQty} sym={sym} />
       )}
-      {!svc && <div className="grid gap-3 md:grid-cols-[1fr_200px] md:items-end">
+      {!svc && show('serial') && <div className="grid gap-3 md:grid-cols-[1fr_200px] md:items-end">
         <Toggle label="Track serial numbers" hint="Each unit sold records its serial, for warranty claims." checked={f.trackSerial} onChange={(trackSerial) => set({ trackSerial })} />
         <Field label="Warranty (months)">
           <input inputMode="numeric" aria-label="Warranty months" value={f.warrantyMonths || ''} onChange={(e) => set({ warrantyMonths: Math.min(600, Number(e.target.value.replace(/\D/g, '')) || 0) })} className={INPUT} placeholder="None" />
         </Field>
       </div>}
-      {product && !svc && (
+      {!product && show('notForSale') && (
+        <Toggle label="Not for sale (used in the shop)" hint="The till never offers it: a kitchen's ingredients, carrier bags, cleaning stock. Its stock is kept as usual."
+          checked={!!f.notForSale} onChange={(notForSale) => set({ notForSale })} />
+      )}
+      {product && !svc && show('notForSale') && (
         <Toggle label="Not for sale (used in the shop)" hint="The till never offers it: a kitchen's ingredients, carrier bags, cleaning stock. Its stock is kept as usual."
           checked={!!product.notForSale} onChange={(notForSale) => void api('/admin/products/not-for-sale', { json: { productIds: [product.id], notForSale } })
             .then(() => { toast.success(notForSale ? `${product.name} is no longer offered at the till` : `${product.name} is for sale again`); refresh() })
             .catch((e) => toast.error(errMsg(e)))} />
       )}
-      <ProductExtras productId={product?.id ?? 0} sourceId={sourceId} categoryId={f.categoryId} where="form" extras={extras} setExtras={setExtras} suggested={suggested} />
+      <ProductExtras productId={product?.id ?? 0} sourceId={sourceId} categoryId={f.categoryId} where="form" extras={extras} setExtras={setExtras} suggested={suggested} show={show} />
+      {(admin || hiddenCount > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-faint">
+          <span>{hiddenCount ? `${hiddenCount} field${hiddenCount > 1 ? 's' : ''} hidden` : 'Every field shown'}</span>
+          {admin && <Button type="button" variant="ghost" className="h-9 gap-1.5 px-3" onClick={() => setFieldsOpen(true)}><SlidersHorizontal size={15} /> Fields to show</Button>}
+        </div>
+      )}
     </FormSheet>
+    {fieldsOpen && <FieldsSheet value={pf} onClose={() => setFieldsOpen(false)} />}
     </>
   )
 }

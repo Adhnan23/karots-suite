@@ -50,3 +50,7 @@ export function FieldsSection({ productId, sourceId, categoryId, where, onChange
     </fieldset>
   )
 }
+
+/** Fields to show: the product has a value of its own in any of its category's fields. */
+export const useHasOwnFields = (productId: number, categoryId: number) =>
+  !!useQuery({ ...formQuery(productId, categoryId, 'form'), enabled: productId > 0 }).data?.some((f) => f.own)

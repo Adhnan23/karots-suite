@@ -52,3 +52,6 @@ function Editor({ id, saved }: { id: number; saved: Hint }) {
     </section>
   )
 }
+
+/** Fields to show: the product has an AI hint. */
+export const useHasHint = (productId: number) => !!useQuery({ ...hintQuery(productId), enabled: productId > 0 }).data
