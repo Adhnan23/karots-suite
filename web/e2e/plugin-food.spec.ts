@@ -66,7 +66,7 @@ test('admin sets up the kitchen: freezes the flour and makes the Market supplier
   await page.getByRole('button', { name: 'Kitchen setup' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: flour })).toBeVisible()
   await shots(page, 'setup', true)
-  await page.getByRole('listitem').filter({ hasText: flour }).getByRole('button', { name: 'Freeze' }).click()
+  await page.getByRole('listitem').filter({ hasText: flour }).getByRole('button', { name: 'Set up' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: flour })).toHaveCount(0)
   const make = page.getByRole('button', { name: 'Make it' })
   if (await make.isVisible()) await make.click() // once per shop

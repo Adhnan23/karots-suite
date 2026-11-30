@@ -23,13 +23,14 @@ type KitchenItemDTO struct {
 	Unit   string `json:"unit" db:"unit"`
 	Stock  string `json:"stock" db:"stock"` // counted in storage
 	Frozen bool   `json:"frozen" db:"frozen"`
+	Sold   bool   `json:"sold" db:"sold"` // still offered at the till (not marked not for sale, SALE-57)
 }
 
 func (h handlers) kitchen(c echo.Context) error {
 	ctx := c.Request().Context()
 	db := h.p.core.DB
 	out := KitchenDTO{Ingredients: []KitchenItemDTO{}, NoRecipe: []KitchenItemDTO{}}
-	const cols = `p.id, p.name, u.abbreviation AS unit, p.stock_frozen AS frozen,
+	const cols = `p.id, p.name, u.abbreviation AS unit, p.stock_frozen AS frozen, NOT p.not_for_sale AS sold,
 		COALESCE((SELECT SUM(s.quantity) FROM stock s WHERE s.product_id = p.id), 0)::text AS stock
 		FROM products p JOIN units u ON u.id = p.unit_id WHERE p.is_active AND p.merged_into_id IS NULL`
 	if err := db.SelectContext(ctx, &out.Ingredients, `SELECT `+cols+`

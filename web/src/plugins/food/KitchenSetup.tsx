@@ -21,7 +21,7 @@ export function KitchenSetup() {
   const k = useQuery(kitchenQuery).data
   const [busy, setBusy] = useState(false)
   if (!k) return null
-  const loose = k.ingredients.filter((i) => !i.frozen)
+  const loose = k.ingredients.filter((i) => !i.frozen || i.sold) // not counted by the store, or still on the till
 
   async function run(what: () => Promise<unknown>, ok: string) {
     setBusy(true)
@@ -35,8 +35,12 @@ export function KitchenSetup() {
       setBusy(false)
     }
   }
-  const freeze = (ids: number[]) => run(() => api('/admin/stock/freeze', { json: { productIds: ids } }),
-    `${ids.length} ${ids.length === 1 ? 'ingredient' : 'ingredients'} frozen: the store counts them, the kitchen doesn't`)
+  // An ingredient: the store counts it (frozen) and the till never offers it (not for sale). Both are core's.
+  const setUp = (ids: number[]) => run(async () => {
+    const cold = ids.filter((id) => !k.ingredients.find((i) => i.id === id)?.frozen)
+    if (cold.length) await api('/admin/stock/freeze', { json: { productIds: cold } })
+    await api('/admin/products/not-for-sale', { json: { productIds: ids, notForSale: true } })
+  }, `${ids.length} ${ids.length === 1 ? 'ingredient' : 'ingredients'} set up: the store counts them and the till doesn't offer them`)
   const market = () => run(async () => {
     const s = await api<{ id: number }>('/admin/suppliers', { json: { name: 'Market', contact: '', phone: '', address: '', creditDays: 0, expiryWarnDays: null, openingBalance: '0' } })
     const cur = await api<Settings>('/x/food/settings')
@@ -45,14 +49,14 @@ export function KitchenSetup() {
 
   return (
     <div className="flex flex-col gap-3">
-      <Step done={loose.length === 0} title="Ingredients are frozen"
-        sub={loose.length ? 'The store counts them; what goes to the kitchen is put out. Sales cost them by the recipes.' : `All ${k.ingredients.length} recipe ingredients are frozen.`}
-        action={admin && loose.length > 1 && <Button disabled={busy} onClick={() => void freeze(loose.map((i) => i.id))}>Freeze all {loose.length}</Button>}>
+      <Step done={loose.length === 0} title="Ingredients are set up"
+        sub={loose.length ? 'The store counts them, what goes to the kitchen is put out, and the till never offers them. Sales cost them by the recipes.' : `All ${k.ingredients.length} recipe ingredients are set up.`}
+        action={admin && loose.length > 1 && <Button disabled={busy} onClick={() => void setUp(loose.map((i) => i.id))}>Set up all {loose.length}</Button>}>
         {loose.map((i) => (
           <li key={i.id} className="flex items-center gap-2">
             <span className="min-w-0 flex-1 truncate">{i.name}</span>
             <small className="tabular-nums text-faint">{qtyText(i.stock)} {i.unit}</small>
-            {admin && <Button size="sm" variant="outline" disabled={busy} onClick={() => void freeze([i.id])}><Snowflake size={14} /> Freeze</Button>}
+            {admin && <Button size="sm" variant="outline" disabled={busy} onClick={() => void setUp([i.id])}><Snowflake size={14} /> Set up</Button>}
           </li>
         ))}
       </Step>
