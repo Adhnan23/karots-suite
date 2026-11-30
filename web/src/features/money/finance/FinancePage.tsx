@@ -15,6 +15,7 @@ import { money, num, qtyText } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { financeQuery } from '../queries'
 import { categoryOption, methodLabel, paymentOption, trendOption } from './charts'
+import { signed } from './signed'
 
 const route = getRouteApi('/_authed/admin/finance')
 
@@ -94,7 +95,7 @@ function ProfitTab({ d, sym }: { d: AdminFinance; sym: string }) {
           {line('Recovered from suppliers', d.recoveries, { sign: '+', skipZero: true })}
           {line('Discounts from suppliers', d.discountsReceived, { sign: '+', skipZero: true })}
           {line('Other income (interest)', d.otherIncome, { sign: '+', skipZero: true })}
-          {d.pluginIncome.map((p) => line(p.label, p.amount, { sign: '+' }))}
+          {d.pluginIncome.map((p) => { const v = signed(p.amount); return line(p.label, v.amount, { sign: v.sign }) })}
           {line('Net profit', d.netProfit, { strong: true })}
         </ul>
         {d.zeroCostLines > 0 && (
