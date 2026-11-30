@@ -1,3 +1,4 @@
+import { ImageIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { SellLayout } from '@/api/types.gen'
 import { ARRANGEMENTS, GAP, PAD, type Area } from '@/features/till/layout/arrangements'
@@ -14,8 +15,15 @@ export const AREA_NAME: Record<Area, string> = { cat: 'Products', cart: 'Cart', 
 const ITEMS = ['Panadol 500mg', 'Vitamin C 1000', 'Cetirizine 10mg', 'Omega 3', 'Bandage 5cm', 'Hand wash', 'Zinc 20mg', 'Amoxil 250mg', 'Glucose 500g']
 const price = (i: number) => `Rs ${(120 + i * 85).toLocaleString('en')}.00`
 
-/** A rough drawing of what each section holds, at the chosen card size. */
-function Body({ area, card }: { area: Area; card: string }) {
+/** A sample product picture (PIC-3): a tinted block, so the preview shows where pictures go. */
+const Shot = ({ i, className }: { i: number; className: string }) => (
+  <span data-sample-picture aria-hidden className={cn('grid shrink-0 place-items-center rounded-[var(--radius-sm)] text-faint', className)}
+    style={{ background: `color-mix(in srgb, var(--chart-${(i % 6) + 1}) 28%, transparent)` }}><ImageIcon size={18} /></span>
+)
+
+/** A rough drawing of what each section holds, at the chosen card size and picture place. */
+function Body({ area, card, pic }: { area: Area; card: string; pic: string }) {
+  const top = pic === 'top', side = pic === 'side'
   if (area === 'cat') {
     const n = card === 'T' ? 10 : card === 'S' ? 18 : card === 'M' ? 12 : 6
     return (
@@ -25,7 +33,8 @@ function Body({ area, card }: { area: Area; card: string }) {
           <div className="flex flex-col overflow-hidden rounded-[var(--radius-sm)] border border-border bg-card">
             {Array.from({ length: n }, (_, i) => (
               <div key={i} className="flex h-10 items-center justify-between gap-2 border-b border-border px-3">
-                <span className="truncate text-till-body font-semibold">{ITEMS[i % ITEMS.length]}</span>
+                {pic !== 'off' && <Shot i={i} className="h-7 w-7" />}
+                <span className="min-w-0 flex-1 truncate text-till-body font-semibold">{ITEMS[i % ITEMS.length]}</span>
                 <span className="shrink-0 text-till-body font-bold">{price(i)}</span>
               </div>
             ))}
@@ -33,8 +42,13 @@ function Body({ area, card }: { area: Area; card: string }) {
         ) : (
           <div className={cn('grid gap-2.5', card === 'S' ? 'grid-cols-[repeat(auto-fill,minmax(140px,1fr))]' : card === 'M' ? 'grid-cols-[repeat(auto-fill,minmax(170px,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(190px,1fr))]')}>
             {Array.from({ length: n }, (_, i) => (
-              <div key={i} className={cn('flex flex-col justify-end overflow-hidden rounded-[var(--radius-sm)] border border-border bg-card p-2', card === 'S' ? 'h-16' : card === 'M' ? 'h-24' : 'h-40')}>
-                <span className="truncate text-till-body font-semibold">{ITEMS[i % ITEMS.length]}</span>
+              <div key={i} className={cn('flex flex-col justify-end gap-1 overflow-hidden rounded-[var(--radius-sm)] border border-border bg-card p-2',
+                card === 'S' ? (top ? 'h-28' : 'h-16') : card === 'M' ? (top ? 'h-36' : 'h-24') : top ? 'h-52' : 'h-40')}>
+                {top && <Shot i={i} className="w-full flex-1" />}
+                <span className="flex min-w-0 items-center gap-2">
+                  {side && <Shot i={i} className={card === 'L' ? 'h-12 w-12' : card === 'M' ? 'h-9 w-9' : 'h-7 w-7'} />}
+                  <span className="truncate text-till-body font-semibold">{ITEMS[i % ITEMS.length]}</span>
+                </span>
                 <span className="text-till-lead font-bold">{price(i)}</span>
               </div>
             ))}
@@ -65,7 +79,7 @@ function Body({ area, card }: { area: Area; card: string }) {
   )
 }
 
-function Section({ area, card, style, short, size }: { area: Area; card: string; style: object; short: boolean; size: string }) {
+function Section({ area, card, pic, style, short, size }: { area: Area; card: string; pic: string; style: object; short: boolean; size: string }) {
   return (
     <div className={cn('relative flex min-h-0 flex-col overflow-hidden', area !== 'cat' && 'rounded-[var(--radius)] border border-border bg-card')} style={style}>
       {/* Its own row, so the labels never cover the sample words. */}
@@ -73,7 +87,7 @@ function Section({ area, card, style, short, size }: { area: Area; card: string;
         <span className="rounded-pill bg-foreground px-3 py-1 text-xl font-bold text-background">{AREA_NAME[area]}</span>
         <span className="rounded-pill bg-brand px-3 py-1 text-xl font-bold tabular-nums text-brand-foreground">{size}</span>
       </span>
-      <div className="min-h-0 flex-1"><Body area={area} card={card} /></div>
+      <div className="min-h-0 flex-1"><Body area={area} card={card} pic={pic} /></div>
       {short && <span className="absolute inset-x-3 bottom-3 rounded-[var(--radius-sm)] bg-danger px-3 py-2 text-center text-xl font-bold text-background">Too short for {AREA_NAME[area]}</span>}
     </div>
   )
@@ -145,14 +159,14 @@ export function LayoutPreview({ w, h, layout, onChange }: { w: number; h: number
                   onDrag={(d) => onChange({ ...layout, fr: dragBar(layout.fr, i, d / scale, inner, mins) })} />}
                 <div className="flex min-h-0 flex-col" style={{ width: layout.fr[i] * inner }}>
                   {col.length === 1 ? (
-                    <Section area={col[0]} card={layout.card} style={{ flex: 1 }} short={false} size={sizeOf(i)} />
+                    <Section area={col[0]} card={layout.card} pic={layout.pic || 'side'} style={{ flex: 1 }} short={false} size={sizeOf(i)} />
                   ) : (
                     <>
-                      <Section area={col[0]} card={layout.card} style={{ height: split * hIn }} short={split * hIn < SHORT[col[0]]}
+                      <Section area={col[0]} card={layout.card} pic={layout.pic || 'side'} style={{ height: split * hIn }} short={split * hIn < SHORT[col[0]]}
                         size={`${sizeOf(i)} · ${Math.round(split * hIn)} px high`} />
                       <Bar vertical={false} label={`Between ${AREA_NAME[col[0]]} and ${AREA_NAME[col[1]]}`}
                         onDrag={(d) => onChange({ ...layout, split: Math.min(0.8, Math.max(0.2, split + d / scale / hIn)) })} />
-                      <Section area={col[1]} card={layout.card} style={{ flex: 1 }} short={(1 - split) * hIn < SHORT[col[1]]}
+                      <Section area={col[1]} card={layout.card} pic={layout.pic || 'side'} style={{ flex: 1 }} short={(1 - split) * hIn < SHORT[col[1]]}
                         size={`${sizeOf(i)} · ${Math.round((1 - split) * hIn)} px high`} />
                     </>
                   )}
