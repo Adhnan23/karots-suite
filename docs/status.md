@@ -25,7 +25,9 @@ what's missing, else "picture missing"; the copy folder copies / fetches them; S
 automatic backups' `pictures/`; the program finds `uploads/` beside itself for Setup's CLI. Cloud and the Data
 page's Download: data only (user). Pruning skips pictures under an hour old (a backup may still be writing).
 Noticed: `TestBattlePowerCutBackups` can fail with every plugin compiled in (Repairs adds its config row at start, so
-a cut before the restore reads as "half") — passes core-only and alone. **Next: (4) variants** (design talk first).
+a cut before the restore reads as "half") — passes core-only and alone. **Next session: (4) variants** (design talk first). User's input (2026-11-30): options can nest and aren't
+always a full grid — phone cases: models × colours, usually the same colours for every model, but some models (iPhone)
+have their own colour set. Design for shared values with per-parent exceptions; every leaf a real product.
 
 **DONE 2026-11-30 — Food plugin, stage 1 (not released yet).** Rules `docs/rules/plugins/food.md` (FOOD-1–16), guide
 `docs/guide/plugins/food.md`. **Simple first**: kitchen items (core **Not for sale**, SALE-57) bought with **Kitchen
