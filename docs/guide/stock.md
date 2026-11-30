@@ -10,6 +10,12 @@ stock-take, intake and conversions. Admins and managers can use it on a phone to
 - **New product:** name (in English and in Sinhala or Tamil if you like), barcode (one or more),
   category, unit, cost, price, wholesale price and reorder level.
   Packs (a card of 10) and extra barcodes can be added while creating it, or later.
+- **Fields to show** (admin, at the foot of the product form): switch off what your shop never uses
+  (local name, wholesale, tax, supplier, reorder level, other barcodes, packs, serials and warranty, not for
+  sale, a plugin's section) and set what a new product starts with: tax, preferred supplier, reorder level,
+  serials, warranty months, not for sale. It's for the whole shop. A hidden field keeps what it has, and shows
+  anyway on a product that has it filled in, so a wholesale price is never out of sight; the form says how
+  many fields are hidden. Name, category, unit, prices and barcode always show.
 - **Packs:** a product can sell whole or loose, such as a card of 10 tablets, a ream of 500
   sheets or a 25 kg sack. The till asks "loose or pack?" and stock is kept in the smallest unit.
   A pack holds a whole number of them.

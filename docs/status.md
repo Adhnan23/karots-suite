@@ -6,6 +6,14 @@ battle report). The catalogue and the Onboard / Shelf apps keep their own detail
 
 ## Now (2026-11-30)
 
+**DONE 2026-11-30 — Fields to show on the product form (not released).** Rules FORM-1–5 (`docs/rules/stock.md`):
+the shop's admin hides optional fields (core + plugin sections by slot key; the slot gained `label` + `useFilled`) and
+sets new-product defaults (tax, supplier, reorder, serials, warranty, not for sale — `ProductRequest.notForSale` on
+create); `settings.product_form` (00047); a hidden field holding a non-default value shows on edit. Defaults fill
+only the Suite's product form (import, quick item, intake, apps unchanged). Guide: `docs/guide/stock.md` Products.
+Tests: battle `TestFORM1/2`, Vitest `formFields.test.ts`, e2e `product-form-fields.spec.ts`. **Next: (2) the product
+picture field.**
+
 **DONE 2026-11-30 — Food plugin, stage 1 (not released yet).** Rules `docs/rules/plugins/food.md` (FOOD-1–16), guide
 `docs/guide/plugins/food.md`. **Simple first**: kitchen items (core **Not for sale**, SALE-57) bought with **Kitchen
 buy** (Market = paid in full, or any supplier on credit; straight to the kitchen, no Sell / Expires boxes), the Food
@@ -23,7 +31,7 @@ A plugin is one per process: never build two shops in one test binary at once (a
 **Dev server** (`make dev`): `suite_db` = fake **Kottu Corner** (Admin 0771234567/1234, Cashier 0771111111/1111),
 plugins on with `make plugins P=all` (run `make core-only` before committing). Iman's reset shop is in
 `/mnt/nvme_512GB/karots/db-dumps/suite_db-before-food-20261130-1248.dump`.
-**Next session(s) (user, 2026-11-30): core changes, not Food stage 2 — (1) Fields to show on the product form, (2) the product picture field, (3) local backups carry pictures, (4) variants (likely a session or two of their own), then Onboard and Karots Shelf in the same session if time is left, (5) then Food stage 2 on the same till picker.** **Pictures (user, decided):** the cashier menu stays as it is; the picture is a **product field** (the tile shows product picture → menu emoji → first letter), and the product form gets **Fields to show** like Onboard's (switch optional fields — picture, local name, packs, wholesale, plugin sections… — hidden fields keep their values; per device unless decided otherwise). Picture files go in `uploads/` like the others (user); **local backups include them, the cloud backup doesn't, and only new / changed pictures are added** (one picture store beside the backups, each picture once, each backup lists what it needs; rules + power-cut tests); a missing file → the till tile falls back quietly, admin shows "picture missing". Then **pictures in core** (user's idea: pictures on the till's
+**Next session(s) (user, 2026-11-30): core changes, not Food stage 2 — (1) Fields to show on the product form (done), (2) the product picture field, (3) local backups carry pictures, (4) variants (likely a session or two of their own), then Onboard and Karots Shelf in the same session if time is left, (5) then Food stage 2 on the same till picker.** **Pictures (user, decided):** the cashier menu stays as it is; the picture is a **product field** (the tile shows product picture → menu emoji → first letter), and the product form gets **Fields to show** like Onboard's (switch optional fields — picture, local name, packs, wholesale, plugin sections… — hidden fields keep their values; per device unless decided otherwise). Picture files go in `uploads/` like the others (user); **local backups include them, the cloud backup doesn't, and only new / changed pictures are added** (one picture store beside the backups, each picture once, each backup lists what it needs; rules + power-cut tests); a missing file → the till tile falls back quietly, admin shows "picture missing". Then **pictures in core** (user's idea: pictures on the till's
 cashier menu tiles, read by the Customer screen, Food's dish photos, Dining's menus, Pocket); open: backups (uploads/
 isn't backed up today), thumbnails, Pocket offline, sources (product page, Shelf camera, Catalogue). Then the till flow (user): tapping a dish opens a picker
 like Which price? — sizes, add-ons, quick notes, custom price; only dishes with options open it, the usual size is
