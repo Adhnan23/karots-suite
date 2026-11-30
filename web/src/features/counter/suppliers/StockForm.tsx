@@ -20,9 +20,11 @@ import { blankCheque, ChequeLines, chequesReady, chequesTotal, toChequeLines, ty
 import { PAY_METHODS, type PayMethod } from '@/lib/payMethods'
 
 /** Take in a delivery (walk-in or against an order) or place an order. outOnArrival
- * (walk-in only) says which lines of frozen products go straight out (STK-25). */
-export function StockForm({ mode, supplier, orderId, outOnArrival }: {
+ * (walk-in only) says which lines of frozen products go straight out (STK-25);
+ * prepare runs first with the lines' products (a caller setting them up). */
+export function StockForm({ mode, supplier, orderId, outOnArrival, prepare }: {
   mode: 'receive' | 'order'; supplier: SupplierView; orderId: number | null; outOnArrival?: (productId: number) => boolean
+  prepare?: (productIds: number[]) => Promise<void>
 }) {
   const cfg = useSuspenseQuery(configQuery).data
   const qc = useQueryClient()
@@ -67,6 +69,7 @@ export function StockForm({ mode, supplier, orderId, outOnArrival }: {
         setPlaced(await api<SupplierOrder>(`/till/suppliers/${supplier.id}/order`, { json: body }))
         toast.success(`Order placed with ${supplier.name}`)
       } else {
+        if (prepare) await prepare(sent.map((l) => l.productId))
         const body: ReceiveRequest = {
           invoiceNo: invoice, notes, lines: orderId || !outOnArrival ? sent : sent.map((l) => outOnArrival(l.productId) ? { ...l, outOnArrival: true } : l), keepRemainder: keepRest && short, deferDrawerKick: !cfg.askToPrint,
           discount: disc, discountType: discType, pay: { amount: pay, method: payMethod, lockerId: num(payFrom), cheques: byCheque ? toChequeLines(cheques) : undefined },
