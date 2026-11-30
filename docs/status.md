@@ -30,7 +30,9 @@ always a full grid — phone cases: models × colours, usually the same colours 
 have their own colour set. Design for shared values with per-parent exceptions; every leaf a real product. Decided: **2 levels at most**; the
 till picks **one level at a time**; each variant is its own product named family + values ("Atlas whiteboard marker
 Blue", "Phone case S22 Black"). Careful with the products sheet import / export and stock-take / count sheets (user):
-each variant a row, with a family column so a sheet round-trips.
+each variant a row, with a family column so a sheet round-trips. Renaming the family renames every variant. A variant
+needn't have a barcode (only one made by hand); when a maker prints one barcode for every variant, the shop gives
+that code to the **family**, and scanning it at the till opens the picker.
 
 **DONE 2026-11-30 — Food plugin, stage 1 (not released yet).** Rules `docs/rules/plugins/food.md` (FOOD-1–16), guide
 `docs/guide/plugins/food.md`. **Simple first**: kitchen items (core **Not for sale**, SALE-57) bought with **Kitchen
