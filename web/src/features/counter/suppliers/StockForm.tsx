@@ -106,7 +106,7 @@ export function StockForm({ mode, supplier, orderId, outOnArrival, prepare, payI
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <LineEditor lines={shown} onChange={setLines} withPrices={mode === 'receive'} sym={sym} fromOrder={orderId !== null} />
+      <LineEditor lines={shown} onChange={setLines} withPrices={mode === 'receive'} sym={sym} fromOrder={orderId !== null} shelf={!outOnArrival} />
       <footer className="flex flex-col gap-3 border-t border-border p-4">
         {mode === 'receive' ? (
           <>

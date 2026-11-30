@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { figuresQuery, kitchenQuery, profitQuery, refreshFood, reviewsQuery, settingsQuery, type Kind, type Line, type Review as Closed, type Week } from './api'
 import { CountSheet } from './CountSheet'
 import { Learning } from './Learning'
-import { isOver, periodLabel, periodOf, step, today } from './period'
+import { isOver, periodLabel, periodOf, periodShort, step, today } from './period'
 import { CHIP } from './ui'
 
 /** Food's page for a week or month (FOOD-14, FOOD-15): what was spent on the kitchen,
@@ -95,7 +95,7 @@ function Trend({ kind, from, sym }: { kind: Kind; from: string; sym: string }) {
           <div key={p.from} className="flex flex-col items-center gap-1" title={weeks[i].data ? `used ${money(sym, weeks[i].data!.used)} of ${money(sym, weeks[i].data!.foodSales)}` : undefined}>
             <small className="tabular-nums text-[11px]">{vals[i] !== null ? `${Math.round(vals[i]!)}%` : '—'}</small>
             <span className={cn('w-full rounded-[var(--radius-sm)]', i === 7 ? 'bg-brand' : 'bg-muted-foreground/40')} style={{ height: `${Math.max(4, ((vals[i] ?? 0) / top) * 56)}px` }} />
-            <small className="whitespace-nowrap text-[10px] text-faint">{periodLabel(kind, p.from, p.to).split(' – ')[0]}</small>
+            <small className="whitespace-nowrap text-[10px] text-faint">{periodShort(kind, p.from, p.to)}</small>
           </div>
         ))}
       </div>

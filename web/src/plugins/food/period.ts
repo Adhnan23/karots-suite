@@ -24,10 +24,16 @@ export const isOver = (to: string, today: string) => to < today
 
 export const today = () => iso(new Date())
 
-/** "24 – 30 Nov" / "November 2026". */
+/** "Nov 23 – 29" (or "23–29 Nov", as the shop's language writes a range) / "November 2026". */
 export function periodLabel(kind: Kind, from: string, to: string): string {
   const a = parse(from), b = parse(to)
   if (kind === 'month') return a.toLocaleDateString([], { month: 'long', year: 'numeric' })
-  const day = (x: Date, month: boolean) => x.toLocaleDateString([], month ? { day: 'numeric', month: 'short' } : { day: 'numeric' })
-  return `${day(a, a.getMonth() !== b.getMonth())} – ${day(b, true)}`
+  return new Intl.DateTimeFormat([], { day: 'numeric', month: 'short' }).formatRange(a, b)
+}
+
+/** A trend bar's label: the week's first day (its month too when the week crosses one) / the month. */
+export function periodShort(kind: Kind, from: string, to: string): string {
+  const a = parse(from), b = parse(to)
+  if (kind === 'month') return a.toLocaleDateString([], { month: 'short' })
+  return a.toLocaleDateString([], a.getMonth() !== b.getMonth() ? { day: 'numeric', month: 'short' } : { day: 'numeric' })
 }

@@ -24,11 +24,13 @@ const dec = (v: string) => v.replace(/[^\d.]/g, '')
 
 /** The delivery / order lines: scan or search to add, type the numbers in place.
  * The admin passes `onAdd` (prefill a line, e.g. its current cost) and `current`
- * (each product's cost and price now), which turns on the margin guard. */
-export function LineEditor({ lines, onChange, withPrices, sym, fromOrder, onAdd, current }: {
+ * (each product's cost and price now), which turns on the margin guard. shelf={false}: the goods
+ * never reach a shelf (they go straight out, STK-25), so there's no selling price or expiry to type. */
+export function LineEditor({ lines, onChange, withPrices, sym, fromOrder, onAdd, current, shelf = true }: {
   lines: StockLine[]; onChange: (l: StockLine[]) => void; withPrices: boolean; sym: string; fromOrder: boolean
-  onAdd?: (p: TillProduct) => Promise<Partial<StockLine>>; current?: Record<number, Current>
+  onAdd?: (p: TillProduct) => Promise<Partial<StockLine>>; current?: Record<number, Current>; shelf?: boolean
 }) {
+  const wide = shelf ? 'md:grid-cols-[minmax(0,1fr)_112px_52px_76px_76px_24px]' : 'md:grid-cols-[minmax(0,1fr)_112px_52px_76px_24px]'
   const [q, setQ] = useState('')
   const [newName, setNewName] = useState<string | null>(null)
   const qc = useQueryClient()
@@ -75,9 +77,9 @@ export function LineEditor({ lines, onChange, withPrices, sym, fromOrder, onAdd,
       </div>
       {newName !== null && <NewProduct key={newName} name={newName} wanted={!withPrices} onDone={(p, cost) => { setNewName(null); setQ(''); if (p) void add(p, cost) }} />}
       <div className={cn('items-center gap-1.5 px-1 pb-1 text-[11.5px] font-semibold text-muted-foreground',
-        withPrices ? 'hidden md:grid md:grid-cols-[minmax(0,1fr)_112px_52px_76px_76px_24px]' : 'grid grid-cols-[minmax(0,1fr)_112px_24px]')}>
+        withPrices ? cn('hidden md:grid', wide) : 'grid grid-cols-[minmax(0,1fr)_112px_24px]')}>
         <span>Item</span><span className="text-right">Qty</span>
-        {withPrices && <><span className="text-right">Free</span><span className="text-right">Cost</span><span className="text-right">Sell</span></>}
+        {withPrices && <><span className="text-right">Free</span><span className="text-right">Cost</span>{shelf && <span className="text-right">Sell</span>}</>}
         <span />
       </div>
       <ul aria-label="Lines" className="flex min-h-0 flex-1 flex-col gap-1 overflow-auto pb-2">
@@ -85,8 +87,8 @@ export function LineEditor({ lines, onChange, withPrices, sym, fromOrder, onAdd,
         {lines.map((l, i) => (
           <li key={l.productId} className="rounded-[var(--radius-sm)] bg-muted px-2 py-1.5">
            {/* Phone (admin at 360px): name + remove on top, the four numbers under it with captions. */}
-           <div className={cn('grid items-center gap-1.5', withPrices ? 'grid-cols-[repeat(4,minmax(0,1fr))_24px] md:grid-cols-[minmax(0,1fr)_112px_52px_76px_76px_24px]' : 'grid-cols-[minmax(0,1fr)_112px_24px]')}>
-            <span className={cn('min-w-0', withPrices && 'col-span-4 md:col-span-1')}>
+           <div className={cn('grid items-center gap-1.5', withPrices ? cn(shelf ? 'grid-cols-[repeat(4,minmax(0,1fr))_24px]' : 'grid-cols-[repeat(3,minmax(0,1fr))_24px]', wide) : 'grid-cols-[minmax(0,1fr)_112px_24px]')}>
+            <span className={cn('min-w-0', withPrices && (shelf ? 'col-span-4' : 'col-span-3'), withPrices && 'md:col-span-1')}>
               <b className="block truncate text-[13px]">{l.name}</b>
               {l.ordered && <small className="text-muted-foreground tabular-nums">ordered {qtyText(l.ordered)}</small>}
               {l.ordered && num(l.quantity) * lineSize(l) !== num(l.ordered) && (
@@ -103,7 +105,7 @@ export function LineEditor({ lines, onChange, withPrices, sym, fromOrder, onAdd,
                 <Cell caption="Free" on><input aria-label={`Free ${l.name}`} inputMode="decimal" placeholder="0" value={l.freeQty} onChange={(e) => set(i, { freeQty: dec(e.target.value) })} className={CELL} /></Cell>
                 <Cell caption="Cost" on><input aria-label={`Cost of ${l.name}`} inputMode="decimal" placeholder="cost" value={l.costPrice} onChange={(e) => set(i, { costPrice: dec(e.target.value) })}
                   className={cn(CELL, !(num(l.costPrice) > 0) && 'border-warning')} /></Cell>
-                <Cell caption="Sell" on><input aria-label={`Selling price of ${l.name}`} inputMode="decimal" placeholder="same" value={l.sellingPrice} onChange={(e) => set(i, { sellingPrice: dec(e.target.value) })} className={CELL} /></Cell>
+                {shelf && <Cell caption="Sell" on><input aria-label={`Selling price of ${l.name}`} inputMode="decimal" placeholder="same" value={l.sellingPrice} onChange={(e) => set(i, { sellingPrice: dec(e.target.value) })} className={CELL} /></Cell>}
               </>
             )}
            </div>
@@ -113,8 +115,10 @@ export function LineEditor({ lines, onChange, withPrices, sym, fromOrder, onAdd,
                 <input aria-label={`Discount on ${l.name}`} inputMode="decimal" placeholder="0" value={l.discount} onChange={(e) => set(i, { discount: dec(e.target.value) })} className={cn(CELL, 'h-7 w-16')} />
                 <Seg label={`Discount type for ${l.name}`} value={l.discountType === 'percent' ? 'percent' : 'fixed'} onChange={(t) => set(i, { discountType: t })}
                   options={[['fixed', `${sym}/${lineSize(l) > 1 ? 'pack' : 'unit'}`], ['percent', '%']]} />
-                <span className="ml-2">Expires</span>
-                <input type="date" aria-label={`Expiry of ${l.name}`} value={l.expiryDate} onChange={(e) => set(i, { expiryDate: e.target.value })} className={cn(FIELD, 'h-7 w-[140px] px-2 text-[12px]')} />
+                {shelf && <>
+                  <span className="ml-2">Expires</span>
+                  <input type="date" aria-label={`Expiry of ${l.name}`} value={l.expiryDate} onChange={(e) => set(i, { expiryDate: e.target.value })} className={cn(FIELD, 'h-7 w-[140px] px-2 text-[12px]')} />
+                </>}
                 {lineGross(l) > 0 && (
                   <b className="ml-auto text-[13px] text-foreground tabular-nums">
                     {lineDiscount(l) > 0 && <s className="mr-1.5 font-normal text-muted-foreground">{money(sym, lineGross(l))}</s>}
