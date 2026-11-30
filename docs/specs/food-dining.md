@@ -20,6 +20,12 @@ charge; some use own riders, some PickMe / Uber Eats. Prices differ by how you e
 person takes the order, real chefs in the back (stations, or a head chef handing out work), bill brought to the table,
 tips. Courses (starters, mains, desserts, extras like soda).
 
+**The small shop's setup (user, 2026-11-30): one PC and the application — no printer, no barcodes.** The till already
+works that way: with Settings → "Ask before printing" on, a sale ends on the change and *Start next sale (Enter)*,
+and nothing prints unless asked (`SaleComplete.tsx`); items are tapped from the cashier menu. So stages 1–2 need no
+printer, and kitchen slips (stage 3) are optional for such a shop: its cash is held by Blind close and its
+ingredients by the review; a kitchen screen (stage 6) is its "no slip, no food" if it ever wants one.
+
 ## What leaks money (both kinds)
 
 1. **Cash at the till** — the cashier is fully responsible for the drawer.
@@ -139,6 +145,9 @@ picks Food's till features up from its own side (AGENTS hard rule), with a route
 | 4 | Dining: tables, waiter role + phone page, courses, bill at the table, service charge | the restaurant |
 | 5 | Dining: QR ordering over guest Wi-Fi, LankaQR | the restaurant |
 | 6 | Kitchen screen, menu screens | if asked |
+
+**Demo Room (user, 2026-11-30):** once Food and Dining are built and fully verified, two built-in food shops: a
+**small restaurant** (one PC, no printer, Food) and a **fancy one** (Food + Dining, kitchen printers, tables, QR).
 
 ## Open (asked when their stage comes)
 

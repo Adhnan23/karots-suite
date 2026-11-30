@@ -39,6 +39,7 @@ cash on hand) · **Slip** (the CR- receipt) · **Faults** (power cut, twice, two
 | Close, counted cash banked | DRAW-9,11 | — e | DRAW-12,13 | — d | DRAW-1,7 | CF-4 | LOCK-4 | DRAW-7,8 |
 | Close, counted only | DRAW-9 | — e | DRAW-12 | — d | DRAW-1,7 | CF-2 | LOCK-4 | DRAW-7,8 |
 | Close for them (admin) | DRAW-8 | — e | DRAW-12,13 | — d | DRAW-1,7 | CF-4 | LOCK-4 | DRAW-8 |
+| Blind cashier: selling, moves, close, X / Z, Pocket | DRAW-21 | DRAW-23 | — e | — d | DRAW-22 | — h | DRAW-21 | DRAW-21 |
 | Left open past the day (stale) | DRAW-15 | — e | — e | — d | DRAW-1 | CF-1 | — f | DRAW-7 |
 | Locker made with an opening balance | LOCK-10 | LOCK-10 | — e | — d | — h | CF-3 | — f | — i |
 | Locker → locker transfer | LOCK-2 | LOCK-1 | LOCK-6,11 | — d | — h | CF-1 | LOCK-4 | LOCK-1 |
@@ -117,6 +118,19 @@ cash on hand) · **Slip** (the CR- receipt) · **Faults** (power cut, twice, two
 - **DRAW-20** The sign-in page (public: anyone at the counter or on the shop's network sees it) shows when a till
   was last closed — the time only, the latest close of any till. Never an amount, a count of sales or who closed
   it; nothing at all when no till was ever closed. *User, 2026-11-26. example.*
+
+- **DRAW-21** A **blind** cashier (Users → Blind close; never an admin or manager) is never told the drawer's
+  expected cash, nor anything it can be worked out from (cash sales, change, pay-ins, withdrawals, refunds, expenses
+  from the till, the drawer's running total), while selling, moving money, reading an X / Z or closing — on the till,
+  the counter, Pocket Cashier (online and its offline copy), a printed slip, or any answer the server sends them. What
+  they typed themselves (their opening and closing counts) they may see. The server hides it, not only the screen.
+  *User, 2026-11-30 (Food stage 1). example, Playwright.*
+- **DRAW-22** A blind cashier's close stores opening, counted, expected and the difference exactly as any close
+  (DRAW-1, DRAW-7, DRAW-8); they see the difference afterwards only while Settings → Till & cash → "Show over / short
+  after the count" is on. Admins and managers always see every figure (Tills, the Z report, Close for them).
+  Ticking or unticking someone changes no stored figure. *User, 2026-11-30. example, ledgercheck (DRAW-1 unchanged).*
+- **DRAW-23** A refusal for a blind cashier never names an amount ("the till hasn't enough cash for this", not "the
+  till only has Rs …"); what is refused is unchanged (DRAW-3, DRAW-16). *example.*
 
 ### Lockers and moves
 

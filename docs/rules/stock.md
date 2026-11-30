@@ -50,6 +50,7 @@ cut, sent twice).
 | Lot price / expiry / cost edited | STK-20 | STK-20 | STK-20 | — c | STK-20 | STK-22 | — e |
 | Freeze / freeze the shop | STK-12 | — c | — c | — c | STK-12 | STK-12 | — e |
 | Put out for sale (frozen) | STK-12 | STK-6 | STK-12 | STK-3 | STK-12 | STK-12 | STK-23 |
+| Delivery straight out (a frozen line marked out on arrival) | STK-25 | STK-2,25 | STK-25 | — a | — d | STK-22 | STK-23 |
 | Unfreeze (with what's out) / unfreeze the shop | STK-12 | STK-2 | STK-12 | — a | — d | STK-12 | — e |
 | Warranty replacement shipped | STK-19 | STK-6 | STK-19 | STK-3 | — d | STK-8 | STK-23 |
 | Product merged into another | STK-16 | STK-16 | STK-16 | — a | — d | STK-22 | — e |
@@ -157,6 +158,10 @@ cut, sent twice).
   refused beyond on hand); unfreezing adds what's out for sale now as a to_shelf lot at the product's cost. Freezing
   and unfreezing the shop change no stock. to_shelf is neither a loss nor an adjustment: no report sums it. A frozen
   product never shows as low. *example, machine.*
+- **STK-25** A walk-in delivery line of a frozen product marked **out on arrival** goes into storage and straight out
+  (to_shelf) in the same transaction as the delivery and its payment: storage ends where it started, the to_shelf
+  movement carries the line's full quantity and worth (its lot's cost), the purchase and supplier balance are as
+  for any delivery (area 5). Refused for a product that isn't frozen. *Food stage 1, 2026-11-30. example, fault.*
 
 ### Elsewhere
 

@@ -45,6 +45,7 @@ top-up) · **Agree** (two reports showing the same thing show the same number).
 | Recovery (any outcome), its undo | RPT-9 | — b | — b | — c | — a | — a | RPT-22 | RPT-33 |
 | Delivery, goods sent back, supplier credit | — d | — b | — b | — c | — a | — a | RPT-21 | RPT-34 |
 | Supplier payment, discount received, cheque | RPT-8,9 | — b | — b | — c | — a | — a | RPT-20,21 | RPT-34 |
+| A plugin's P&L line (income or cost) | RPT-39 | — b | — b | — c | — a | — a | RPT-39 | — b |
 | Locker interest | RPT-9 | — b | — b | — c | — a | — a | — a | — b |
 | Till over / short, withdrawal, pay-in | RPT-9 | — b | — b | ZR-3,4 | — a | — a | RPT-23 | — b |
 | Stock on hand, lots, frozen stock | — d | — b | — b | — c | — a | — a | RPT-24 | — b |
@@ -89,6 +90,9 @@ top-up) · **Agree** (two reports showing the same thing show the same number).
   in (users' Q5), and + Add batch / intake with no bill (Q6) — *found 2026-11-20: each was booked as profit by its
   whole worth; migration 00042 marks the old rows.* A `to_shelf` move is none of
   these (STK-24).
+- **RPT-39** A plugin's P&L line (Finance) adds to net profit with its own sign and shows with it: an income
+  "+ Rs 1,200", a cost "− Rs 1,200" — never "+ −1,200". A line of 0 isn't shown. Core never names the plugin.
+  *Food stage 1, 2026-11-30 (Food's "Kitchen used beyond the recipes"). example.*
 
 ### By time and peak hours
 

@@ -154,8 +154,8 @@ file for offline. Not in stage 1's first cut; the plan says when.
 
 ### Docs, demo, legal (when built)
 `docs/guide/plugins/food.md`, README plugin table, `shots.spec.ts` — which needs a **food shop in the Demo Room**
-(a sixth built-in shop: a small barotta / tea shop's year: ingredients put out, market buys, recipes drifting,
-reviews closed). Price in Shop Rules §15: **ask the user.**
+(user: after Food and Dining are built and fully verified, two food shops — a small restaurant and a fancy one;
+see food-dining.md). Stage 1's guide shots come from the dev shop until then. Price in Shop Rules §15: **ask the user.**
 
 ### Not in stage 1
 Menu sizes / add-ons / order types / prices per type (stage 2), kitchen slips, printer roles, open bills, delivery
