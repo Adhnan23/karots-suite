@@ -3,33 +3,24 @@ package customerscreen
 import (
 	"bytes"
 	"errors"
-	"image"
-	"image/draw"
-	"image/jpeg"
-	"image/png"
 	"io"
 	"path/filepath"
 	"strings"
 
-	xdraw "golang.org/x/image/draw"
-	_ "golang.org/x/image/webp" // decodes WebP uploads
+	"karots-suite/internal/uploads"
 )
 
 // The slideshow's limits (CSC-8).
 const (
 	maxVideo   = 50 << 20
-	maxPicture = 20 << 20 // what may be uploaded; it is stored scaled down
+	maxPicture = uploads.MaxPicture // what may be uploaded; it is stored scaled down
 	maxTotal   = 500 << 20
 	maxPx      = 1920
 )
 
 var errMedia = errors.New("that file isn't a picture (PNG, JPEG, WebP) or a video (MP4, WebM)")
 
-// errPictureSize: more than maxPixels, read from the picture's header before anything is decoded (a small
-// file could otherwise take gigabytes of a 2 GB shop PC's memory).
-var errPictureSize = errors.New("that picture is too large — 40 megapixels at most (e.g. 8000 × 5000)")
-
-const maxPixels = 40_000_000
+var errPictureSize = uploads.ErrPictureSize
 
 // videoExt names a video by its first bytes and its file name, which must agree: MP4 has an ftyp box
 // at byte 4, WebM starts with the EBML mark. "" = not a video we play.
@@ -44,48 +35,13 @@ func videoExt(head []byte, name string) string {
 	return ""
 }
 
-// scalePicture decodes a PNG / JPEG / WebP, scales it to fit maxPx and re-encodes it: JPEG, or PNG when
-// it has see-through parts.
-func scalePicture(src []byte) (out []byte, ext string, err error) {
-	cfg, _, err := image.DecodeConfig(bytes.NewReader(src))
-	if err != nil {
-		return nil, "", errMedia
+// scalePicture is core's (uploads.ScalePicture) at the slideshow's size, with the slideshow's own words.
+func scalePicture(src []byte) ([]byte, string, error) {
+	out, ext, err := uploads.ScalePicture(src, maxPx)
+	if errors.Is(err, uploads.ErrNotPicture) {
+		err = errMedia
 	}
-	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width*cfg.Height > maxPixels {
-		return nil, "", errPictureSize
-	}
-	img, _, err := image.Decode(bytes.NewReader(src))
-	if err != nil {
-		return nil, "", errMedia
-	}
-	b := img.Bounds()
-	w, h := b.Dx(), b.Dy()
-	if w <= 0 || h <= 0 {
-		return nil, "", errMedia
-	}
-	if w > maxPx || h > maxPx {
-		nw, nh := maxPx, h*maxPx/w
-		if h > w {
-			nw, nh = w*maxPx/h, maxPx
-		}
-		dst := image.NewRGBA(image.Rect(0, 0, nw, nh))
-		xdraw.CatmullRom.Scale(dst, dst.Bounds(), img, b, draw.Src, nil)
-		img = dst
-	}
-	var buf bytes.Buffer
-	if opaque(img) {
-		err, ext = jpeg.Encode(&buf, img, &jpeg.Options{Quality: 88}), "jpg"
-	} else {
-		err, ext = png.Encode(&buf, img), "png"
-	}
-	return buf.Bytes(), ext, err
-}
-
-func opaque(img image.Image) bool {
-	if o, ok := img.(interface{ Opaque() bool }); ok {
-		return o.Opaque()
-	}
-	return false
+	return out, ext, err
 }
 
 // readHead reads up to n bytes and gives back a reader that still starts at the beginning.

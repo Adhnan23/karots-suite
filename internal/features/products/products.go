@@ -40,6 +40,8 @@ type Product struct {
 	// StockFrozen: sales don't touch its stock (the front shelf isn't counted); since StockFrozenAt.
 	StockFrozen   bool       `db:"stock_frozen"    json:"stock_frozen"`
 	StockFrozenAt *time.Time `db:"stock_frozen_at" json:"stock_frozen_at,omitempty"`
+	// PictureURL: the product's picture in uploads/products ("" = none, PIC-1).
+	PictureURL string `db:"picture_url" json:"picture_url"`
 	// NotForSale: used in the shop, never offered to sell (SALE-57).
 	NotForSale          bool      `db:"not_for_sale" json:"not_for_sale"`
 	PreferredSupplierID *int64    `db:"preferred_supplier_id" json:"preferred_supplier_id,omitempty"`
@@ -115,6 +117,9 @@ type CreateInput struct {
 	// NotForSale makes a new stocked product start not for sale (the product form's
 	// shop default, FORM-2); a service ignores it. Insert only.
 	NotForSale bool `json:"-" form:"-"`
+	// PictureURL: nil = keep (an app that doesn't know pictures), "" = none, else an
+	// uploads/products address (checked at the API, PIC-1).
+	PictureURL *string `json:"-" form:"-"`
 }
 
 type UpdateInput = CreateInput

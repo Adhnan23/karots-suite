@@ -267,6 +267,11 @@ export interface AdminProductRow {
   stockSplit: string; // on hand as packs ("2 Cards + 10"), "" = no packs
   createdAt: string;
   meta: string; // a plugin's short line under the name ("Grade: B · Waterproof")
+  /**
+   * The product's picture (PIC-1): its address in uploads/products, and whether the file is gone (PIC-5).
+   */
+  picture?: string;
+  pictureMissing?: boolean;
 }
 /**
  * ProductBarcode is one of a product's codes for the form's Barcodes block: the
@@ -439,6 +444,7 @@ export interface ProductRequest {
   repriceStock: boolean;
   dupSourceName: string;
   notForSale?: boolean; // create only (FORM-2); edit uses /products/not-for-sale
+  picture?: string; // nil = keep, "" = none, else an upload's address (PIC-1)
   packs?: PackRequest[]; // create only
   barcodes?: string[]; // create only: extra codes
   extra?: { [key: string]: unknown };
@@ -446,7 +452,11 @@ export interface ProductRequest {
 /**
  * ProductSaved answers a product save; Message says what else happened (a
  * finished review item gets its past sale lines' cost corrected).
+ * PictureUploaded answers a product picture upload: its address, to save on the product.
  */
+export interface PictureUploaded {
+  url: string;
+}
 export interface ProductSaved {
   id: number /* int64 */;
   message: string;
@@ -4173,6 +4183,7 @@ export interface TillProduct {
    */
   lowStock: boolean;
   emoji: string;
+  picture?: string; // the product's picture address ("" = none, PIC-3)
   badges: string[];
   line?: string; // a plugin's short line under the name, "" = none
   suggestion?: SaleSuggestion;

@@ -46,6 +46,7 @@ type GroupProduct struct {
 	IsService    bool    `db:"is_service" json:"is_service"`
 	ReorderLevel int     `db:"reorder_level" json:"reorder_level"`
 	Emoji        *string `db:"emoji"              json:"emoji"`
+	PictureURL   string  `db:"picture_url"        json:"picture_url"`
 	SortOrder    int     `db:"sort_order"         json:"sort_order"`
 }
 
@@ -109,7 +110,7 @@ func (r *Repository) Products(ctx context.Context, groupID int64) ([]GroupProduc
 		       p.tax_rate, p.track_serial, p.warranty_months,
 		       u.abbreviation AS unit_abbr, u.allow_decimal AS unit_allow_decimal,
 		       COALESCE(s.quantity, 0) AS stock_qty, p.stock_frozen, p.not_for_sale, p.is_service, p.reorder_level,
-		       i.emoji, i.sort_order
+		       i.emoji, i.sort_order, p.picture_url
 		FROM product_group_items i
 		JOIN products p   ON p.id = i.product_id
 		JOIN units u      ON u.id = p.unit_id

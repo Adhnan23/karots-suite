@@ -14,6 +14,7 @@ func (h *handlers) registerAdmin(v1 *echo.Group) {
 	h.registerAdminCategories(g)
 	h.registerAdminProducts(g)
 	h.registerAdminProductForm(g)
+	h.registerAdminProductPicture(g)
 	h.registerAdminPacks(g)
 	h.registerAdminServices(g)
 	h.registerAdminGroups(g)

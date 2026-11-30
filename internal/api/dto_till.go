@@ -86,6 +86,7 @@ type TillProduct struct {
 	// LowStock: on hand is at or below the product's reorder level (none set = never).
 	LowStock   bool            `json:"lowStock"`
 	Emoji      string          `json:"emoji"`
+	Picture    string          `json:"picture,omitempty"` // the product's picture address ("" = none, PIC-3)
 	Badges     []string        `json:"badges"`
 	Line       string          `json:"line,omitempty"` // a plugin's short line under the name, "" = none
 	Suggestion *SaleSuggestion `json:"suggestion,omitempty"`

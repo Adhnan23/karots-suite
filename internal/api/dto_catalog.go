@@ -100,6 +100,10 @@ type AdminProductRow struct {
 	StockSplit   string           `json:"stockSplit"`             // on hand as packs ("2 Cards + 10"), "" = no packs
 	CreatedAt    string           `json:"createdAt"`
 	Meta         string           `json:"meta"` // a plugin's short line under the name ("Grade: B · Waterproof")
+
+	// The product's picture (PIC-1): its address in uploads/products, and whether the file is gone (PIC-5).
+	Picture        string `json:"picture,omitempty"`
+	PictureMissing bool   `json:"pictureMissing,omitempty"`
 }
 
 // ProductBarcode is one of a product's codes for the form's Barcodes block: the
@@ -254,6 +258,7 @@ type ProductRequest struct {
 	RepriceStock   bool                       `json:"repriceStock"`
 	DupSourceName  string                     `json:"dupSourceName"`
 	NotForSale     bool                       `json:"notForSale,omitempty"` // create only (FORM-2); edit uses /products/not-for-sale
+	Picture        *string                    `json:"picture,omitempty"`    // nil = keep, "" = none, else an upload's address (PIC-1)
 	Packs          []PackRequest              `json:"packs,omitempty"`      // create only
 	Barcodes       []string                   `json:"barcodes,omitempty"`   // create only: extra codes
 	Extra          map[string]json.RawMessage `json:"extra,omitempty" tstype:"{ [key: string]: unknown }"`
@@ -261,6 +266,11 @@ type ProductRequest struct {
 
 // ProductSaved answers a product save; Message says what else happened (a
 // finished review item gets its past sale lines' cost corrected).
+// PictureUploaded answers a product picture upload: its address, to save on the product.
+type PictureUploaded struct {
+	URL string `json:"url"`
+}
+
 type ProductSaved struct {
 	ID      int64  `json:"id"`
 	Message string `json:"message"`

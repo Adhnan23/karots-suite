@@ -43,7 +43,7 @@ func (h *handlers) registerAdminProducts(g *echo.Group) {
 
 func productRow(p products.Product) AdminProductRow {
 	return AdminProductRow{
-		ID: p.ID, Name: p.Name, NameLocal: strOr(p.NameLocal), Barcode: strOr(p.Barcode), Barcodes: barcodesOf(p), CategoryID: p.CategoryID, CategoryName: p.CategoryName,
+		ID: p.ID, Picture: p.PictureURL, Name: p.Name, NameLocal: strOr(p.NameLocal), Barcode: strOr(p.Barcode), Barcodes: barcodesOf(p), CategoryID: p.CategoryID, CategoryName: p.CategoryName,
 		UnitAbbr: p.UnitAbbr, CostPrice: dec2(p.CostPrice), SellingPrice: dec2(p.SellingPrice), Wholesale: dec2(p.WholesalePrice),
 		StockQty: p.StockQty.String(), ReorderLevel: p.ReorderLevel, ReorderAuto: p.ReorderAuto, Low: !p.IsService && p.IsLowStock(), IsActive: p.IsActive, IsService: p.IsService, StockFrozen: p.StockFrozen, NotForSale: p.NotForSale,
 		NeedsReview: p.NeedsReview, TrackSerial: p.TrackSerial, HasExpiry: p.HasExpiry, SupplierName: supplierName(p),
@@ -93,6 +93,7 @@ func (h *handlers) AdminProducts(c echo.Context) error {
 	for _, p := range rows {
 		r := productRow(p)
 		r.StockSplit = splits[p.ID]
+		r.PictureMissing = h.pictureMissing(p.PictureURL)
 		out.Items = append(out.Items, r)
 	}
 	if products.MetaProvider != nil && len(rows) > 0 {
@@ -130,6 +131,7 @@ func (h *handlers) AdminProduct(c echo.Context) error {
 		RuleSupplierName: p.RuleSupplierName, RuleSupplierWhy: p.RuleSupplierWhy,
 		ReorderAuto: p.ReorderAuto, ReorderStart: p.ReorderStart, ReorderCalc: calcView(calcOf(*p))}
 	out.FoldFrom = h.foldSource(c.Request().Context(), id)
+	out.PictureMissing = h.pictureMissing(p.PictureURL)
 	return c.JSON(http.StatusOK, out)
 }
 
@@ -153,7 +155,10 @@ func bindProductReq(c echo.Context, req ProductRequest) (products.CreateInput, P
 		Name: strings.TrimSpace(req.Name), NameLocal: optStr(req.NameLocal), Barcode: optStr(req.Barcode), CategoryID: req.CategoryID, UnitID: req.UnitID,
 		CostPrice: orZero(req.CostPrice), SellingPrice: orZero(req.SellingPrice), WholesalePrice: orZero(req.WholesalePrice), TaxRate: orZero(req.TaxRate),
 		ReorderLevel: req.ReorderLevel, TrackSerial: req.TrackSerial, WarrantyMonths: req.WarrantyMonths, RepriceStock: req.RepriceStock,
-		ReorderAuto: req.ReorderAuto, ReorderStart: req.ReorderStart, NotForSale: req.NotForSale,
+		ReorderAuto: req.ReorderAuto, ReorderStart: req.ReorderStart, NotForSale: req.NotForSale, PictureURL: req.Picture,
+	}
+	if req.Picture != nil && *req.Picture != "" && !productPicture.MatchString(*req.Picture) {
+		return in, req, apperr.Validation("that picture isn't one uploaded for a product")
 	}
 	if req.SupplierID > 0 {
 		in.PreferredSupplierID = &req.SupplierID

@@ -370,6 +370,7 @@ func toWriteRow(in CreateInput) (writeRow, error) {
 		IsService:         in.IsService,
 		Ingredient:        in.Ingredient,
 		NotForSale:        in.NotForSale,
+		Picture:           in.PictureURL,
 		PreferredSupplier: nilIfZero(in.PreferredSupplierID),
 	}, nil
 }
