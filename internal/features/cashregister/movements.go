@@ -91,7 +91,7 @@ func (s *Service) adjust(ctx context.Context, userID int64, in MovementInput, mt
 			}
 			if available := sess.OpeningCash.Add(cashSales).Add(adj); amt.GreaterThan(available) {
 				if !in.Remote {
-					return apperr.Validation("cannot withdraw more than the " + money.Display(available) + " currently in the drawer")
+					return apperr.ConflictCode(apperr.CodeTillShort, "cannot withdraw more than the "+money.Display(available)+" currently in the drawer")
 				}
 				note = strings.TrimPrefix(note+"; ", "; ") + money.Display(amt) + " taken out away from the PC with " + money.Display(available) + " in the drawer by its count"
 			}

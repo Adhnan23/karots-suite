@@ -3,6 +3,7 @@ package battle
 import (
 	"context"
 	"strconv"
+	"strings"
 	"testing"
 
 	"karots-suite/internal/api"
@@ -199,4 +200,37 @@ func TestDRAW21_ZReadAndCopyHidden(t *testing.T) {
 	check("open")
 	blindClose(t, s)
 	check("closed")
+}
+
+// DRAW-23: a refusal for want of cash names no amount to a blind cashier; others still see it.
+func TestDRAW23_BlindRefusalNamesNoAmount(t *testing.T) {
+	t.Parallel()
+	s := newShop(t)
+	s.blind(t, "0770000002", true)
+	s.must(t, sqlxExec(context.Background(), s.db, `UPDATE users SET can_handle_suppliers = true WHERE role = 'cashier'`))
+	for _, c := range []*client{s.till1, s.till2} {
+		s.must(t, c.Do("POST", "/api/v1/till/drawer/open", map[string]any{"breakdown": map[string]int{"1000": 1}}, nil))
+	}
+	type call struct {
+		what string
+		do   func(c *client) error
+	}
+	for _, k := range []call{
+		{"withdraw", func(c *client) error {
+			return c.Do("POST", "/api/v1/till/drawer/withdraw", map[string]any{"amount": "5000", "reason": "x"}, nil)
+		}},
+		{"expense", func(c *client) error {
+			return c.Do("POST", "/api/v1/till/expenses", map[string]any{"category": "Tea", "amount": "5000"}, nil)
+		}},
+	} {
+		err := k.do(s.till1)
+		if err == nil || !strings.Contains(err.Error(), `"code":"TILL_SHORT","message":"the till hasn't enough cash for this"`) {
+			t.Errorf("DRAW-23 %s: blind cashier got %v", k.what, err)
+		}
+		err = k.do(s.till2)
+		if err == nil || !strings.Contains(err.Error(), "1,000.00") || !strings.Contains(err.Error(), "TILL_SHORT") {
+			t.Errorf("DRAW-23 %s: unticked cashier got %v", k.what, err)
+		}
+	}
+	s.audit(t)
 }

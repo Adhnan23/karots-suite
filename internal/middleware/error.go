@@ -19,6 +19,9 @@ func ErrorHandler(isProd bool) echo.HTTPErrorHandler {
 			return
 		}
 		status, code, msg := classify(err, isProd)
+		if code == apperr.CodeTillShort && BlindClose(c) { // DRAW-23: never the amount
+			msg = "the till hasn't enough cash for this"
+		}
 		_ = c.JSON(status, map[string]any{
 			"error": map[string]string{"code": code, "message": msg},
 		})

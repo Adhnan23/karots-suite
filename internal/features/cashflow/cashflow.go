@@ -349,7 +349,7 @@ func (s *Service) guardSource(ctx context.Context, crepo *cashregister.Repositor
 			return err
 		}
 		if in.Amount.GreaterThan(available) {
-			return apperr.Conflict("the till only has " + money.Display(available) + " available")
+			return apperr.ConflictCode(apperr.CodeTillShort, "the till only has "+money.Display(available)+" available")
 		}
 	case KindLocker:
 		l, err := lrepo.GetForUpdate(ctx, in.From.ID)

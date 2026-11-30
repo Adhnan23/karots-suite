@@ -47,6 +47,10 @@ func Conflict(msg string) *AppError {
 	return &AppError{Code: "CONFLICT", Message: msg, Status: 409}
 }
 
+// CodeTillShort: the till hasn't the cash for a move. The message names the
+// amount; a blind cashier is sent one without it (DRAW-23, middleware.ErrorHandler).
+const CodeTillShort = "TILL_SHORT"
+
 // ConflictCode is Conflict with a caller-chosen machine-readable code, so a
 // client can react to a specific 409 without string-matching the message.
 func ConflictCode(code, msg string) *AppError {

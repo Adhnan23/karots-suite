@@ -48,3 +48,28 @@ func TestErrorHandlerEchoHTTPError(t *testing.T) {
 		t.Fatalf("got %d %v", code, body)
 	}
 }
+
+// DRAW-23: TILL_SHORT names no amount to a blind cashier, and still does to anyone else.
+func TestDRAW23_TillShortMessage(t *testing.T) {
+	for _, tc := range []struct {
+		role  string
+		blind bool
+		want  string
+	}{
+		{"cashier", true, "the till hasn't enough cash for this"},
+		{"cashier", false, "the till only has Rs 1,000.00 available"},
+		{"manager", true, "the till only has Rs 1,000.00 available"},
+	} {
+		e := echo.New()
+		rec := httptest.NewRecorder()
+		c := e.NewContext(httptest.NewRequest(http.MethodPost, "/", nil), rec)
+		c.Set(ctxRole, tc.role)
+		c.Set(ctxBlindClose, tc.blind)
+		ErrorHandler(true)(apperr.ConflictCode(apperr.CodeTillShort, "the till only has Rs 1,000.00 available"), c)
+		var body map[string]map[string]string
+		_ = json.Unmarshal(rec.Body.Bytes(), &body)
+		if rec.Code != 409 || body["error"]["code"] != "TILL_SHORT" || body["error"]["message"] != tc.want {
+			t.Errorf("%s blind=%v: %d %v", tc.role, tc.blind, rec.Code, body)
+		}
+	}
+}
