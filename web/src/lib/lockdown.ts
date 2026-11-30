@@ -3,12 +3,14 @@
  * the app's own F-key handlers still run. On a counter tab F1 goes back to Sell.
  * On the till and account pages the Ctrl combos that open browser chrome,
  * Alt+←/→ (back / forward) and right-click outside text boxes are off too.
- * The system user is exempt (support needs DevTools and the console). */
+ * The system user is exempt (support needs DevTools and the console), and so is the customer screen
+ * (/second-screen): nobody types on it, and F11 puts it full-screen. */
 export type LockAction = 'block' | 'sell' | null
 
 const cashier = (path: string) => path.startsWith('/till') || path.startsWith('/account') || path.startsWith('/lock')
 
 export function lockFor(path: string, e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>): LockAction {
+  if (path.startsWith('/second-screen')) return null
   if (/^F\d{1,2}$/.test(e.key)) return e.key === 'F1' && path.startsWith('/till/') ? 'sell' : 'block'
   if (!cashier(path)) return null
   // Not Shift variants (leaves Ctrl+Shift+R) and not the editing keys (c, v, x, a, z).

@@ -11,6 +11,10 @@ describe('lockFor', () => {
     expect(lockFor('/admin', k('F5'))).toBe('block')
     expect(lockFor('/till', k('F12'))).toBe('block')
   })
+  it('the second screen keeps its F-keys: F11 puts it full-screen (nobody types on it)', () => {
+    expect(lockFor('/second-screen', k('F11'))).toBe(null)
+    expect(lockFor('/second-screen', k('F5'))).toBe(null)
+  })
   it('browser-chrome combos are blocked on the till only, editing keys never', () => {
     expect(lockFor('/till', k('r', { ctrlKey: true }))).toBe('block')
     expect(lockFor('/till/credit', k('P', { ctrlKey: true }))).toBe('block')
