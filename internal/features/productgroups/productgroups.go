@@ -40,6 +40,7 @@ type GroupProduct struct {
 	UnitAllowDecimal bool            `db:"unit_allow_decimal" json:"unit_allow_decimal"`
 	StockQty         decimal.Decimal `db:"stock_qty"          json:"stock_qty"`
 	StockFrozen      bool            `db:"stock_frozen"       json:"stock_frozen"`
+	NotForSale       bool            `db:"not_for_sale"       json:"not_for_sale"`
 	// IsService marks a product that holds no stock of its own (coffee, a
 	// photocopy). The till must know, or it greys the card out at stock 0.
 	IsService    bool    `db:"is_service" json:"is_service"`
@@ -107,7 +108,7 @@ func (r *Repository) Products(ctx context.Context, groupID int64) ([]GroupProduc
 		SELECT p.id AS product_id, p.name, p.name_local, p.barcode, p.selling_price, p.wholesale_price,
 		       p.tax_rate, p.track_serial, p.warranty_months,
 		       u.abbreviation AS unit_abbr, u.allow_decimal AS unit_allow_decimal,
-		       COALESCE(s.quantity, 0) AS stock_qty, p.stock_frozen, p.is_service, p.reorder_level,
+		       COALESCE(s.quantity, 0) AS stock_qty, p.stock_frozen, p.not_for_sale, p.is_service, p.reorder_level,
 		       i.emoji, i.sort_order
 		FROM product_group_items i
 		JOIN products p   ON p.id = i.product_id

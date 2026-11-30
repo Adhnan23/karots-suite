@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback } from 'react'
+import { toast } from 'sonner'
 import type { TillProduct } from '@/api/types.gen'
 import { num } from '@/lib/money'
 import { slots } from '@/plugins/slots'
@@ -7,6 +8,9 @@ import { priceOptionsQuery } from '../api'
 import { lotsFor } from '../cart/lines'
 import { useTill } from '../TillProvider'
 import { useTillUi } from '../TillUi'
+
+/** SALE-57: what the till says when a product used in the shop is scanned. */
+export const notForSaleText = (name: string) => `${name} is used in the shop, not sold`
 
 /** Add one unit of p (or `units` of it — a weight sticker's quantity, never a pack question): ask "which price?" first when its lots disagree or the lot
  * that would sell is expired; offer a plugin sale suggestion on a NEW line. A
@@ -16,6 +20,7 @@ export function useAddProduct() {
   const ui = useTillUi()
   const opts = useQuery(priceOptionsQuery).data
   return useCallback((p: TillProduct, given?: number) => {
+    if (p.notForSale) return void toast.error(notForSaleText(p.name)) // SALE-57: a tap, a scan or a sticker adds nothing
     const claim = slots.tillMenu.find((m) => m.claims?.(p))
     if (claim) {
       ui.setSearch('')

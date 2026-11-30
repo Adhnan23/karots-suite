@@ -40,6 +40,8 @@ type Product struct {
 	// StockFrozen: sales don't touch its stock (the front shelf isn't counted); since StockFrozenAt.
 	StockFrozen         bool       `db:"stock_frozen"    json:"stock_frozen"`
 	StockFrozenAt       *time.Time `db:"stock_frozen_at" json:"stock_frozen_at,omitempty"`
+	// NotForSale: used in the shop, never offered to sell (SALE-57).
+	NotForSale bool `db:"not_for_sale" json:"not_for_sale"`
 	PreferredSupplierID *int64     `db:"preferred_supplier_id" json:"preferred_supplier_id,omitempty"`
 	CreatedBy           *int64     `db:"created_by"            json:"created_by,omitempty"`
 	CreatedAt           time.Time  `db:"created_at"            json:"created_at"`

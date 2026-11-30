@@ -50,6 +50,7 @@ export function useCatalog(strip = false) {
     products = group.data?.products ?? []
     children = group.data?.children ?? []
   }
+  products = products.filter((p) => !p.notForSale) // used in the shop, never offered (SALE-57)
   // ↑ ↓ in the search box pick a tile, Enter adds it; typing starts over. A scanner never presses arrows.
   const [hi, setHi] = useState(-1)
   useEffect(() => setHi(-1), [ui.search, q, current, ui.menu])

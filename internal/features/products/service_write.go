@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"github.com/lib/pq"
 	"strings"
 
 	"karots-suite/internal/apperr"
@@ -468,4 +469,20 @@ func unitFits(ctx context.Context, tx *sqlx.Tx, productID, unitID int64) error {
 		return apperr.Validation("it is sold by the pack, and packs need whole units — remove its packs first")
 	}
 	return nil
+}
+
+// SetNotForSale marks stocked products as used in the shop, never offered to
+// sell (SALE-57), or sellable again; services are left alone (they are what
+// a shop sells). Answers how many changed.
+func (s *Service) SetNotForSale(ctx context.Context, ids []int64, on bool) (int, error) {
+	if len(ids) == 0 {
+		return 0, apperr.Validation("pick at least one product")
+	}
+	res, err := s.db.ExecContext(ctx, `UPDATE products SET not_for_sale = $2
+		WHERE id = ANY($1) AND NOT is_service AND not_for_sale <> $2`, pq.Array(ids), on)
+	if err != nil {
+		return 0, apperr.Internal("failed to save not for sale", err)
+	}
+	n, _ := res.RowsAffected()
+	return int(n), nil
 }

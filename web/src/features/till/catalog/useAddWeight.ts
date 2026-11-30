@@ -24,6 +24,7 @@ export function useAddWeight() {
       const own = code ? await api<TillProduct>(`/till/products/barcode/${encodeURIComponent(code)}`).catch(() => null) : null
       return void (own ? add(own) : toast.error(NOT_BY_WEIGHT))
     }
+    if (p.notForSale) return add(p) // says why (SALE-57)
     if (!sellableByWeight(p)) return void toast.error(NOT_BY_WEIGHT)
     const lot = weightLot(lots, w.batchId)
     if (!lot) return add(p, w.qty)

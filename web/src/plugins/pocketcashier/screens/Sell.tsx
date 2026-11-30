@@ -11,6 +11,7 @@ import { refresh } from '../sync'
 import { addFlow, weightFlow } from '../addFlow'
 import { decodeWeight } from '@/features/print/labels/weightCode'
 import { NOT_BY_WEIGHT } from '@/features/till/catalog/useAddWeight'
+import { notForSaleText } from '@/features/till/catalog/useAddProduct'
 import { usePhoneTill } from '../tillApi'
 import { slots, type TillMenuRoot } from '@/plugins/slots'
 import { InfoSheet } from './InfoSheet'
@@ -37,6 +38,7 @@ export function Sell({ copy, cart, dispatch, live }: { copy: TillCopy; cart: Til
   const [menu, setMenu] = useState<{ root: TillMenuRoot; product?: CopyProduct } | null>(null)
   const [action, setAction] = useState<{ item: PhoneAction; text: string } | null>(null)
   const add = useCallback((p: CopyProduct, packId?: number) => {
+    if (p.notForSale) return setMiss(notForSaleText(p.name)) // a scan adds nothing (SALE-57)
     const claimed = slots.tillMenu.find((m) => m.claims?.(p))
     if (claimed) return setMenu({ root: claimed, product: p })
     const step = addFlow(copy, p, packId)
@@ -66,6 +68,7 @@ export function Sell({ copy, cart, dispatch, live }: { copy: TillCopy; cart: Til
       // A product whose own barcode looks like a weight code scans as that product.
       const own = !p ? byBarcode(copy, c) : null
       if (own) { setMiss(''); return add(own.product, own.packId) }
+      if (p?.notForSale) return setMiss(notForSaleText(p.name))
       const step = p && weightFlow(copy, p, w)
       if (!p || !step) return setMiss(NOT_BY_WEIGHT)
       setMiss('')

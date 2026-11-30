@@ -157,6 +157,12 @@ methods and tax don't move stock. `— c`: a held sale or ticket is not a sale u
   plugin's or a group's line, its qty not fixed) adds one to that line, as a product does: 4 plain barotta are one
   line of 4. A service line with a typed price or a note stays on its own, and the next one starts a new line. Same
   on Pocket Cashier. *User, 2026-11-30 (a food shop's menu items).*
+- **SALE-57** A product marked **not for sale** (used in the shop: a kitchen's flour, carrier bags, cleaning stock)
+  is never offered to sell: not in Sell's search, menu cards or quick picks, on the till or Pocket Cashier, online or
+  offline; scanning its barcode adds nothing and says "<name> is used in the shop, not sold". It stays everywhere
+  else: deliveries, put out, write-off, stock-take, stock value, reports. A cart, held sale or offline sale made
+  before it was marked still completes (never stop a sale). It is off on every product until the owner ticks it.
+  *User, 2026-11-30.*
 
 ### The till's screen vs the server
 

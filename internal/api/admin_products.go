@@ -25,6 +25,7 @@ func (h *handlers) registerAdminProducts(g *echo.Group) {
 	g.POST("/products", h.AdminProductCreate)
 	g.PUT("/products/:id", h.AdminProductUpdate)
 	g.DELETE("/products/:id", h.AdminProductDisable)
+	g.POST("/products/not-for-sale", h.AdminProductsNotForSale)
 	g.POST("/products/:id/activate", h.AdminProductReactivate)
 	g.POST("/products/:id/loose", h.AdminProductLoose)
 	g.POST("/products/:id/fold", h.AdminProductFold)
@@ -44,7 +45,7 @@ func productRow(p products.Product) AdminProductRow {
 	return AdminProductRow{
 		ID: p.ID, Name: p.Name, NameLocal: strOr(p.NameLocal), Barcode: strOr(p.Barcode), Barcodes: barcodesOf(p), CategoryID: p.CategoryID, CategoryName: p.CategoryName,
 		UnitAbbr: p.UnitAbbr, CostPrice: dec2(p.CostPrice), SellingPrice: dec2(p.SellingPrice), Wholesale: dec2(p.WholesalePrice),
-		StockQty: p.StockQty.String(), ReorderLevel: p.ReorderLevel, ReorderAuto: p.ReorderAuto, Low: !p.IsService && p.IsLowStock(), IsActive: p.IsActive, IsService: p.IsService, StockFrozen: p.StockFrozen,
+		StockQty: p.StockQty.String(), ReorderLevel: p.ReorderLevel, ReorderAuto: p.ReorderAuto, Low: !p.IsService && p.IsLowStock(), IsActive: p.IsActive, IsService: p.IsService, StockFrozen: p.StockFrozen, NotForSale: p.NotForSale,
 		NeedsReview: p.NeedsReview, TrackSerial: p.TrackSerial, HasExpiry: p.HasExpiry, SupplierName: supplierName(p),
 		CreatedBy: strOr(p.CreatedByName), TillPack: strOr(p.TillPack), CreatedAt: p.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 		SupplierWhy: ruleWhy(p),
@@ -347,4 +348,17 @@ func (h *handlers) AdminSupplierOptions(c echo.Context) error {
 		out = append(out, Option{ID: s.ID, Name: s.Name})
 	}
 	return c.JSON(http.StatusOK, out)
+}
+
+// AdminProductsNotForSale marks products used in the shop, never offered to sell (SALE-57).
+func (h *handlers) AdminProductsNotForSale(c echo.Context) error {
+	var req NotForSaleRequest
+	if err := c.Bind(&req); err != nil {
+		return apperr.BadRequest("invalid request body")
+	}
+	n, err := h.t.products.SetNotForSale(c.Request().Context(), req.ProductIDs, req.NotForSale)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, map[string]int{"changed": n})
 }

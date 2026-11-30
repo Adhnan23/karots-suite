@@ -6,8 +6,10 @@ const LIMIT = 50
 
 /** What the phone can ring up itself. A product a plugin's till menu claims (it
  * opens that plugin's panel on the desktop) and a service with no price wait for
- * plugin menus on the phone (release 2); sell them at the counter. */
+ * plugin menus on the phone (release 2); sell them at the counter. A product used in
+ * the shop (not for sale) is never offered. */
 export function sellable(p: TillProduct): boolean {
+  if (p.notForSale) return false // used in the shop, never offered (SALE-57)
   if (slots.tillMenu.some((m) => m.claims?.(p))) return true
   return !(p.isService && num(p.sellingPrice) <= 0)
 }

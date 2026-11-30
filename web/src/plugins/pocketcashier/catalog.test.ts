@@ -21,6 +21,11 @@ describe('the phone catalogue', () => {
     expect(search(copy, 'SUNLIGHT').map((p) => p.id)).toEqual([2])
     expect(search(copy, 'සම්බා').map((p) => p.id)).toEqual([1])
   })
+  it('SALE-57: a product used in the shop is never offered, even offline', () => {
+    const kitchen = { products: [...copy.products, prod({ id: 3, name: 'Samba flour', notForSale: true })] } as unknown as TillCopy
+    expect(search(kitchen, 'samba').map((p) => p.id)).toEqual([1])
+    expect(search(kitchen, '').map((p) => p.id)).toEqual([1, 2])
+  })
   it('finds by barcode, extra code and pack code', () => {
     expect(byBarcode(copy, '4790001')?.product.id).toBe(1)
     expect(byBarcode(copy, '111')?.product.id).toBe(2)

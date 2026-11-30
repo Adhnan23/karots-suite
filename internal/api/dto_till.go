@@ -78,6 +78,7 @@ type TillProduct struct {
 	UnitAllowDecimal bool   `json:"unitAllowDecimal"`
 	IsService        bool   `json:"isService"`
 	StockFrozen      bool   `json:"stockFrozen,omitempty"` // sells without touching stock: never ask about it
+	NotForSale       bool   `json:"notForSale,omitempty"`  // used in the shop: Sell never offers it (SALE-57)
 	Inactive         bool   `json:"inactive,omitempty"`    // turned off: a weight sticker for it adds nothing (SALE-55)
 	HasExpiry        bool   `json:"hasExpiry,omitempty"`   // tracks expiry: labels may print it (LBL-3)
 	TrackSerial      bool   `json:"trackSerial"`

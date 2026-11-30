@@ -87,6 +87,7 @@ type AdminProductRow struct {
 	IsActive     bool             `json:"isActive"`
 	IsService    bool             `json:"isService"`
 	StockFrozen  bool             `json:"stockFrozen,omitempty"`
+	NotForSale   bool             `json:"notForSale,omitempty"` // used in the shop, not sold (SALE-57)
 	NeedsReview  bool             `json:"needsReview"`
 	TrackSerial  bool             `json:"trackSerial"`
 	HasExpiry    bool             `json:"hasExpiry"`
@@ -387,4 +388,10 @@ type LooseVersionRequest struct {
 type LooseVersionResult struct {
 	ProductID    int64 `json:"productId"`
 	ConversionID int64 `json:"conversionId"`
+}
+
+// NotForSaleRequest marks products used in the shop, never offered to sell (SALE-57), or sellable again.
+type NotForSaleRequest struct {
+	ProductIDs []int64 `json:"productIds"`
+	NotForSale bool    `json:"notForSale"`
 }

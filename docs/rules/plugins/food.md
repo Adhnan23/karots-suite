@@ -99,7 +99,8 @@ FOOD-9  With Food not compiled in, every core figure is what core alone computes
         frozen ingredients stay frozen and sell as core sells them.
         Checked by: example (core-only build).
 
-FOOD-10 Kitchen setup freezes only products the owner picks, through core's freeze (STK-12), and never
+FOOD-10 Kitchen setup sets up only products the owner picks: through core's freeze (STK-12) and core's not for
+        sale (SALE-57: the till never offers an ingredient). It never
         unfreezes or changes a recipe by itself.
         Checked by: example.
 

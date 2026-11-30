@@ -195,6 +195,12 @@ function Form({ product, sourceId, init, onEdit, onClose }: { product?: AdminPro
           <input inputMode="numeric" aria-label="Warranty months" value={f.warrantyMonths || ''} onChange={(e) => set({ warrantyMonths: Math.min(600, Number(e.target.value.replace(/\D/g, '')) || 0) })} className={INPUT} placeholder="None" />
         </Field>
       </div>}
+      {product && !svc && (
+        <Toggle label="Not for sale (used in the shop)" hint="The till never offers it: a kitchen's ingredients, carrier bags, cleaning stock. Its stock is kept as usual."
+          checked={!!product.notForSale} onChange={(notForSale) => void api('/admin/products/not-for-sale', { json: { productIds: [product.id], notForSale } })
+            .then(() => { toast.success(notForSale ? `${product.name} is no longer offered at the till` : `${product.name} is for sale again`); refresh() })
+            .catch((e) => toast.error(errMsg(e)))} />
+      )}
       <ProductExtras productId={product?.id ?? 0} sourceId={sourceId} categoryId={f.categoryId} where="form" extras={extras} setExtras={setExtras} suggested={suggested} />
     </FormSheet>
     </>

@@ -254,6 +254,7 @@ export interface AdminProductRow {
   isActive: boolean;
   isService: boolean;
   stockFrozen?: boolean;
+  notForSale?: boolean; // used in the shop, not sold (SALE-57)
   needsReview: boolean;
   trackSerial: boolean;
   hasExpiry: boolean;
@@ -579,6 +580,13 @@ export interface LooseVersionRequest {
 export interface LooseVersionResult {
   productId: number /* int64 */;
   conversionId: number /* int64 */;
+}
+/**
+ * NotForSaleRequest marks products used in the shop, never offered to sell (SALE-57), or sellable again.
+ */
+export interface NotForSaleRequest {
+  productIds: number /* int64 */[];
+  notForSale: boolean;
 }
 
 //////////
@@ -4133,6 +4141,7 @@ export interface TillProduct {
   unitAllowDecimal: boolean;
   isService: boolean;
   stockFrozen?: boolean; // sells without touching stock: never ask about it
+  notForSale?: boolean; // used in the shop: Sell never offers it (SALE-57)
   inactive?: boolean; // turned off: a weight sticker for it adds nothing (SALE-55)
   hasExpiry?: boolean; // tracks expiry: labels may print it (LBL-3)
   trackSerial: boolean;
