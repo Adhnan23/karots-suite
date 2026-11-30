@@ -16,48 +16,52 @@ import (
 	"karots-suite/internal/ledgercheck/ltest"
 )
 
-// Random kitchen days (docs/rules/plugins/food.md) on a shop of their own: Kitchen
-// buys straight to the kitchen and into the store at changing prices (one the drawer
-// can't cover is refused whole, FOOD-8), put out from the store oldest lot first,
-// dishes (one with a recipe) and a drink sold, a plate sent back, counts of what's
-// left yesterday and today (a day's count replaced), Detailed switched on and off.
-// After every step the auditor runs, the store holds what the machine says (sales
-// never touch it, FOOD-1) and today's Food page is held to the machine's books:
-// spent (FOOD-2), food sales and food cost % (FOOD-14), used after counts (FOOD-15).
+// Random kitchen days (docs/rules/plugins/food.md): Kitchen buys straight to the
+// kitchen and into the store at changing prices (one the drawer can't cover is
+// refused whole, FOOD-8), put out from the store oldest lot first, dishes (one with
+// a recipe) and a drink sold, a plate sent back, counts of what's left yesterday and
+// today (a day's count replaced), Detailed switched on and off. After every step the
+// auditor runs, the store holds what the machine says (sales never touch it, FOOD-1)
+// and today's Food page is held to the machine's books: spent (FOOD-2), food sales
+// and food cost % (FOOD-14), used after counts (FOOD-15).
+//
+// A plugin is one per process (its handlers read the last server built), so the
+// machine runs on the binary's one shop: each run makes its own items and dishes and
+// holds the page to what it read when it began. Not side by side: make battle runs it
+// beside the core machines, and it finishes well inside them.
 func TestBattleFood(t *testing.T) {
-	t.Parallel()
 	steps := 200
 	if n, err := strconv.Atoi(os.Getenv("KS_BATTLE_STEPS")); err == nil && n > 0 {
 		steps = n
 	}
-	// A long run (make battle) goes side by side: 8 workers, each its own shop.
-	checks, per, workers := 3, 40, 1
+	checks, per := 3, 40
 	if steps > 200 {
-		workers = 8
-		checks, per = max(steps/100/workers, 1), 100
+		checks, per = steps/100, 100
 	}
 	for k, v := range map[string]int{"rapid.checks": checks, "rapid.steps": per} {
 		if f := flag.Lookup(k); f != nil && f.Value.String() == f.DefValue {
 			f.Value.Set(strconv.Itoa(v)) //nolint:errcheck
 		}
 	}
-	for w := range workers {
-		t.Run(fmt.Sprintf("worker%d", w), func(t *testing.T) {
-			t.Parallel()
-			rapid.Check(t, func(rt *rapid.T) {
-				m := newFoodMachine(rt)
-				rt.Repeat(map[string]func(*rapid.T){
-					"":         m.check,
-					"Buy":      m.buy,
-					"PutOut":   m.putOut,
-					"Sell":     m.sell,
-					"SendBack": m.sendBack,
-					"Count":    m.count,
-					"Detailed": m.detailed,
-				})
-			})
+	s := ltest.Shared(t).Shop
+	// Kitchen buy is for people who take in deliveries: the shop's cashier, for this test only.
+	_, err := s.DB.Exec(`UPDATE users SET can_handle_suppliers = true WHERE phone = '0770000002'`)
+	s.Must(t, err)
+	t.Cleanup(func() { s.DB.Exec(`UPDATE users SET can_handle_suppliers = false WHERE phone = '0770000002'`) }) //nolint:errcheck
+	run := 0
+	rapid.Check(t, func(rt *rapid.T) {
+		run++
+		m := newFoodMachine(rt, s, run)
+		rt.Repeat(map[string]func(*rapid.T){
+			"":         m.check,
+			"Buy":      m.buy,
+			"PutOut":   m.putOut,
+			"Sell":     m.sell,
+			"SendBack": m.sendBack,
+			"Count":    m.count,
+			"Detailed": m.detailed,
 		})
-	}
+	})
 }
 
 type fLot struct{ qty, cost decimal.Decimal }
@@ -96,27 +100,63 @@ type foodMachine struct {
 
 var dishPrice = map[string]decimal.Decimal{"barotta": decimal.NewFromInt(60), "kottu": decimal.NewFromInt(900), "drink": decimal.NewFromInt(200)}
 
-func newFoodMachine(t *rapid.T) *foodMachine {
-	s := ltest.NewShop(t)
+func newFoodMachine(t *rapid.T, s *ltest.Shop, run int) *foodMachine {
 	now := time.Now().In(datetime.Location)
-	m := &foodMachine{s: s, counts: map[string]decimal.Decimal{}, drawer: decimal.NewFromInt(500000),
+	m := &foodMachine{s: s, counts: map[string]decimal.Decimal{},
 		today: now.Format(time.DateOnly), yesterday: now.AddDate(0, 0, -1).Format(time.DateOnly)}
+	name := func(n string) string { return fmt.Sprintf("M%d %s", run, n) }
 	for _, it := range []struct{ name, cost string }{{"Flour", "200"}, {"Chicken", "1200"}} {
-		m.items = append(m.items, &fItem{name: it.name, id: s.Product(t, it.name, "0", "0", map[string]any{"unitId": 2, "costPrice": it.cost})})
+		m.items = append(m.items, &fItem{name: it.name, id: s.Product(t, name(it.name), "0", "0", map[string]any{"unitId": 2, "costPrice": it.cost})})
 	}
 	s.Must(t, s.Admin.Do("POST", "/api/v1/x/food/kitchen/setup", map[string]any{"productIds": []int64{m.items[0].id, m.items[1].id}}, nil))
 	var sup struct{ ID int64 }
-	s.Must(t, s.Admin.Do("POST", "/api/v1/admin/suppliers", map[string]any{"name": "Market", "phone": "0112000123"}, &sup))
+	s.Must(t, s.Admin.Do("POST", "/api/v1/admin/suppliers", map[string]any{"name": name("Market"), "phone": fmt.Sprintf("011%07d", run)}, &sup))
 	m.market = sup.ID
 	m.setting(t, "marketSupplierId", sup.ID)
-	m.barotta, m.kottu = s.Service(t, "Barotta", "60"), s.Service(t, "Kottu", "900")
+	m.barotta, m.kottu = s.Service(t, name("Barotta"), "60"), s.Service(t, name("Kottu"), "900")
 	s.Must(t, s.Admin.Do("POST", fmt.Sprintf("/api/v1/admin/products/%d/recipe", m.kottu), map[string]any{"components": []map[string]any{
 		{"productId": m.items[0].id, "amount": "0.15", "mode": "per"}, {"productId": m.items[1].id, "amount": "0.12", "mode": "per"}}, "costs": []any{}}, nil))
-	m.drink = s.Product(t, "Cola", "200", "1000", nil)
-	_, err := s.DB.Exec(`UPDATE users SET can_handle_suppliers = true`)
-	s.Must(t, err)
-	s.Must(t, s.Cashier.Do("POST", "/api/v1/till/drawer/open", map[string]any{"breakdown": map[string]int{"5000": 100}}, nil))
+	m.drink = s.Product(t, name("Cola"), "200", "1000", nil)
+	// The shop as this run finds it: the till (opened once), today's page, the days' counts.
+	var d struct {
+		Summary struct {
+			Session  *struct{ ID int64 }
+			Expected string
+		}
+	}
+	s.Must(t, s.Cashier.Do("GET", "/api/v1/till/drawer", nil, &d))
+	if d.Summary.Session == nil {
+		s.Must(t, s.Cashier.Do("POST", "/api/v1/till/drawer/open", map[string]any{"breakdown": map[string]int{"5000": 100}}, nil))
+		s.Must(t, s.Cashier.Do("GET", "/api/v1/till/drawer", nil, &d))
+	}
+	m.drawer = decimal.RequireFromString(d.Summary.Expected)
+	w := m.page(t)
+	m.spent, m.sales = decimal.RequireFromString(w.PutOut), decimal.RequireFromString(w.FoodSales)
+	for _, day := range []string{m.yesterday, m.today} {
+		var worth []decimal.Decimal
+		s.Must(t, s.DB.Select(&worth, `SELECT COALESCE(SUM(l.worth), 0) FROM food_counts c LEFT JOIN food_count_lines l ON l.count_id = c.id
+			WHERE c.day = $1 GROUP BY c.id`, day))
+		if len(worth) == 1 {
+			m.counts[day] = worth[0]
+		}
+	}
+	var on bool
+	s.Must(t, s.DB.Get(&on, `SELECT detailed FROM food_settings WHERE id = 1`))
+	m.detailedOn = on
 	return m
+}
+
+type page struct {
+	PutOut, FoodSales, Used string
+	Counted                 bool
+	LeftBefore, LeftAfter   *string
+	FoodCost                *string
+}
+
+func (m *foodMachine) page(t *rapid.T) page {
+	var w page
+	m.s.Must(t, m.s.Admin.Do("GET", "/api/v1/x/food/figures?from="+m.today+"&to="+m.today, nil, &w))
+	return w
 }
 
 func (m *foodMachine) setting(t *rapid.T, key string, v any) {
@@ -295,13 +335,7 @@ func (m *foodMachine) check(t *rapid.T) {
 			}
 		}
 	}
-	var w struct {
-		PutOut, FoodSales, Used string
-		Counted                 bool
-		LeftBefore, LeftAfter   *string
-		FoodCost                *string
-	}
-	m.s.Must(t, m.s.Admin.Do("GET", "/api/v1/x/food/figures?from="+m.today+"&to="+m.today, nil, &w))
+	w := m.page(t)
 	before, hasBefore := m.counts[m.yesterday]
 	after, counted := m.counts[m.today]
 	if !counted {
