@@ -23,7 +23,7 @@ A plugin is one per process: never build two shops in one test binary at once (a
 **Dev server** (`make dev`): `suite_db` = fake **Kottu Corner** (Admin 0771234567/1234, Cashier 0771111111/1111),
 plugins on with `make plugins P=all` (run `make core-only` before committing). Iman's reset shop is in
 `/mnt/nvme_512GB/karots/db-dumps/suite_db-before-food-20261130-1248.dump`.
-**Next session: Food stage 2** (user, 2026-11-30). First, **product pictures in core** (user's idea: pictures on the till's
+**Next session (user, 2026-11-30): core first — product pictures, then product variants; Food stage 2 after, on the same till picker.** First, **product pictures in core** (user's idea: pictures on the till's
 cashier menu tiles, read by the Customer screen, Food's dish photos, Dining's menus, Pocket); open: backups (uploads/
 isn't backed up today), thumbnails, Pocket offline, sources (product page, Shelf camera, Catalogue). Then the till flow (user): tapping a dish opens a picker
 like Which price? — sizes, add-ons, quick notes, custom price; only dishes with options open it, the usual size is
