@@ -16,12 +16,12 @@ costs"), dishes = name + price; **Detailed kitchen** switch shows recipes (Menu 
 (trusted only when every dish sold has a recipe), suggestions, closing weeks, Swap. Core changes on the way: blind
 close, delivery straight out (STK-25), plain services count up (SALE-56), not for sale (SALE-57), StockForm
 `outOnArrival` / `prepare` / `payInFull`.
-**Last full run (2026-11-30, before 8f016f0d):** web green, 281/282 e2e (appearance-receipts flaked: 9/9 alone), Go
-red only on docscheck (`docs/images/plugins/food.jpg` missing). **Remaining steps, in this order (agreed):**
-(3) Kottu Corner as a Demo Room shop — port `scripts/dev/kottu_corner.py` (the dev seed: 5 weeks, Sunday counts) into
-`internal/demo/shops` + a Food gen, then `make docs-shots` gives food.jpg; (2) rewrite `docs/guide/plugins/food.md`
-for simple-first with the real shots; (1) `make test-all` again (must be green for a Release); (4) battle the plugin:
-a random-days machine, `make mutate`, the coverage map; then update this page, delete the plan + stage-1 spec.
+**Done since (2026-11-30 evening):** (3) **Kottu Corner** is the Demo Room's sixth shop (`gen/plugin_food.go`: dishes
+at the till, evening Market buys for what the plates took, Sunday counts; Food was missing from `allplugins`, now
+guarded); (2) the guide is simple-first with Kottu Corner's shots (`food.jpg`, `food-buy.jpg`); (1) **full run green
+on 164796e6** (284 e2e, recorded for Release). **Next: (4)** battle the plugin — a random-days machine, `make mutate`,
+the coverage map; then update this page, delete the plan + stage-1 spec. Looks to ask the user about: the week label
+"23 – Nov 29", Kitchen buy's Sell / Expires boxes, its cost starting empty.
 **Dev server** (`make dev`): `suite_db` = fake **Kottu Corner** (Admin 0771234567/1234, Cashier 0771111111/1111),
 plugins on with `make plugins P=all` (run `make core-only` before committing). Iman's reset shop is in
 `/mnt/nvme_512GB/karots/db-dumps/suite_db-before-food-20261130-1248.dump`.
