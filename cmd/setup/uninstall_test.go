@@ -17,6 +17,7 @@ func linuxInstalled(t *testing.T, r string) {
 		"opt/karots-suite/karots-suite":                            "BIN",
 		"opt/karots-suite/kiosk.sh":                                "#!/bin/sh",
 		"opt/karots-suite/data/backups/al-raj-auto.json.gz":        "x",
+		"opt/karots-suite/data/backups/pictures/abc.jpg":           "picture",
 		"etc/systemd/system/karots-suite.service":                  "[Unit]",
 		"home/shop/.config/autostart/karots-kiosk.desktop":         "[Desktop Entry]",
 		"etc/opt/chrome/policies/managed/karots-kiosk.json":        "{}",
@@ -53,6 +54,9 @@ func TestUninstallLinuxFileMode(t *testing.T) {
 	}
 	if !exists(r, "home/shop/Karots backups/automatic/al-raj-auto.json.gz") {
 		t.Error("automatic backups not kept")
+	}
+	if !exists(r, "home/shop/Karots backups/automatic/pictures/abc.jpg") {
+		t.Error("SET-13: the automatic backups' pictures not kept")
 	}
 	if indexOf(rc.cmds, "systemctl stop karots-suite") > indexOf(rc.cmds, finalCmd) || indexOf(rc.cmds, "systemctl disable") < indexOf(rc.cmds, finalCmd) {
 		t.Fatalf("order:\n%s", rc.all())

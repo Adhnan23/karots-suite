@@ -70,7 +70,7 @@ func TestBAK6_SaleAtOnceWithRestore(t *testing.T) {
 	db, dsn := ltest.NewDBWithDSN(t)
 	s := newShopCfg(t, db, dsn, func(c *config.Config) { c.BackupDir = dir })
 	s.open(t, s.till1)
-	b, err := backup.WriteSnapshot(context.Background(), s.db, dir, time.Now().Add(-time.Hour), "")
+	b, err := backup.WriteSnapshot(context.Background(), s.db, dir, "", time.Now().Add(-time.Hour), "")
 	s.must(t, err)
 
 	var ok sync.Map // clientRef → told it went through
@@ -162,7 +162,7 @@ func TestBAK2_CarriesOnAfterRestore(t *testing.T) {
 	for range 3 {
 		s.sell(t, s.till1, "0", []line{{"productId": s.prod["plain"], "quantity": "1"}}, cash("100"))
 	}
-	b, err := backup.WriteSnapshot(context.Background(), s.db, dir, time.Now(), "")
+	b, err := backup.WriteSnapshot(context.Background(), s.db, dir, "", time.Now(), "")
 	s.must(t, err)
 	for range 2 {
 		s.sell(t, s.till1, "0", []line{{"productId": s.prod["plain"], "quantity": "1"}}, cash("100"))
@@ -185,7 +185,7 @@ func TestBAK2_CarriesOnAfterRestore(t *testing.T) {
 func TestBAK9_SessionOfAnotherPersonEnds(t *testing.T) {
 	t.Parallel()
 	s, dir := installShop(t)
-	b, err := backup.WriteSnapshot(context.Background(), s.db, dir, time.Now(), "")
+	b, err := backup.WriteSnapshot(context.Background(), s.db, dir, "", time.Now(), "")
 	s.must(t, err)
 	var u struct{ ID int64 }
 	s.must(t, s.admin.Do("POST", "/api/v1/admin/users", map[string]any{"name": "Till Three", "phone": "0770000004",
@@ -240,7 +240,7 @@ func TestBAK10_SetupOnlyRestoresIntoEmptyShop(t *testing.T) {
 func TestBAK11_Refusals(t *testing.T) {
 	t.Parallel()
 	s, dir := installShop(t)
-	b, err := backup.WriteSnapshot(context.Background(), s.db, dir, time.Now(), "")
+	b, err := backup.WriteSnapshot(context.Background(), s.db, dir, "", time.Now(), "")
 	s.must(t, err)
 	name := filepath.Base(b)
 	os.WriteFile(filepath.Join(filepath.Dir(dir), "secret.json.gz"), []byte("x"), 0o644)

@@ -82,7 +82,7 @@ func startUpdater(ctx context.Context, db *sqlx.DB, cfg *config.Config, restart 
 		Current: cfg.Version, Kind: buildKind, BaseURL: updateBaseURL, Channel: updateChannel,
 		PubKey: ed25519.PublicKey(pub), Exe: exe,
 		Backup: func(ctx context.Context, v string) error {
-			_, err := backup.WriteSnapshot(ctx, db, cfg.BackupFolder(), time.Now(), "before-update-"+v)
+			_, err := backup.WriteSnapshot(ctx, db, cfg.BackupFolder(), cfg.UploadsFolder(), time.Now(), "before-update-"+v)
 			return err
 		},
 		Restart: func() {

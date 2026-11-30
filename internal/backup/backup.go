@@ -90,7 +90,10 @@ type Archive struct {
 	GeneratedAt string   `json:"generated_at"`
 	Partial     bool     `json:"partial,omitempty"` // true when some groups/tables were excluded
 	Groups      []string `json:"groups,omitempty"`  // included plugin-group keys (partial dumps)
-	Tables      []Table  `json:"tables"`
+	// Pictures: product picture address → its file in the pictures/ folder beside the
+	// backup (BAK-13). Before Tables, so pruning reads it without the rows.
+	Pictures map[string]string `json:"pictures,omitempty"`
+	Tables   []Table           `json:"tables"`
 }
 
 // DumpOpts selects what a dump includes. The zero value = a full backup.
@@ -99,6 +102,8 @@ type DumpOpts struct {
 	Partial bool                // record that this is a partial snapshot
 	Groups  []string            // plugin-group keys included, recorded in the archive
 	Zero    map[string][]string // table -> columns rewritten to "0" (e.g. balances in a setup-only export)
+	// Pictures is recorded as the archive's pictures list (local backups only, BAK-13).
+	Pictures map[string]string
 }
 
 // Dump writes a gzipped JSON snapshot of public table data to w. opts narrows
@@ -126,7 +131,7 @@ func dumpFrom(ctx context.Context, db sqlx.QueryerContext, generatedAt string, w
 		exclude[t] = true
 	}
 	secret := secretColumns(plugin.CollectDataGroups())
-	arc := Archive{Version: FormatVersion, GeneratedAt: generatedAt, Partial: opts.Partial, Groups: opts.Groups}
+	arc := Archive{Version: FormatVersion, GeneratedAt: generatedAt, Partial: opts.Partial, Groups: opts.Groups, Pictures: opts.Pictures}
 	for _, t := range names {
 		if exclude[t] {
 			continue
@@ -195,7 +200,7 @@ func ReadArchive(r io.Reader) (*Archive, error) {
 
 // RestoreArchive loads a decoded archive (see Restore).
 func RestoreArchive(ctx context.Context, db *sqlx.DB, arc *Archive) (RestoreReport, error) {
-	rep, _, err := RestoreArchiveKeeping(ctx, db, arc, "")
+	rep, _, err := RestoreArchiveKeeping(ctx, db, arc, "", "")
 	return rep, err
 }
 
@@ -206,10 +211,12 @@ var lockRetry = time.Minute
 // every table, writes a safety copy of the data as it is into safetyDir ("" =
 // none) and replaces it in the same transaction, so nothing lands between the
 // copy and the restore (BAK-6). It returns the safety copy's path.
-func RestoreArchiveKeeping(ctx context.Context, db *sqlx.DB, arc *Archive, safetyDir string) (RestoreReport, string, error) {
+// uploadsRoot gives the safety copy its pictures (BAK-13); the caller puts the
+// restored backup's pictures back after (RestorePictures).
+func RestoreArchiveKeeping(ctx context.Context, db *sqlx.DB, arc *Archive, safetyDir, uploadsRoot string) (RestoreReport, string, error) {
 	deadline := time.Now().Add(lockRetry)
 	for {
-		rep, safety, err := restoreArchive(ctx, db, arc, safetyDir)
+		rep, safety, err := restoreArchive(ctx, db, arc, safetyDir, uploadsRoot)
 		var pe *pq.Error
 		if errors.As(err, &pe) && pe.Code == "55P03" && time.Now().Before(deadline) { // lock_not_available
 			time.Sleep(20 * time.Millisecond)
@@ -219,7 +226,7 @@ func RestoreArchiveKeeping(ctx context.Context, db *sqlx.DB, arc *Archive, safet
 	}
 }
 
-func restoreArchive(ctx context.Context, db *sqlx.DB, arc *Archive, safetyDir string) (RestoreReport, string, error) {
+func restoreArchive(ctx context.Context, db *sqlx.DB, arc *Archive, safetyDir, uploadsRoot string) (RestoreReport, string, error) {
 	var rep RestoreReport
 	var safety string
 	// A secret column comes in blank too — an older build's backup may carry it.
@@ -256,7 +263,7 @@ func restoreArchive(ctx context.Context, db *sqlx.DB, arc *Archive, safetyDir st
 		}
 	}
 	if safetyDir != "" {
-		if safety, err = writeSnapshot(ctx, tx, safetyDir, time.Now(), BeforeRestoreTag); err != nil {
+		if safety, err = writeSnapshot(ctx, tx, safetyDir, uploadsRoot, time.Now(), BeforeRestoreTag); err != nil {
 			return rep, safety, fmt.Errorf("could not save a copy of the current data first: %w", err)
 		}
 	}

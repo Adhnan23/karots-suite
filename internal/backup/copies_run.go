@@ -152,6 +152,10 @@ func (c *Copier) copyFolder(path string) (string, error) {
 		if have[f.Name] {
 			continue
 		}
+		// Its pictures first, so a backup there never names a picture that isn't (CPY-7).
+		if err := copyPictures(filepath.Join(c.Dir, f.Name), c.Dir, path); err != nil {
+			return newest, err
+		}
 		if err := copyInto(filepath.Join(c.Dir, f.Name), filepath.Join(path, f.Name), f.ModifiedAt); err != nil {
 			return newest, err
 		}

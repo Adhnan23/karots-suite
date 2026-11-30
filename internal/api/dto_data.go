@@ -42,6 +42,9 @@ type RestoreReport struct {
 type RestoreResult struct {
 	Report     RestoreReport `json:"report"`
 	SafetyCopy string        `json:"safetyCopy"` // file name of the copy taken first
+	// Product pictures put back beside the data, and those found nowhere (BAK-14).
+	PicturesRestored int `json:"picturesRestored"`
+	PicturesMissing  int `json:"picturesMissing"`
 }
 
 // SettingsImportResult is POST /admin/data/settings/import.

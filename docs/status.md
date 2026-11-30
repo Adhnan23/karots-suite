@@ -17,8 +17,15 @@ dishes too), shrunk to 600 px into `uploads/products` (core `uploads.ScalePictur
 the product keeps the address (`products.picture_url`, 00048; nil in a save = keep, so the apps never clear it); the
 box starts hidden in Fields to show; till cards show it per Appearance → Sell page layout **Pictures** (On top /
 Beside the name / Off; old layouts = beside); a file that won't load falls back quietly; **picture missing** on the
-Products list and form; never printed. Pocket shows the emoji / letter offline. **Next: (3) local backups carry
-pictures** (design talk first: one picture store beside the backups, each file once).
+Products list and form; never printed. Pocket shows the emoji / letter offline.
+**DONE 2026-11-30 — local backups carry product pictures (not released).** Rules BAK-13–15, CPY-7, SET-13: each
+backups folder has `pictures/` (files named by SHA-256, each once; the archive's `pictures` list, read from the
+file's head for pruning); pictures saved before the backup is named; restore (Data page, Setup `-restore`) puts back
+what's missing, else "picture missing"; the copy folder copies / fetches them; Setup's Uninstall keeps the
+automatic backups' `pictures/`; the program finds `uploads/` beside itself for Setup's CLI. Cloud and the Data
+page's Download: data only (user). Pruning skips pictures under an hour old (a backup may still be writing).
+Noticed: `TestBattlePowerCutBackups` can fail with every plugin compiled in (Repairs adds its config row at start, so
+a cut before the restore reads as "half") — passes core-only and alone. **Next: (4) variants** (design talk first).
 
 **DONE 2026-11-30 — Food plugin, stage 1 (not released yet).** Rules `docs/rules/plugins/food.md` (FOOD-1–16), guide
 `docs/guide/plugins/food.md`. **Simple first**: kitchen items (core **Not for sale**, SALE-57) bought with **Kitchen

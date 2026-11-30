@@ -68,6 +68,19 @@ func finalBackup(j *Job) error {
 			continue
 		}
 		entries, _ := os.ReadDir(at(dir))
+		// Their product pictures go with them (SET-13): the folder holds only what they name (BAK-15).
+		pics, _ := os.ReadDir(at(joinOS(j, dir, "pictures")))
+		for _, e := range pics {
+			if e.IsDir() || strings.HasSuffix(e.Name(), ".tmp") {
+				continue
+			}
+			if err := os.MkdirAll(at(joinOS(j, auto, "pictures")), 0o755); err != nil {
+				return err
+			}
+			if err := copyFile(at(joinOS(j, dir, "pictures", e.Name())), at(joinOS(j, auto, "pictures", e.Name())), 0o644); err != nil {
+				return fmt.Errorf("couldn't keep the picture %s, so nothing was removed: %w", e.Name(), err)
+			}
+		}
 		for _, e := range entries {
 			if e.IsDir() || !strings.HasSuffix(e.Name(), ".json.gz") {
 				continue

@@ -25,19 +25,26 @@ const fileSuffix = ".json.gz"
 // WriteSnapshot dumps all data to dir/<shop>-<timestamp>[-tag].json.gz, returning
 // the final path (tag "" for the scheduled ones, "before-restore" for the safety copy). It writes to a temporary file and renames it into place so a crash
 // mid-dump never leaves a half-written ".gz" that looks restorable.
-func WriteSnapshot(ctx context.Context, sdb *sqlx.DB, dir string, now time.Time, tag string) (string, error) {
+//
+// uploadsRoot (the uploads folder, "" = none) gives the product pictures the backup
+// carries: kept once in dir/pictures before the backup is named (BAK-13).
+func WriteSnapshot(ctx context.Context, sdb *sqlx.DB, dir, uploadsRoot string, now time.Time, tag string) (string, error) {
 	tx, err := sdb.BeginTxx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {
 		return "", err
 	}
 	defer tx.Rollback() //nolint:errcheck // read-only
-	return writeSnapshot(ctx, tx, dir, now, tag)
+	return writeSnapshot(ctx, tx, dir, uploadsRoot, now, tag)
 }
 
 // writeSnapshot is WriteSnapshot through q, which sees one moment (BAK-1).
-func writeSnapshot(ctx context.Context, db sqlx.QueryerContext, dir string, now time.Time, tag string) (string, error) {
+func writeSnapshot(ctx context.Context, db sqlx.QueryerContext, dir, uploadsRoot string, now time.Time, tag string) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", fmt.Errorf("create backup dir: %w", err)
+	}
+	pics, err := savePictures(ctx, db, dir, uploadsRoot)
+	if err != nil {
+		return "", err
 	}
 	name := FileName(shopName(ctx, db), now, false)
 	if tag != "" {
@@ -50,7 +57,7 @@ func writeSnapshot(ctx context.Context, db sqlx.QueryerContext, dir string, now 
 	if err != nil {
 		return "", fmt.Errorf("create backup file: %w", err)
 	}
-	if err := dumpFrom(ctx, db, now.Format(time.RFC3339), f, DumpOpts{}); err != nil {
+	if err := dumpFrom(ctx, db, now.Format(time.RFC3339), f, DumpOpts{Pictures: pics}); err != nil {
 		f.Close()
 		os.Remove(tmp)
 		return "", err
@@ -112,7 +119,7 @@ func Rotate(dir string, keep int) (pruned int, err error) {
 		}
 	}
 	if len(matches) <= keep {
-		return pruned, nil
+		return pruned, prunePictures(dir)
 	}
 	// Oldest first by modification time (filenames vary by shop slug, so a name
 	// sort no longer tracks age across a shop rename).
@@ -128,6 +135,9 @@ func Rotate(dir string, keep int) (pruned int, err error) {
 		}
 		pruned++
 	}
+	if perr := prunePictures(dir); perr != nil && err == nil {
+		err = perr
+	}
 	return pruned, err
 }
 
@@ -136,9 +146,9 @@ func Rotate(dir string, keep int) (pruned int, err error) {
 // loop (a transient backup failure must not take down the POS). It returns when
 // ctx is cancelled. Intended to be launched with `go RunScheduler(...)`. after
 // (may be nil) runs after each backup written — it starts the copies.
-func RunScheduler(ctx context.Context, db *sqlx.DB, dir string, interval time.Duration, keep int, after func()) {
+func RunScheduler(ctx context.Context, db *sqlx.DB, dir, uploadsRoot string, interval time.Duration, keep int, after func()) {
 	runOnce := func() {
-		path, err := WriteSnapshot(ctx, db, dir, time.Now(), "")
+		path, err := WriteSnapshot(ctx, db, dir, uploadsRoot, time.Now(), "")
 		if err != nil {
 			log.Printf("auto-backup: snapshot failed: %v", err)
 			return

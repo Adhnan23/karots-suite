@@ -33,10 +33,16 @@ Update**, not just this button. See [Install](install.md#changing-a-shop-later).
   week; your installer can change both). In file mode they're in `data/backups`; in server mode,
   in the install folder's `backups`. A backup is one moment: one taken while the tills sell
   restores whole.
+- **Product pictures** go with every backup kept on this PC, the copy folder (USB / network) and
+  Setup's Karots backups folder: in a `pictures` folder beside the backups, each picture once,
+  however many backups name it — a backup taken when no picture changed adds nothing. Karots cloud
+  never gets pictures. A restore puts them back; one that can't be found leaves its product saying
+  **picture missing** (choose it again).
 - **Safety copies** — taken before a restore, an update or a mode change, and backups brought
   back from Karots cloud — don't count towards the newest kept; each stays 30 days.
 - **Download a backup** any time:
-  - **Everything:** the whole shop. Use this to move to a new computer.
+  - **Everything:** the whole shop's data. It doesn't carry product pictures: to move a shop with
+    its pictures, use Setup's Uninstall and Bring back a shop (or the copy folder).
   - **Choose what to include:** leave out some plugins' records.
   - **Catalogue & setup only:** products, contacts, users and settings, with no sales or money
     and balances at zero. Use it to start a new shop from an old one.

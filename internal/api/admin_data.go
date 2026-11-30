@@ -2,6 +2,7 @@ package api
 
 import (
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"strings"
@@ -169,16 +170,21 @@ func (h *handlers) restoreFrom(c echo.Context, r io.Reader, label string) error 
 	if err != nil {
 		return apperr.Validation("that file can't be restored, nothing was changed: " + err.Error())
 	}
-	rep, safety, err := backup.RestoreArchiveKeeping(ctx, h.d.DB, arc, h.d.Cfg.BackupFolder())
+	rep, safety, err := backup.RestoreArchiveKeeping(ctx, h.d.DB, arc, h.d.Cfg.BackupFolder(), h.d.Cfg.UploadsFolder())
 	if err != nil {
 		return apperr.Validation("restore failed, nothing was changed: " + err.Error())
+	}
+	// The data is back: a picture that can't be put back only says "picture missing" (BAK-14).
+	put, missing, perr := backup.RestorePictures(arc, h.d.Cfg.UploadsFolder(), h.d.Cfg.BackupFolder())
+	if perr != nil {
+		log.Printf("restore: product pictures: %v", perr)
 	}
 	h.audit(c, audit.ActionRestore, "system", "", "restored the data from "+label+" (by "+who+")")
 	h.clearCookie(c)
 	res := RestoreResult{
 		Report: RestoreReport{Tables: rep.Tables, Rows: rep.Rows,
 			SkippedTables: orEmpty(rep.SkippedTables), DroppedColumns: orEmpty(rep.DroppedColumns)},
-		SafetyCopy: baseName(safety),
+		SafetyCopy: baseName(safety), PicturesRestored: put, PicturesMissing: missing,
 	}
 	return c.JSON(http.StatusOK, res)
 }

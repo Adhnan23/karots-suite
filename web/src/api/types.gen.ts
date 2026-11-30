@@ -1338,6 +1338,11 @@ export interface RestoreReport {
 export interface RestoreResult {
   report: RestoreReport;
   safetyCopy: string; // file name of the copy taken first
+  /**
+   * Product pictures put back beside the data, and those found nowhere (BAK-14).
+   */
+  picturesRestored: number /* int */;
+  picturesMissing: number /* int */;
 }
 /**
  * SettingsImportResult is POST /admin/data/settings/import.

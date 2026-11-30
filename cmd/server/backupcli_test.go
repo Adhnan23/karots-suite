@@ -12,6 +12,7 @@ import (
 
 	"github.com/jmoiron/sqlx"
 
+	"karots-suite/internal/config"
 	appdb "karots-suite/internal/db"
 )
 
@@ -47,7 +48,7 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 	db.MustExec(`CREATE TABLE things (id serial PRIMARY KEY, name text)`)
 	db.MustExec(`INSERT INTO things (name) VALUES ('soap')`)
 
-	path, err := backupTo(ctx, db, t.TempDir(), "final")
+	path, err := backupTo(ctx, db, t.TempDir(), "", "final")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +59,7 @@ func TestBackupRestoreRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	db.MustExec(`DELETE FROM things`)
-	rep, err := restoreFrom(ctx, db, path)
+	rep, err := restoreFrom(ctx, db, path, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +76,7 @@ func TestRestoreRefusesBadFile(t *testing.T) {
 	db.MustExec(`INSERT INTO things (name) VALUES ('soap')`)
 	bad := filepath.Join(t.TempDir(), "x.json.gz")
 	os.WriteFile(bad, []byte("hello"), 0o644)
-	if _, err := restoreFrom(context.Background(), db, bad); err == nil || !strings.Contains(err.Error(), "not a valid backup file") {
+	if _, err := restoreFrom(context.Background(), db, bad, ""); err == nil || !strings.Contains(err.Error(), "not a valid backup file") {
 		t.Fatalf("err %v", err)
 	}
 	var n int
@@ -92,11 +93,11 @@ func TestSafetyCopyBeforeRestore(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 	db.MustExec(`CREATE TABLE products (id serial PRIMARY KEY, name text)`)
-	if p, err := safetyCopy(ctx, db, dir); err != nil || p != "" {
+	if p, err := safetyCopy(ctx, db, dir, ""); err != nil || p != "" {
 		t.Fatalf("empty shop: %q %v", p, err)
 	}
 	db.MustExec(`INSERT INTO products (name) VALUES ('soap')`)
-	p, err := safetyCopy(ctx, db, dir)
+	p, err := safetyCopy(ctx, db, dir, "")
 	if err != nil || !strings.HasSuffix(p, "-before-restore.json.gz") {
 		t.Fatalf("%q %v", p, err)
 	}
@@ -137,5 +138,18 @@ func TestSelfUpdateOnlyForShopBuilds(t *testing.T) {
 		if got := selfUpdate(); got != c.want {
 			t.Errorf("channel %q base %q SELF_UPDATE=%q: self-update %v, want %v", c.ch, c.base, c.env, got, c.want)
 		}
+	}
+}
+
+// SET-13: Setup runs -backup / -restore from its own folder; the program still finds
+// the uploads beside itself (UPLOADS_DIR wins).
+func TestCliUploadsBesideTheProgram(t *testing.T) {
+	if got := cliUploads(&config.Config{UploadsDir: "/srv/up"}); got != "/srv/up" {
+		t.Fatalf("UPLOADS_DIR: %q", got)
+	}
+	exe, _ := os.Executable()
+	exe, _ = filepath.EvalSymlinks(exe)
+	if got := cliUploads(&config.Config{}); got != filepath.Join(filepath.Dir(exe), "uploads") {
+		t.Fatalf("beside the program: %q", got)
 	}
 }

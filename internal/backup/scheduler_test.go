@@ -155,7 +155,7 @@ func TestBAK12_SchedulerKeepsGoing(t *testing.T) {
 	done := make(chan struct{})
 	var after atomic.Int32
 	go func() {
-		RunScheduler(ctx, db, dir, 50*time.Millisecond, 5, func() { after.Add(1) })
+		RunScheduler(ctx, db, dir, "", 50*time.Millisecond, 5, func() { after.Add(1) })
 		close(done)
 	}()
 	time.Sleep(200 * time.Millisecond)

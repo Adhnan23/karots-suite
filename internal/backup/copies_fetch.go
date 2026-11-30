@@ -97,6 +97,10 @@ func (c *Copier) Fetch(ctx context.Context, r Copy, name string) (string, error)
 		return "", err
 	}
 	if r.Kind == KindFolder {
+		// Its pictures beside the local backups first, where the restore looks (CPY-7, BAK-14).
+		if err := copyPictures(filepath.Join(r.Path, name), r.Path, c.Dir); err != nil {
+			return "", err
+		}
 		return name, copyInto(filepath.Join(r.Path, name), filepath.Join(c.Dir, name), f.ModifiedAt)
 	}
 	key, err := ParseKey(c.Cloud.Crypt)

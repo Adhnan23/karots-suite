@@ -51,6 +51,10 @@ export function RestoreDialog({ source, onClose }: { source: RestoreSource; onCl
               {done.report.rows.toLocaleString()} records in {done.report.tables} tables came back from <b className="break-all">{label}</b>.
               What was here before is saved as <b className="break-all">{done.safetyCopy}</b> in the backup folder.
             </DialogDescription>
+            {done.picturesRestored > 0 && <p className="text-sm text-muted-foreground">{done.picturesRestored} product picture{done.picturesRestored > 1 ? 's' : ''} put back.</p>}
+            {done.picturesMissing > 0 && (
+              <Note title="Pictures not found">{`${done.picturesMissing} product picture${done.picturesMissing > 1 ? 's weren\'t' : ' wasn\'t'} beside the backups — those products say "picture missing": choose them again.`}</Note>
+            )}
             {done.report.skippedTables.length > 0 && (
               <Note title="Not in this version, left out">{done.report.skippedTables.join(', ')}</Note>
             )}

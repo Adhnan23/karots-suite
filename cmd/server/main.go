@@ -103,7 +103,7 @@ func run() int {
 		if ln != nil {
 			ln.Close()
 		}
-		path, err := backupTo(context.Background(), sqlxDB, *backupDir, *backupTag)
+		path, err := backupTo(context.Background(), sqlxDB, *backupDir, cliUploads(cfg), *backupTag)
 		if err != nil {
 			log.Printf("backup: %v", err)
 			return 1
@@ -139,13 +139,13 @@ func run() int {
 		if dir == "" {
 			dir = filepath.Dir(*restoreFile)
 		}
-		if p, err := safetyCopy(context.Background(), sqlxDB, dir); err != nil {
+		if p, err := safetyCopy(context.Background(), sqlxDB, dir, cliUploads(cfg)); err != nil {
 			log.Printf("restore: couldn't keep a copy of the data already here, so nothing was changed: %v", err)
 			return 1
 		} else if p != "" {
 			fmt.Printf("safety copy: %s\n", p)
 		}
-		rep, err := restoreFrom(context.Background(), sqlxDB, *restoreFile)
+		rep, err := restoreFrom(context.Background(), sqlxDB, *restoreFile, cliUploads(cfg))
 		if err != nil {
 			log.Printf("restore: %v", err)
 			return 1
@@ -224,7 +224,7 @@ func run() int {
 		}
 		kick := make(chan struct{}, 1)
 		go backup.NewCopier(sqlxDB, cfg.BackupDir, cfg.BackupKeep, cfg.Cloud).Run(bgCtx, kick)
-		go backup.RunScheduler(bgCtx, sqlxDB, cfg.BackupDir, cfg.BackupInterval, cfg.BackupKeep, func() {
+		go backup.RunScheduler(bgCtx, sqlxDB, cfg.BackupDir, cfg.UploadsFolder(), cfg.BackupInterval, cfg.BackupKeep, func() {
 			select {
 			case kick <- struct{}{}:
 			default: // a pass is already waiting

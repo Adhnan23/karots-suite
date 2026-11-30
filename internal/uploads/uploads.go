@@ -64,6 +64,9 @@ func (d Dir) Save(plugin, ext string, r io.Reader, max int64) (url string, size 
 	return "/uploads/" + plugin + "/" + file, size, nil
 }
 
+// Path maps a URL to its file, only inside Root and only /uploads/<folder>/<file>.
+func (d Dir) Path(url string) (string, bool) { return d.file(url) }
+
 // file maps a URL to its path, only inside Root and only /uploads/<plugin>/<file>.
 func (d Dir) file(url string) (string, bool) {
 	rest, ok := strings.CutPrefix(url, "/uploads/")

@@ -121,7 +121,8 @@ BAK-13 A local backup carries the product pictures it names (PIC-1): each pictur
        file is already gone is left out (the product stays "picture missing", PIC-5), never a failed backup.
        Only product pictures: the Customer screen's files never (CSC-10). Karots cloud never gets pictures, and a
        backup downloaded from the Data page is the data only (user, 2026-11-30).
-       Checked by: example, faults.
+       Checked by: example (each once, nothing new adds nothing, a gone picture left out; a pictures folder that
+       can't be written leaves no backup). The cut itself is the same .tmp → rename as BAK-3 / CPY-1.
 BAK-14 A restore puts back every picture the backup lists that this PC lacks — from the `pictures/` folder
        beside the backup file, else the backups folder's — into uploads/products under its own address; a file
        already there under that name is left alone (names never change what's in them). A picture found nowhere
