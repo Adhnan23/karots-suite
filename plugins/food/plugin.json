@@ -1,0 +1,7 @@
+{
+  "key": "food",
+  "name": "Food",
+  "import": "karots-suite/plugins/food",
+  "version": "1.0.0",
+  "description": "The kitchen review for a food shop: what went to the kitchen against what the sales say it should have used, the real profit from home, and recipes that learn — with no nightly counting."
+}

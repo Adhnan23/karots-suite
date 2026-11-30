@@ -89,3 +89,19 @@ func TestSTK25_PowerCut(t *testing.T) {
 	}
 	s.sweep(t, "delivery straight out", topUp, func() error { return d.receive(true, d.flour) })
 }
+
+// FOOD-9: with Food not compiled in, core has no Food route and Finance no Food line.
+func TestFOOD9_CoreOnly(t *testing.T) {
+	t.Parallel()
+	s := newShop(t)
+	if err := s.admin.Do("GET", "/api/v1/x/food/settings", nil, nil); err == nil {
+		t.Error("FOOD-9: a core-only build answers Food's route")
+	}
+	var fin struct {
+		PluginIncome []struct{ Label string } `json:"pluginIncome"`
+	}
+	s.must(t, s.admin.Do("GET", "/api/v1/admin/finance", nil, &fin))
+	if len(fin.PluginIncome) != 0 {
+		t.Errorf("FOOD-9: core-only Finance has plugin lines %+v", fin.PluginIncome)
+	}
+}

@@ -91,7 +91,7 @@ const admin: [string, string][] = [
   ['/admin/printing', 'admin/printing'],
   ['/admin/data', 'install/data'],
 ]
-const plugins = ['recharge', 'pharmacy', 'repairs', 'documents', 'alternatives', 'clearance', 'aicatalog', 'productplus', 'combos', 'requests', 'catalogue', 'customerscreen']
+const plugins = ['recharge', 'pharmacy', 'repairs', 'documents', 'alternatives', 'clearance', 'aicatalog', 'productplus', 'combos', 'requests', 'catalogue', 'customerscreen', 'food']
 
 test('admin, desktop', async ({ browser }) => {
   const page = await session(browser, owner)

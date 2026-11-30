@@ -15,6 +15,7 @@ A shop gets only the plugins it needs. Each one is compiled into that shop's pro
 | [Combos](combos.md) | Product deals: a group of products, or one product in bulk such as buy 3 get 1 free. |
 | [Customer requests](requests.md) | Remember what customers ask for that the shop doesn't carry. |
 | [Customer screen](customerscreen.md) | A screen facing the customer: the sale, the change, and the shop's own pictures and videos. |
+| [Food](food.md) | For a food shop: what the kitchen used against what the sales say it should have, and the real profit. |
 | [Catalogue](catalogue.md) | Make a product from the Karots Suite catalogue: pick it, and the name, unit and your own fields fill in. |
 
 ## Apps
