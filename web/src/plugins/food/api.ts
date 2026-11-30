@@ -4,7 +4,7 @@ import { api } from '@/api/client'
 // Mirrors plugins/food/{api,kitchen,settings}.go by hand. Money and quantities are decimal strings.
 
 export type KitchenItem = { id: number; name: string; unit: string; stock: string; frozen: boolean; sold: boolean }
-export type Kitchen = { ingredients: KitchenItem[]; noRecipe: KitchenItem[]; marketSupplierId: number; detailed: boolean }
+export type Kitchen = { ingredients: KitchenItem[]; noRecipe: KitchenItem[]; marketSupplierId: number; detailed: boolean; lastCount: string }
 
 export type Line = {
   productId: number; name: string; unit: string

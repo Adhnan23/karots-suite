@@ -70,7 +70,7 @@ test('admin sets up the kitchen: freezes the flour and makes the Market supplier
   await expect(page.getByRole('listitem').filter({ hasText: flour })).toHaveCount(0)
   const make = page.getByRole('button', { name: 'Make it' })
   if (await make.isVisible()) await make.click() // once per shop
-  await expect(page.getByText('Till → Market buy: what you buy for the kitchen goes to it, paid now.')).toBeVisible()
+  await expect(page.getByText('Till → Kitchen buy: small buys go to the Market, paid now. Bigger suppliers are picked there too, on credit if you like.')).toBeVisible()
 })
 
 test('the cashier sends 2 to the kitchen, then market-buys 1 straight to the kitchen', async ({ page }) => {
@@ -93,15 +93,26 @@ test('the cashier sends 2 to the kitchen, then market-buys 1 straight to the kit
   await page.getByLabel('Add a product').fill(flour)
   await page.getByRole('button', { name: new RegExp(`^${flour}`) }).click() // the search hit, not "add it as new"
   await page.getByLabel(`Cost of ${flour}`).fill('40')
-  await page.getByLabel('Pay now').fill('40')
+  await expect(page.getByText('Paid now: Rs. 40.00')).toBeVisible() // the Market is never owed
+  await expect(page.getByLabel('Pay now')).toHaveCount(0)
   await shots(page, 'market-buy')
   await page.getByRole('button', { name: /^Receive Rs\. 40\.00 of stock/ }).click()
   await slipAsked(page, /Received Rs\. 40\.00 of stock · paid Rs\. 40\.00/)
   expect(await storeQty(page)).toBe(8) // straight to the kitchen: the store is unchanged
+
+  // From a real supplier: on credit, still straight to the kitchen.
+  const from = page.getByLabel('Bought from')
+  await from.selectOption({ index: (await from.locator('option').allTextContents()).findIndex((t) => !t.startsWith('Market')) })
+  await page.getByLabel('Add a product').fill(flour)
+  await page.getByRole('button', { name: new RegExp(`^${flour}`) }).click()
+  await page.getByLabel(`Cost of ${flour}`).fill('40')
+  await page.getByRole('button', { name: /^Receive Rs\. 40\.00 of stock/ }).click()
+  await expect(page.getByText(/Received Rs\. 40\.00 of stock on credit/)).toBeVisible() // no money moved: no slip
+  expect(await storeQty(page)).toBe(8)
   await page.request.post('/api/v1/till/drawer/close', { data: { breakdown: {}, destLockerId: 0 } })
 })
 
-test('a sales person has no Market buy (FOOD-1)', async ({ page }) => {
+test('a sales person has no Kitchen buy (FOOD-1)', async ({ page }) => {
   await login(page, '0770000004', '/till')
   await expect(page.locator('a[href="/till/x/food-market"]')).toHaveCount(0)
 })
@@ -133,7 +144,7 @@ test("admin reads this week's food cost, counts what's left, then switches on th
   await expect(detailed).toBeChecked()
   await page.getByRole('button', { name: 'Overview' }).click()
   const row = page.getByRole('table', { name: 'Ingredients' }).getByRole('row').filter({ hasText: flour })
-  await expect(row).toContainText('3 pcs') // 2 sent + 1 market buy
+  await expect(row).toContainText('4 pcs') // 2 sent + 1 market buy + 1 on credit
   await shots(page, 'review', true)
 })
 

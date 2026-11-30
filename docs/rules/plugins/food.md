@@ -30,8 +30,8 @@ Columns: **Do** · **Store** (in the store / in the kitchen, never below zero) �
 | Kitchen setup: freeze ingredients | FOOD-10 | STK-12 | — a | FOOD-2 | — b | STK-12 | PLG-5,6 |
 | To the kitchen (Put out) | FOOD-1 | FOOD-1, STK-12 | — a | FOOD-2 | FOOD-7 | — c | STK-23 |
 | Kitchen write-off (waste recorded) | FOOD-1 | STK-8 | STK-8 | FOOD-2 | FOOD-7 | — c | STK-23 |
-| Market buy, straight to the kitchen | FOOD-8 | STK-25 | FOOD-8 | FOOD-2 | FOOD-7 | — c | FOOD-8 |
-| Market buy, into the store | FOOD-8 | STK-6 | FOOD-8 | — d | — b | — c | FOOD-8 |
+| Kitchen buy (Market or a supplier), straight to the kitchen | FOOD-8 | STK-25 | FOOD-8 | FOOD-2 | FOOD-7 | — c | FOOD-8 |
+| Kitchen buy, into the store (Detailed) | FOOD-8 | STK-6 | FOOD-8 | — d | — b | — c | FOOD-8 |
 | Menu item sold / returned | — e | STK-12 | — e | FOOD-3 | FOOD-7 | RET | — e |
 | Review: see a period | FOOD-4 | — a | FOOD-4, RPT-39 | FOOD-2,3,4 | — b | — a | — f |
 | Review: close / leave out of learning | FOOD-5 | — a | — a | FOOD-5 | FOOD-7 | FOOD-5 | PLG-6 |
@@ -98,8 +98,10 @@ FOOD-7  A suggestion needs 3 closed reviews, not left out, whose ratios for that
         side of 1 by more than the tolerance (default 5 %); its ratio is their average.
         Checked by: example (tables of ratios).
 
-FOOD-8  Market buy is one core walk-in delivery from the Market supplier, paid now from the till or a locker,
-        in one transaction with its payment; "Straight to the kitchen" puts every line out (STK-25), so the
+FOOD-8  Kitchen buy is one core walk-in delivery, in one transaction with its payment: from the Market (small
+        buys: one supplier for them all) it's paid in full now from the till or a locker — the Market is never
+        owed; from any other supplier it's paid now or on credit like any delivery. Whatever it buys becomes a
+        kitchen item (FOOD-14); "Straight to the kitchen" puts every line out (STK-25), so the
         store is unchanged. A power cut leaves all of it or none; sent twice, it's booked once.
         Checked by: example, faults (power cut, twice).
 
@@ -155,7 +157,8 @@ FOOD-15 Count what's left (optional): a count of kitchen items (usually the 5–
         used, and periods add up: each count moves its leftovers into the next period, never twice (the
         periodic inventory method, user 2026-11-30: profit went negative on big buying days). A period with
         no count of its own reads spent. An item a count leaves out is taken as none left. A count entered
-        late moves the periods around it, as a stock-take does.
+        late moves the periods around it, as a stock-take does. Kitchen setup shows the last count's day (or
+        that there's none yet), as a reminder; nothing is ever forced.
         Checked by: example (week and Finance agree; consecutive weeks add up to their month), faults.
 
 FOOD-16 The recipe check is only trusted when the sales can say what was used: in a period where a dish

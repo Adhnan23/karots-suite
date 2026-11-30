@@ -15,7 +15,8 @@ type KitchenDTO struct {
 	Ingredients      []KitchenItemDTO `json:"ingredients"`
 	NoRecipe         []KitchenItemDTO `json:"noRecipe"`
 	MarketSupplierID int64            `json:"marketSupplierId"`
-	Detailed         bool             `json:"detailed"` // Detailed kitchen is on (FOOD-14)
+	Detailed         bool             `json:"detailed"`  // Detailed kitchen is on (FOOD-14)
+	LastCount        string           `json:"lastCount"` // the last count's day, "" = never counted (FOOD-15)
 }
 
 type KitchenItemDTO struct {
@@ -44,6 +45,9 @@ func (h handlers) kitchen(c echo.Context) error {
 		return apperr.Internal("failed to read the kitchen", err)
 	}
 	if err := db.QueryRowxContext(ctx, `SELECT COALESCE(market_supplier_id, 0), detailed FROM food_settings WHERE id = 1`).Scan(&out.MarketSupplierID, &out.Detailed); err != nil {
+		return apperr.Internal("failed to read the kitchen", err)
+	}
+	if err := db.GetContext(ctx, &out.LastCount, `SELECT COALESCE(MAX(day)::text, '') FROM food_counts`); err != nil {
 		return apperr.Internal("failed to read the kitchen", err)
 	}
 	return c.JSON(http.StatusOK, out)

@@ -52,11 +52,11 @@ export function KitchenSetup() {
   return (
     <div className="flex flex-col gap-3">
       <Step done={k.marketSupplierId > 0} title="A Market supplier for kitchen buys"
-        sub={k.marketSupplierId ? 'Till → Market buy: what you buy for the kitchen goes to it, paid now.' : 'Things bought for the kitchen (the market, the shop down the road) are booked to one supplier called Market.'}
+        sub={k.marketSupplierId ? 'Till → Kitchen buy: small buys go to the Market, paid now. Bigger suppliers are picked there too, on credit if you like.' : 'Things bought for the kitchen (the market, the shop down the road) are booked to one supplier called Market.'}
         action={admin && !k.marketSupplierId && <Button disabled={busy} onClick={() => void market()}><Store size={16} /> Make it</Button>} />
       <Step done={loose.length === 0} title="Kitchen items"
         sub={loose.length ? 'These recipe ingredients still show at the till. Set them up: the till stops offering them and the kitchen counts them as spent.'
-          : ready ? `${ready} kitchen ${ready === 1 ? 'item' : 'items'}. Whatever you buy with Market buy becomes one by itself.` : 'Whatever you buy with Market buy becomes a kitchen item by itself: never offered at the till.'}
+          : ready ? `${ready} kitchen ${ready === 1 ? 'item' : 'items'}. Whatever you buy with Kitchen buy becomes one by itself.` : 'Whatever you buy with Kitchen buy becomes a kitchen item by itself: never offered at the till.'}
         action={admin && loose.length > 1 && <Button disabled={busy} onClick={() => void setUp(loose.map((i) => i.id))}>Set up all {loose.length}</Button>}>
         {loose.map((i) => (
           <li key={i.id} className="flex items-center gap-2">
@@ -66,6 +66,9 @@ export function KitchenSetup() {
           </li>
         ))}
       </Step>
+      <Step done={!!k.lastCount} title="Count what's left (optional)"
+        sub={k.lastCount ? `Last counted ${new Date(k.lastCount).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}. Count the dear things at the end of each week or month to keep profit exact.`
+          : "Not counted yet. At the end of a week or month, count the dear things left in the kitchen (Overview → Count what's left): profit then counts only what was used."} />
       {k.detailed && <Step done={k.noRecipe.length === 0} title="Every dish has its recipe"
         sub={k.noRecipe.length ? 'A dish sold with no recipe uses nothing on paper. Give it its recipe in the Menu (tea or a fee can stay as it is).' : 'Every dish has a recipe.'}
         action={k.noRecipe.length > 0 && <Button variant="outline" asChild><Link to="/admin/x/$key/$" params={{ key: 'food', _splat: 'menu' }}>Open the Menu</Link></Button>}>

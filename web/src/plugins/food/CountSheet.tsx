@@ -47,7 +47,7 @@ export function CountSheet({ day: start, onClose }: { day: string; onClose: () =
       <Field label="Left at the end of">
         <input type="date" aria-label="Count day" value={day} max={today()} onChange={(e) => { setDay(e.target.value); setQty({}) }} className={cn(INPUT, 'w-[170px]')} />
       </Field>
-      {items && !items.length && <p className="text-[13px] text-faint">No kitchen items yet: what you buy with Market buy becomes one.</p>}
+      {items && !items.length && <p className="text-[13px] text-faint">No kitchen items yet: what you buy with Kitchen buy becomes one.</p>}
       <ul aria-label="Kitchen items" className="flex flex-col gap-1.5">
         {shown.map((i) => (
           <li key={i.id} className="flex items-center gap-2">
