@@ -1,4 +1,7 @@
 -- +goose Up
+-- UPD-6: the previous version (0001) only writes 'apply' / 'dismiss' rows with upto_review set and never
+-- touches back_of or to_component_id, so every row it writes passes the widened check, the new shape check and the
+-- unique index; Food has also never been released to a shop.
 -- FOOD-13: a swap is recorded with the suggestions' changes; it names the ingredient it swapped to.
 ALTER TABLE food_recipe_changes ALTER COLUMN upto_review DROP NOT NULL;
 ALTER TABLE food_recipe_changes DROP CONSTRAINT food_recipe_changes_kind_check;
