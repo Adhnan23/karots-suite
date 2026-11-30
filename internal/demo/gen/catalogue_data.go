@@ -195,6 +195,18 @@ Garden;Garden Hose 15m;;pcs;2400;3100;3
 Garden;Mammoty;උදැල්ල;pcs;1650;2100;4
 `
 
+// foodLines is a kottu shop's shelf: drinks and a sweet by the till (its dishes are services).
+var foodLines = `
+Drinks;Coca-Cola 400ml;;btl;150;200;110
+Drinks;Sprite 400ml;;btl;150;200;45
+Drinks;Elephant House Ginger Beer 400ml;;btl;140;190;55
+Drinks;Mineral Water 500ml;ජලය 500ml;btl;60;100;90
+Drinks;Mineral Water 1.5L;ජලය 1.5L;btl;110;150;25
+Drinks;Faluda 400ml;;btl;230;280;18
+Drinks;Yoghurt Drink 180ml;;btl;120;160;20
+Drinks;Chocolate Bar 45g;;pcs;180;220;15
+`
+
 // suppliersFor: name ; contact ; phone ; credit days — one per category group, in order.
 var supplierLines = map[string]string{
 	"grocery": `Colombo Distributors (Pvt) Ltd;Ravi Jayasuriya;0114567890;30
@@ -207,6 +219,7 @@ Emerchemie NB;Mahesh Silva;0112696220;30`,
 	"phone": `Mobile Hub Distributors;Asif Naleem;0112440088;14
 Pettah Accessories Wholesale;Kanthan Raj;0112333477;7
 SIM & Reload Agency;Dinesh Karunaratne;0777123456;0`,
+	"food": `Ceylon Beverages Agency;Fazal Rahman;0112345678;14`,
 	"hardware": `Tokyo Cement Agency;Saman Kumara;0112555333;30
 Lanka Steel Traders;Rohan de Silva;0112699699;30
 S-Lon Distributors;Chathura Perera;0114799799;45

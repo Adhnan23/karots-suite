@@ -5,10 +5,10 @@ import { swatch } from './swatch'
 import { timeMachine } from '../../internal/demo/timemachine/timemachine.js'
 
 const app = document.querySelector<HTMLElement>('#app')!
-const PLUGINS = ['pharmacy', 'repairs', 'recharge', 'documents', 'combos', 'alternatives', 'productplus', 'requests', 'clearance', 'aicatalog']
+const PLUGINS = ['pharmacy', 'repairs', 'recharge', 'documents', 'combos', 'alternatives', 'productplus', 'requests', 'clearance', 'food', 'aicatalog']
 const NAMES: Record<string, string> = {
   pharmacy: 'Pharmacy', repairs: 'Repairs', recharge: 'Reload & bills', documents: 'Print & copy', combos: 'Combos',
-  alternatives: 'Alternatives', productplus: 'Product fields', requests: 'Requests', clearance: 'Clearance', aicatalog: 'AI assistant',
+  alternatives: 'Alternatives', productplus: 'Product fields', requests: 'Requests', clearance: 'Clearance', food: 'Food', aicatalog: 'AI assistant',
 }
 const PALETTES = ['studio', 'night', 'bazaar', 'lagoon', 'catppuccin', 'gruvbox', 'nord', 'dracula', 'tokyonight', 'rosepine', 'solarized',
   'everforest', 'kanagawa', 'synthwave', 'monokai', 'shadesofpurple', 'cobalt2', 'ayu', 'mango', 'pop', 'aurora', 'neumorph']

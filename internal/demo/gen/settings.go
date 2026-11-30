@@ -37,6 +37,8 @@ func address(p shops.Profile) string {
 		return "17 Main Street, Kandy"
 	case "hardware":
 		return "220 Negombo Road, Wattala"
+	case "food":
+		return "9 Station Road, Puttalam"
 	default:
 		return "88 High Level Road, Maharagama"
 	}

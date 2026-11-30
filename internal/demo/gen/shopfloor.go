@@ -31,7 +31,7 @@ type partUse struct {
 // their recipes, the bags the shop opens, packs, a second barcode on some
 // packaging, and the till's menu.
 func (g *gen) floorSetup() error {
-	fl := floorFor(g.s.p.Catalogue)
+	fl := shopFloor(g.s.p)
 	byName := map[string]item{}
 	for _, it := range g.s.items {
 		byName[it.name] = it
@@ -177,7 +177,7 @@ func (g *gen) tillMenu(fl floor, cats map[string]int64) error {
 // loadFloor finds the shop floor again — services, bags, packs, warranties —
 // whether it was just built or restored with a past.
 func (s *shop) loadFloor(ctx context.Context, d Deps) error {
-	fl := floorFor(s.p.Catalogue)
+	fl := shopFloor(s.p)
 	idx := map[string]int{}
 	for i, it := range s.items {
 		idx[it.name] = i

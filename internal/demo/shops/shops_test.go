@@ -5,21 +5,23 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
 const root = "../../.."
 
-func TestBuiltInsAreTheFive(t *testing.T) {
+func TestBuiltInsAreTheSix(t *testing.T) {
 	want := map[string][]string{
 		"grocery":  nil,
 		"pharmacy": {"pharmacy", "alternatives", "catalogue", "productplus", "requests"},
 		"phone":    {"repairs", "recharge", "combos", "documents"},
 		"hardware": {"clearance", "productplus", "documents", "requests"},
+		"kottu":    {"food"},
 	}
 	got := BuiltIn()
-	if len(got) != 5 {
-		t.Fatalf("%d built-in shops, want 5", len(got))
+	if len(got) != 6 {
+		t.Fatalf("%d built-in shops, want 6", len(got))
 	}
 	for _, p := range got {
 		if p.Key == "everything" {
@@ -37,6 +39,13 @@ func TestEverythingHasAll(t *testing.T) {
 	dirs, _ := filepath.Glob(filepath.Join(root, "plugins", "*", "plugin.json"))
 	if len(p.Plugins) != len(dirs) {
 		t.Fatalf("everything has %d plugins, %d are compiled", len(p.Plugins), len(dirs))
+	}
+	// the demo binary compiles them all (Food was missing once: plugin.Only panicked)
+	src, _ := os.ReadFile(filepath.Join(root, "internal/demo/allplugins/allplugins.go"))
+	for _, k := range p.Plugins {
+		if !strings.Contains(string(src), `"karots-suite/plugins/`+k+`"`) {
+			t.Errorf("allplugins doesn't import %s", k)
+		}
 	}
 }
 

@@ -85,6 +85,7 @@ type gen struct {
 	lastTill *Client           // the till that rang the last plugin sale
 	combos   []combo           // bundles on offer
 	patients []rxPatient       // pharmacy patients and their prescription items
+	food     *foodState        // the kitchen (Food)
 	ctx      context.Context
 
 	later      []later    // a rep's visit, an agent's replacement: done on a later day
@@ -248,6 +249,8 @@ func (g *gen) sale(c person) error {
 			q := 1.0
 			if strings.HasSuffix(it.name, "(cup)") || strings.HasSuffix(it.name, "(per joint)") {
 				q = float64(1 + g.r.IntN(3)) // tea for the two of them; three joints
+			} else if strings.HasSuffix(it.name, "barotta") {
+				q = float64(2 + g.r.IntN(4)) // barotta come by the few
 			}
 			if slices.ContainsFunc(it.parts, func(pt partUse) bool { return g.stock[pt.id] < pt.perUnit*q+1 }) {
 				continue // no glass left to fit

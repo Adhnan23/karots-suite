@@ -18,7 +18,8 @@ func people(owner, manager, cashier, cashier2, sales string, staff ...string) (s
 	return shown, sim
 }
 
-// BuiltIn is the five shops the owner demos (user-approved, 2026-10-27).
+// BuiltIn is the shops the owner demos (five user-approved 2026-10-27; Kottu Corner
+// for Food, agreed 2026-11-30).
 func BuiltIn() []Profile {
 	mk := func(p Profile, owner, manager, cashier, cashier2, sales string, staff ...string) Profile {
 		p.Logins, p.Staff = people(owner, manager, cashier, cashier2, sales, staff...)
@@ -48,6 +49,12 @@ func BuiltIn() []Profile {
 			Palette: "bazaar", ReceiptStyle: "grid", Catalogue: "hardware", Volume: 40,
 			LabelStyles: map[string]string{"price": "shelf"},
 		}, "Sunil Rajapaksha", "Priyantha Kumara", "Hasini Dias", "Janaka Silva", "Mahesh Karunaratne", "Lahiru", "Kumari"),
+		mk(Profile{
+			Key: "kottu", Name: "Kottu Corner", Blurb: "Kottu and barotta — Kitchen buys at the Market, food cost %, Sunday counts.",
+			Plugins: []string{"food"},
+			Palette: "mango", ReceiptStyle: "compact", Catalogue: "food", Volume: 85,
+			LabelStyles: map[string]string{"price": "pricetag"},
+		}, "Mohamed Rifkhan", "Fathima Nusra", "Ajith Kumara", "Sahan Pathirana", "Nuwan Silva", "Rizni", "Gamini"),
 		mk(Profile{
 			Key: "everything", Name: "Karots Super Store", Blurb: "Every plugin at once, for the customer who wants to see it all.",
 			Plugins: []string{"aicatalog", "alternatives", "catalogue", "clearance", "combos", "customerscreen", "documents", "food", "pharmacy", "pocketcashier", "productplus", "recharge", "repairs", "requests"},

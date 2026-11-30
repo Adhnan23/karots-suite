@@ -1,5 +1,7 @@
 package gen
 
+import "karots-suite/internal/demo/shops"
+
 // The shop floor beyond the shelf list: what a shop opens from bulk, sells by
 // the pack, does as a service, and covers by warranty — per catalogue, so each
 // shop works the way that kind of shop really does.
@@ -165,8 +167,40 @@ var floors = map[string]floor{
 	},
 }
 
+// food is a kottu shop's floor: the dishes are services the kitchen cooks (Food buys
+// and counts for them, gen/plugin_food.go), the drinks are ordinary stock.
+var foodFloor = floor{
+	services: []serviceLine{
+		{"Plain barotta", "Barotta", "60", 90, nil, nil},
+		{"Egg barotta", "Barotta", "120", 45, nil, nil},
+		{"Chicken kottu", "Kottu", "950", 130, nil, nil},
+		{"Egg kottu", "Kottu", "650", 95, nil, nil},
+		{"Cheese kottu", "Kottu", "1200", 30, nil, nil},
+		{"Chicken fried rice", "Rice", "900", 75, nil, nil},
+		{"Tea (cup)", "Tea", "50", 110, nil, nil},
+		{"Kiri tea (cup)", "Tea", "80", 90, nil, nil},
+	},
+	order: []string{"Kottu", "Barotta", "Rice", "Tea", "Drinks"},
+	menu:  map[string]string{"Kottu": "🥘", "Barotta": "🫓", "Rice": "🍛", "Tea": "☕", "Drinks": "🥤"},
+}
+
+// shopFloor is a shop's floor: its catalogue's, and a few dishes wherever Food is on.
+func shopFloor(p shops.Profile) floor {
+	fl := floorFor(p.Catalogue)
+	if p.Has("food") && p.Catalogue != "food" {
+		for _, sv := range foodFloor.services {
+			sv.perWeek /= 10 // a counter at the back, not the shop's trade
+			fl.services = append(fl.services, sv)
+		}
+	}
+	return fl
+}
+
 // floorFor is a catalogue's floor; the mixed store has every one.
 func floorFor(catalogue string) floor {
+	if catalogue == "food" {
+		return foodFloor
+	}
 	if f, ok := floors[catalogue]; ok {
 		return f
 	}

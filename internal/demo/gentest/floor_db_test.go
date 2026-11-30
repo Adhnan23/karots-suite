@@ -11,8 +11,8 @@ var floorTables = map[string][]string{
 	"product_groups":       nil, // the till's menu cards
 	"product_group_items":  nil,
 	"product_recipes":      {"grocery", "pharmacy", "phone", "mixed"},
-	"product_recipe_costs": nil,
-	"product_packs":        nil,
+	"product_recipe_costs": {"grocery", "pharmacy", "phone", "hardware", "mixed"}, // a kottu shop's dishes are name + price
+	"product_packs":        {"grocery", "pharmacy", "phone", "hardware", "mixed"},
 	"product_barcodes":     nil, // a second barcode on new packaging
 	"held_sales":           nil,
 	"product_conversions":  {"grocery", "hardware", "mixed"},
@@ -33,6 +33,7 @@ var pluginLife = map[string][]string{
 	"repairs":     {"repair_deposits", "repair_payouts"},
 	"requests":    {"request_asks"},
 	"clearance":   {"clearance_markdowns"},
+	"food":        {"food_counts", "food_count_lines"},
 }
 
 func TestPluginLifeFilled(t *testing.T) {
@@ -79,7 +80,7 @@ func TestShopFloorFilled(t *testing.T) {
 	if count(t, `SELECT count(*) FROM sale_items si JOIN products p ON p.id = si.product_id WHERE p.is_service AND p.name NOT LIKE '%Recharge%'`) == 0 {
 		t.Error("no core service ever sold")
 	}
-	if count(t, `SELECT count(*) FROM sale_items si JOIN product_packs k ON k.product_id = si.product_id AND si.quantity >= k.size`) == 0 {
+	if shop.Catalogue != "food" && count(t, `SELECT count(*) FROM sale_items si JOIN product_packs k ON k.product_id = si.product_id AND si.quantity >= k.size`) == 0 {
 		t.Error("nobody ever bought a whole pack")
 	}
 }
@@ -105,5 +106,25 @@ func TestShopHasExpiryDates(t *testing.T) {
 	}
 	if n := lots(`expiry_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 30`); n < 2 || n > 15 {
 		t.Errorf("%s: %d lots close to expiry, want a few", shop.Key, n)
+	}
+}
+
+// A kottu shop's kitchen is bought at the Market each evening for what the plates
+// took, so its food cost % lands where a real one does.
+func TestKitchenBoughtForThePlates(t *testing.T) {
+	need(t)
+	if shop.Catalogue != "food" {
+		t.Skip("not a kottu shop")
+	}
+	if n := count(t, `SELECT count(*) FROM purchases p JOIN suppliers s ON s.id = p.supplier_id WHERE s.name = 'Market'`); n < 30 {
+		t.Errorf("%d Market buys in 60 days", n)
+	}
+	var pct float64
+	if err := shopDB.Get(&pct, `SELECT 100 * (SELECT SUM(p.total) FROM purchases p JOIN suppliers s ON s.id = p.supplier_id WHERE s.name = 'Market')
+		/ (SELECT SUM(si.subtotal) FROM sale_items si JOIN products p ON p.id = si.product_id WHERE p.is_service)`); err != nil {
+		t.Fatal(err)
+	}
+	if pct < 22 || pct > 45 {
+		t.Errorf("food cost %.1f%%, want a real shop's 22–45%%", pct)
 	}
 }

@@ -80,9 +80,9 @@ Print & Copy;ID Card Lanyard;;pcs;35;80;0.5
 Print & Copy;Staple Pins (box of 1000);;pcs;95;150;0.1
 `
 
-var catalogueLines = map[string]string{"grocery": groceryLines, "pharmacy": pharmacyLines, "phone": phoneLines, "hardware": hardwareLines}
+var catalogueLines = map[string]string{"grocery": groceryLines, "pharmacy": pharmacyLines, "phone": phoneLines, "hardware": hardwareLines, "food": foodLines}
 
-// catalogueKeys is the lists a catalogue is made of; mixed is everything.
+// catalogueKeys is the lists a catalogue is made of; mixed is the four shops (never the kottu shop).
 func catalogueKeys(catalogue string) []string {
 	if _, ok := catalogueLines[catalogue]; ok {
 		return []string{catalogue}

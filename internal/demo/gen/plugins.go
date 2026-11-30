@@ -28,6 +28,7 @@ var pluginGens = map[string]pluginGen{
 	"productplus":  {setup: productplusSetup},
 	"clearance":    {setup: clearanceSetup, daily: clearanceDaily},
 	"catalogue":    {setup: catalogueSetup},
+	"food":         {setup: foodSetup, daily: foodDaily},
 }
 
 func (g *gen) on(key string) bool { return slices.Contains(g.s.p.Plugins, key) }

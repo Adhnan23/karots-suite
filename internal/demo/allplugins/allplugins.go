@@ -10,6 +10,7 @@ import (
 	_ "karots-suite/plugins/combos"
 	_ "karots-suite/plugins/customerscreen"
 	_ "karots-suite/plugins/documents"
+	_ "karots-suite/plugins/food"
 	_ "karots-suite/plugins/pharmacy"
 	_ "karots-suite/plugins/pocketcashier"
 	_ "karots-suite/plugins/productplus"

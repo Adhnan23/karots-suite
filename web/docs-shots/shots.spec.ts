@@ -1,5 +1,5 @@
 import { test, type Page } from '../e2e/fixtures'
-import { cashier, code, desk, findProduct, only, out, owner, phone, pickFirst, scan, session, superStore, system } from './demo'
+import { cashier, code, desk, findProduct, only, out, owner, phone, pickFirst, scan, session, startShop, superStore, system } from './demo'
 
 // Screenshots for README + docs/guide, taken from a running Demo Room's
 // Karots Super Store (every plugin, a year of trade). `make docs-shots` builds
@@ -91,7 +91,7 @@ const admin: [string, string][] = [
   ['/admin/printing', 'admin/printing'],
   ['/admin/data', 'install/data'],
 ]
-const plugins = ['recharge', 'pharmacy', 'repairs', 'documents', 'alternatives', 'clearance', 'aicatalog', 'productplus', 'combos', 'requests', 'catalogue', 'customerscreen', 'food']
+const plugins = ['recharge', 'pharmacy', 'repairs', 'documents', 'alternatives', 'clearance', 'aicatalog', 'productplus', 'combos', 'requests', 'catalogue', 'customerscreen'] // food: Kottu Corner, last
 
 test('admin, desktop', async ({ browser }) => {
   const page = await session(browser, owner)
@@ -324,4 +324,18 @@ test('weight labels and Weigh & print', async ({ browser }) => {
     await p.getByLabel('Weight (kg)').fill('1.25')
   } })
   await bench.context().close()
+})
+
+// Food from Kottu Corner (a kottu shop's year): the Food page, and Kitchen buy at the till. Last: it leaves the Super Store.
+test('food, Kottu Corner', async ({ browser }) => {
+  if (only && !'plugins/food plugins/food-buy'.includes(only)) return
+  const pick = await session(browser, null)
+  await startShop(pick, 'kottu')
+  await pick.context().close()
+  const page = await session(browser, owner)
+  await shot(page, '/admin/x/food', 'plugins/food')
+  await page.context().close()
+  const till = await session(browser, cashier)
+  await shot(till, '/till/x/food-market', 'plugins/food-buy')
+  await till.context().close()
 })
