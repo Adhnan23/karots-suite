@@ -56,6 +56,7 @@ cut, sent twice).
 | Product merged into another | STK-16 | STK-16 | STK-16 | — a | — d | STK-22 | — e |
 | Pack saved | STK-17 | — c | — c | STK-17 | STK-17 | — c | — e |
 | Unit changed (a product's, or a unit's decimals) | STK-18 | — c | — c | STK-18 | STK-18 | — c | — e |
+| Product picture: set, replace, remove (PIC) | PIC-1,2 | — c | — c | PIC-1 | PIC-2 | PIC-3,5 | — e |
 | Product form: fields to show, defaults (FORM) | FORM-2 | — c | — c | FORM-1 | FORM-3 | — c | — e |
 | Products sheet import (preview, then import) | IMP-2,4 | STK-2 | STK-7 | IMP-3 | — d | STK-22 | IMP-1,3 |
 
@@ -243,3 +244,26 @@ arrive). Code: `internal/features/settings/product_form.go`, `internal/api/admin
   serials or warranty, not for sale on, a plugin section holding data (the plugin says so; core never names it). The
   form says how many fields are hidden. *example.*
 - **FORM-5** Name, category, unit, cost / markup / selling and barcode can't be hidden. *example.*
+
+### A product's picture (PIC)
+
+A picture on the product (user, 2026-11-30): the till's cards show it; the Customer screen, Food, Dining and Pocket
+read it later. Code: `internal/uploads/picture.go`, `internal/api/admin_product_picture.go`,
+`web/src/features/admin/products/PictureField.tsx`, `web/src/features/till/catalog/ProductTile.tsx`.
+
+- **PIC-1** A picture is chosen on the product form, when making the product or editing it (a phone's camera too).
+  A PNG, JPEG or WebP up to 20 MB and 40 megapixels is shrunk to fit 600 px and kept in `uploads/products/`; the
+  product keeps only its address. Anything else — not a picture, too big, too many pixels — is refused with why, and
+  nothing is kept. A product's picture is only ever an address that upload gave (`/uploads/products/…`): any other
+  address is refused. *example.*
+- **PIC-2** Replace puts the new picture on the product; Remove leaves it with none. Neither touches stock, prices,
+  sales or anything else on the product, and Fields to show hides the box like any other field (FORM-4: a product
+  with a picture shows it). The file a product used to have stays on disk (an older backup may name it).
+  *example.*
+- **PIC-3** The till's product cards show the picture as the Sell page layout says (Appearance, per screen size:
+  **On top**, **Beside the name**, **Off**; a layout saved before pictures = Beside the name); a product with no
+  picture, or whose file is missing, shows the card it always had (the emoji or first letter on a Large card) —
+  never an error at the till. *example.*
+- **PIC-4** A picture is never printed: not on a receipt, a slip, a label or a document. *example.*
+- **PIC-5** A product whose picture file is missing says **Picture missing** on its form and on the Products list, so
+  it can be chosen again. *example.*
