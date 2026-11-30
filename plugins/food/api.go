@@ -13,6 +13,7 @@ import (
 	"karots-suite/internal/middleware"
 
 	"github.com/labstack/echo/v4"
+	"github.com/shopspring/decimal"
 )
 
 // The plugin's own JSON, mirrored by hand in web/src/plugins/food/types.ts.
@@ -136,4 +137,94 @@ func (h handlers) leftOut(c echo.Context) error {
 		return err
 	}
 	return c.NoContent(http.StatusNoContent)
+}
+
+type SuggestionDTO struct {
+	ComponentID int64             `json:"componentId"`
+	Name        string            `json:"name"`
+	Unit        string            `json:"unit"`
+	Ratio       string            `json:"ratio"`
+	Ratios      []string          `json:"ratios"`
+	Recipes     []RecipeChangeDTO `json:"recipes"`
+}
+
+type RecipeChangeDTO struct {
+	ProductID int64  `json:"productId"`
+	Name      string `json:"name"`
+	Yield     bool   `json:"yield"` // "makes n from one": the amount is a yield, divided by the ratio
+	Before    string `json:"before"`
+	After     string `json:"after"`
+}
+
+type CreepDTO struct {
+	RecipeID    int64  `json:"recipeId"`
+	ComponentID int64  `json:"componentId"`
+	Recipe      string `json:"recipe"`
+	Component   string `json:"component"`
+	First       string `json:"first"`
+	Now         string `json:"now"`
+}
+
+type LearningDTO struct {
+	Suggestions []SuggestionDTO `json:"suggestions"`
+	Creep       []CreepDTO      `json:"creep"`
+}
+
+// learning answers the suggestions and the creeping amounts (FOOD-6, FOOD-7).
+func (h handlers) learning(c echo.Context) error {
+	ctx := c.Request().Context()
+	ss, err := Suggestions(ctx, h.p.core.DB, 0)
+	if err != nil {
+		return apperr.Internal("failed to read the suggestions", err)
+	}
+	cr, err := Creeping(ctx, h.p.core.DB)
+	if err != nil {
+		return apperr.Internal("failed to read the recipes", err)
+	}
+	out := LearningDTO{Suggestions: []SuggestionDTO{}, Creep: []CreepDTO{}}
+	for _, s := range ss {
+		d := SuggestionDTO{ComponentID: s.ComponentID, Name: s.Name, Unit: s.Unit, Ratio: s.Ratio.StringFixed(4), Recipes: []RecipeChangeDTO{}}
+		for _, r := range s.Ratios {
+			d.Ratios = append(d.Ratios, r.StringFixed(4))
+		}
+		for _, r := range s.Recipes {
+			d.Recipes = append(d.Recipes, RecipeChangeDTO{r.ProductID, r.Name, r.Yield, r.Before.String(), r.After.String()})
+		}
+		out.Suggestions = append(out.Suggestions, d)
+	}
+	for _, r := range cr {
+		out.Creep = append(out.Creep, CreepDTO{r.RecipeID, r.ComponentID, r.Recipe, r.Component, r.First.String(), r.Now.String()})
+	}
+	return c.JSON(http.StatusOK, out)
+}
+
+// decideSuggestion applies or dismisses {ratio} — the ratio the owner was shown (admin only).
+func (h handlers) decideSuggestion(apply bool) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		if middleware.CurrentRole(c) != auth.RoleAdmin {
+			return apperr.Forbidden("only an admin changes recipes")
+		}
+		id, err := strconv.ParseInt(c.Param("componentId"), 10, 64)
+		if err != nil {
+			return apperr.BadRequest("invalid ingredient id")
+		}
+		var in struct {
+			Ratio string `json:"ratio"`
+		}
+		if err := c.Bind(&in); err != nil {
+			return apperr.BadRequest("invalid request")
+		}
+		ratio, err := decimal.NewFromString(in.Ratio)
+		if err != nil {
+			return apperr.Validation("send the ratio you were shown")
+		}
+		do := Dismiss
+		if apply {
+			do = Apply
+		}
+		if err := do(c.Request().Context(), h.p.core.DB, id, ratio, middleware.CurrentUserID(c)); err != nil {
+			return err
+		}
+		return c.NoContent(http.StatusNoContent)
+	}
 }

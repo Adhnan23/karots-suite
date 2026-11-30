@@ -41,4 +41,7 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 	a.GET("/food/reviews", h.reviews)
 	a.POST("/food/reviews", h.closeReview)
 	a.POST("/food/reviews/:id/left-out", h.leftOut)
+	a.GET("/food/suggestions", h.learning)
+	a.POST("/food/suggestions/:componentId/apply", h.decideSuggestion(true))
+	a.POST("/food/suggestions/:componentId/dismiss", h.decideSuggestion(false))
 }

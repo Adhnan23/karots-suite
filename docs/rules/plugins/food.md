@@ -77,7 +77,8 @@ FOOD-5  A closed review's stored figures never change when later sales, returns,
         left out; a Monday week or a calendar month).
 
 FOOD-6  Food never changes a recipe without the owner's Apply. Apply changes only the suggested ingredient, in
-        every recipe that uses it, by the shown ratio, rounded to the ingredient unit's precision, through
+        every recipe that uses it, by the shown ratio (an amount per dish × ratio to 6 places, a yield ÷ ratio to 4, as core stores them),
+        refused if the suggestion changed since it was shown, through
         core's recipe save (whole recipe, one transaction), and records who, when, before and after. A
         dismissed suggestion comes back only with new qualifying reviews. Creep: an amount more than 3 ×
         the tolerance above its first value shows as creep, however many steps it took.

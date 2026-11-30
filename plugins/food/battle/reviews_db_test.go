@@ -37,10 +37,11 @@ func js(v any) string { b, _ := json.Marshal(v); return string(b) }
 
 func day(t time.Time) string { return t.Format("2006-01-02") }
 
-// intoWeek moves this test's flour movements and these sales to the Wednesday of week w.
+// intoWeek moves this test's flour movements of the last hour and these sales to the Wednesday of week w.
 func (k kitchen) intoWeek(t *testing.T, w time.Time, sales ...int64) {
 	at := w.AddDate(0, 0, 2).Add(12 * time.Hour)
-	k.s.Must(t, sqlExec(k.s, `UPDATE stock_movements SET created_at = $2 WHERE product_id = $1 AND type = 'to_shelf'`, k.flour, at))
+	k.s.Must(t, sqlExec(k.s, `UPDATE stock_movements SET created_at = $2 WHERE product_id = $1 AND type = 'to_shelf'
+		AND created_at > now() - interval '1 hour'`, k.flour, at))
 	for _, id := range sales {
 		k.s.Must(t, sqlExec(k.s, `UPDATE sales SET created_at = $2 WHERE id = $1`, id, at))
 	}

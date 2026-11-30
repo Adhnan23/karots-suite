@@ -47,11 +47,13 @@ CREATE TABLE food_recipe_first (
 );
 
 -- Every applied or dismissed suggestion: who, when, before → after (FOOD-6).
+-- upto_review is the newest review it was made from: only later reviews suggest again.
 CREATE TABLE food_recipe_changes (
     id           BIGSERIAL PRIMARY KEY,
     component_id BIGINT NOT NULL REFERENCES products (id),
+    kind         TEXT NOT NULL CHECK (kind IN ('apply', 'dismiss')),
     ratio        NUMERIC(10,4) NOT NULL,
-    dismissed_at_review BIGINT REFERENCES food_reviews (id),
+    upto_review  BIGINT NOT NULL REFERENCES food_reviews (id),
     by           BIGINT NOT NULL REFERENCES users (id),
     at           TIMESTAMPTZ NOT NULL DEFAULT now(),
     before       JSONB NOT NULL DEFAULT '{}',

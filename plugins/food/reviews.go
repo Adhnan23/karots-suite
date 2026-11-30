@@ -117,6 +117,9 @@ func Close(ctx context.Context, db *sqlx.DB, kind string, fromDay time.Time, by 
 			return Review{}, apperr.Internal("failed to close the review", err)
 		}
 	}
+	if err := rememberFirst(ctx, tx, 0); err != nil { // creep's starting points (FOOD-6)
+		return Review{}, apperr.Internal("failed to close the review", err)
+	}
 	r, err := Get(ctx, tx, kind, from) // read inside: a close either answers or leaves nothing
 	if err != nil {
 		return Review{}, apperr.Internal("failed to read the review", err)
