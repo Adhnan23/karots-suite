@@ -21,7 +21,7 @@ export type Inherit = { price: string; whole: string; cost: string }
  * row. A value named twice is marked (VAR-1). */
 export function ValueRows({ label, rows, onChange, inherit }: { label: string; rows: ValueRow[]; onChange: (rows: ValueRow[]) => void; inherit?: Inherit }) {
   const pf = useQuery(productFormQuery).data
-  const cols: [Money, string][] = [['price', 'price'], ['whole', 'wholesale'], ['cost', 'cost']]
+  const cols: [Money, string][] = [['cost', 'cost'], ['price', 'price'], ['whole', 'wholesale']] // cost first, like the product form
   const shown = cols.filter(([k]) => k !== 'whole' || !pf?.hidden.includes('wholesale') || rows.some((r) => r.whole))
   const all = [...rows, blankRow] // the blank row, same key as the row it becomes
   const set = (i: number, patch: Partial<ValueRow>) =>
