@@ -414,6 +414,7 @@ type StockLine struct {
 	DiscountType string `json:"discountType"`                              // fixed = Rs per unit · percent = off qty × cost
 	PackSize     string `json:"packSize"`                                  // > 1: qty, free, cost and a fixed discount are per pack ("" = units)
 	OutOnArrival bool   `json:"outOnArrival,omitempty" tstype:",optional"` // a frozen product's line goes straight out of storage (walk-in only, STK-25)
+	PriceFor     string `json:"priceFor,omitempty" tstype:",optional"`     // "family": a variant's new selling price is its whole family's (VAR-17)
 }
 
 type OrderView struct {

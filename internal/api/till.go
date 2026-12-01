@@ -8,6 +8,7 @@ import (
 	"karots-suite/internal/features/cashflow"
 	"karots-suite/internal/features/customers"
 	"karots-suite/internal/features/denominations"
+	"karots-suite/internal/features/families"
 	"karots-suite/internal/features/heldsales"
 	"karots-suite/internal/features/lockers"
 	"karots-suite/internal/features/productgroups"
@@ -37,6 +38,7 @@ type tillServices struct {
 	receipts  *cashflow.ReceiptService
 	held      *heldsales.Service
 	warranty  *warranty.Service
+	families  *families.Service
 }
 
 func newTillServices(db *sqlx.DB) tillServices {
@@ -52,6 +54,7 @@ func newTillServices(db *sqlx.DB) tillServices {
 		receipts:  cashflow.NewReceiptService(db),
 		held:      heldsales.NewService(db),
 		warranty:  warranty.NewService(db),
+		families:  families.NewService(db),
 	}
 }
 

@@ -40,6 +40,7 @@ CREATE TABLE family_values (
     position        INTEGER NOT NULL,
     value           VARCHAR(60) NOT NULL
 );
+-- UPD-6: the unique index is on a table this migration makes; the version before never touches it.
 CREATE UNIQUE INDEX family_values_once
     ON family_values (level_id, COALESCE(parent_value_id, 0), lower(btrim(value)));
 

@@ -104,6 +104,14 @@ type AdminProductRow struct {
 	// The product's picture (PIC-1): its address in uploads/products, and whether the file is gone (PIC-5).
 	Picture        string `json:"picture,omitempty"`
 	PictureMissing bool   `json:"pictureMissing,omitempty"`
+
+	// Its family (VAR): a variant shows under one expandable family row; its shared
+	// fields are the family's. 0 / "" = not a variant.
+	FamilyID      int64    `json:"familyId,omitempty"`
+	FamilyName    string   `json:"familyName,omitempty"`
+	VariantValues []string `json:"variantValues,omitempty"`
+	OwnPrice      bool     `json:"ownPrice,omitempty"`
+	OwnPicture    bool     `json:"ownPicture,omitempty"`
 }
 
 // ProductBarcode is one of a product's codes for the form's Barcodes block: the

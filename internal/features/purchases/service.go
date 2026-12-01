@@ -54,6 +54,8 @@ type ItemInput struct {
 	FreeQty      string `json:"free_qty"`
 	CostPrice    string `json:"cost_price"    validate:"required"`
 	SellingPrice string `json:"selling_price"`
+	// PriceFor "family": the new selling price is the whole family's (VAR-17).
+	PriceFor string `json:"price_for" validate:"omitempty,oneof=family"`
 	// Per-line discount the supplier knocked off this item. Value is the entered
 	// number; Type is "fixed" (Rs per unit) or "percent" (off the line).
 	Discount     string `json:"discount"`

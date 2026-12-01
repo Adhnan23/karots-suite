@@ -51,6 +51,13 @@ type Product struct {
 	// extra barcodes arrived). MergedIntoID is set on a duplicate a merge retired.
 	BarcodeScannedAt *time.Time `db:"barcode_scanned_at" json:"barcode_scanned_at,omitempty"`
 	MergedIntoID     *int64     `db:"merged_into_id"     json:"merged_into_id,omitempty"`
+	// FamilyID: the family it is a variant of (VAR); OwnPrice / OwnPicture: kept when
+	// the family's changes (VAR-5, 7). FamilyName / VariantValues are joined, read-only.
+	FamilyID      *int64         `db:"family_id"      json:"family_id,omitempty"`
+	OwnPrice      bool           `db:"own_price"      json:"own_price"`
+	OwnPicture    bool           `db:"own_picture"    json:"own_picture"`
+	FamilyName    *string        `db:"family_name"    json:"family_name,omitempty"`
+	VariantValues pq.StringArray `db:"variant_values" json:"variant_values"`
 	// Joined, read-only:
 	CategoryName          string          `db:"category_name"           json:"category_name"`
 	UnitAbbr              string          `db:"unit_abbr"               json:"unit_abbr"`
@@ -188,7 +195,10 @@ const selectProduct = `
 	       u.allow_decimal AS unit_allow_decimal,
 	       COALESCE(s.quantity, 0) AS stock_qty,
 	       psup.name AS preferred_supplier_name,
-	       ARRAY(SELECT pb.barcode FROM product_barcodes pb WHERE pb.product_id = p.id AND pb.pack_id IS NULL ORDER BY pb.id) AS barcodes
+	       ARRAY(SELECT pb.barcode FROM product_barcodes pb WHERE pb.product_id = p.id AND pb.pack_id IS NULL ORDER BY pb.id) AS barcodes,
+	       (SELECT f.name FROM product_families f WHERE f.id = p.family_id) AS family_name,
+	       ARRAY(SELECT fv.value FROM product_variant_values v JOIN family_levels l ON l.id = v.level_id
+	             JOIN family_values fv ON fv.id = v.value_id WHERE v.product_id = p.id ORDER BY l.position) AS variant_values
 	FROM products p
 	JOIN categories c ON c.id = p.category_id
 	JOIN units u      ON u.id = p.unit_id

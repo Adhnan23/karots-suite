@@ -59,10 +59,13 @@ Columns: **Do** · **Names** (variant names, what sales keep) · **Prices** · *
   Gold"). Renaming the family or a value renames every variant it touches in the same save. A sale line, held sale,
   receipt, bill or return keeps the name it was made with. *example, ledgercheck.*
 - **VAR-4** Followed fields are copied onto every variant, and a family edit rewrites all of them in the same save. On a
-  variant's own form they're read-only, with a link to the family. *example, ledgercheck.*
+  variant's own form they're read-only, with a link to the family. Anything else that changes one on a variant (a
+  category merge, a dated batch marking expiry, a plugin) changes the family, and so every variant. The database keeps
+  this whoever writes (migration 00050). *example, ledgercheck.*
 - **VAR-5** A variant on the family price has the family's selling and wholesale price. Changing the family price moves
   every variant on it and no other. A variant given its own price keeps it; switching own price off puts it back on
-  the family price. *example, ledgercheck.*
+  the family price. A price written straight onto a variant on the family price (a delivery, Shelf, an import) makes it
+  its own. *example, ledgercheck.*
 - **VAR-6** Cost is never followed: each variant keeps the last cost paid for it. The family cost only pre-fills new
   variants and the buying grid. *example.*
 - **VAR-7** A variant shows the family picture unless it has its own; changing the family picture never replaces an own
@@ -80,7 +83,7 @@ Columns: **Do** · **Names** (variant names, what sales keep) · **Prices** · *
 - **VAR-12** Adding a value makes the new combinations' variants (VAR-1); renaming a value renames its variants (VAR-3).
   *example.*
 - **VAR-13** Removing a value: a variant that has stock or any history (sale, purchase, movement, lot) **leaves the
-  family** (VAR-15); one with neither is turned off. Nothing is ever deleted. *example.*
+  family** (VAR-15); one with neither leaves it too and is turned off. Nothing is ever deleted. *example.*
 - **VAR-14** **Make a family** from existing products: each keeps its id, stock, lots, barcodes and history; its values
   are typed (suggested from the end of its name); it's renamed by VAR-3; a selling / wholesale price that differs from
   the family's is kept as its own price. A preview lists every change first. A product already in a family, or one

@@ -48,8 +48,16 @@ func productRow(p products.Product) AdminProductRow {
 		StockQty: p.StockQty.String(), ReorderLevel: p.ReorderLevel, ReorderAuto: p.ReorderAuto, Low: !p.IsService && p.IsLowStock(), IsActive: p.IsActive, IsService: p.IsService, StockFrozen: p.StockFrozen, NotForSale: p.NotForSale,
 		NeedsReview: p.NeedsReview, TrackSerial: p.TrackSerial, HasExpiry: p.HasExpiry, SupplierName: supplierName(p),
 		CreatedBy: strOr(p.CreatedByName), TillPack: strOr(p.TillPack), CreatedAt: p.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-		SupplierWhy: ruleWhy(p),
+		SupplierWhy: ruleWhy(p), FamilyName: strOr(p.FamilyName), VariantValues: p.VariantValues,
+		OwnPrice: p.OwnPrice, OwnPicture: p.OwnPicture, FamilyID: int64Or(p.FamilyID),
 	}
+}
+
+func int64Or(p *int64) int64 {
+	if p == nil {
+		return 0
+	}
+	return *p
 }
 
 // supplierName is the own supplier's name, else the rule supplier's.

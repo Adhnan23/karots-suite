@@ -1,0 +1,99 @@
+package families
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+
+	"github.com/jmoiron/sqlx"
+	"github.com/shopspring/decimal"
+
+	"karots-suite/internal/apperr"
+)
+
+// Get is the family with its levels, values and variants (turned-off ones too).
+func (s *Service) Get(ctx context.Context, id int64) (*Family, error) {
+	return load(ctx, s.db, id)
+}
+
+func load(ctx context.Context, q sqlx.QueryerContext, id int64) (*Family, error) {
+	var f Family
+	if err := sqlx.GetContext(ctx, q, &f, `
+		SELECT id, name, category_id, unit_id, tax_rate, preferred_supplier_id, has_expiry, track_serial,
+		       warranty_months, picture_url, selling_price, wholesale_price, cost_price, barcode
+		FROM product_families WHERE id = $1`, id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, apperr.NotFound("family")
+		}
+		return nil, err
+	}
+	if err := sqlx.SelectContext(ctx, q, &f.Levels, `SELECT id, name, position FROM family_levels WHERE family_id = $1 ORDER BY position`, id); err != nil {
+		return nil, err
+	}
+	var vals []struct {
+		Value
+		Level int64 `db:"level_id"`
+	}
+	if err := sqlx.SelectContext(ctx, q, &vals, `
+		SELECT v.id, COALESCE(v.parent_value_id, 0) AS parent, v.value AS text, v.position, v.level_id
+		FROM family_values v JOIN family_levels l ON l.id = v.level_id
+		WHERE l.family_id = $1 ORDER BY v.position, v.id`, id); err != nil {
+		return nil, err
+	}
+	at := map[int64]int{}
+	for i, l := range f.Levels {
+		at[l.ID] = i
+	}
+	for _, v := range vals {
+		f.Levels[at[v.Level]].Values = append(f.Levels[at[v.Level]].Values, v.Value)
+	}
+	if err := sqlx.SelectContext(ctx, q, &f.Variants, `
+		SELECT p.id, p.name, p.barcode, p.selling_price, p.wholesale_price, p.cost_price, p.own_price, p.own_picture,
+		       p.picture_url, p.is_active, COALESCE(st.quantity, 0) AS stock
+		FROM products p LEFT JOIN stock st ON st.product_id = p.id
+		WHERE p.family_id = $1 ORDER BY p.id`, id); err != nil {
+		return nil, err
+	}
+	var pv []struct {
+		Product int64  `db:"product_id"`
+		Value   int64  `db:"value_id"`
+		Text    string `db:"value"`
+	}
+	if err := sqlx.SelectContext(ctx, q, &pv, `
+		SELECT v.product_id, v.value_id, fv.value
+		FROM product_variant_values v JOIN family_levels l ON l.id = v.level_id JOIN family_values fv ON fv.id = v.value_id
+		WHERE l.family_id = $1 ORDER BY v.product_id, l.position`, id); err != nil {
+		return nil, err
+	}
+	idx := map[int64]int{}
+	for i, v := range f.Variants {
+		idx[v.ProductID] = i
+	}
+	for _, r := range pv {
+		if i, ok := idx[r.Product]; ok {
+			f.Variants[i].ValueIDs = append(f.Variants[i].ValueIDs, r.Value)
+			f.Variants[i].Values = append(f.Variants[i].Values, r.Text)
+		}
+	}
+	return &f, nil
+}
+
+// Summary is one family in a list.
+type Summary struct {
+	ID       int64           `db:"id"`
+	Name     string          `db:"name"`
+	Variants int             `db:"variants"`
+	Stock    decimal.Decimal `db:"stock"`
+}
+
+// List is every family with its live variants and their stock, by name.
+func (s *Service) List(ctx context.Context) ([]Summary, error) {
+	out := []Summary{}
+	err := s.db.SelectContext(ctx, &out, `
+		SELECT f.id, f.name, COUNT(p.id) FILTER (WHERE p.is_active) AS variants, COALESCE(SUM(st.quantity), 0) AS stock
+		FROM product_families f
+		LEFT JOIN products p ON p.family_id = f.id
+		LEFT JOIN stock st ON st.product_id = p.id
+		GROUP BY f.id ORDER BY lower(f.name), f.id`)
+	return out, err
+}

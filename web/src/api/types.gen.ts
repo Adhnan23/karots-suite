@@ -273,6 +273,15 @@ export interface AdminProductRow {
    */
   picture?: string;
   pictureMissing?: boolean;
+  /**
+   * Its family (VAR): a variant shows under one expandable family row; its shared
+   * fields are the family's. 0 / "" = not a variant.
+   */
+  familyId?: number /* int64 */;
+  familyName?: string;
+  variantValues?: string[];
+  ownPrice?: boolean;
+  ownPicture?: boolean;
 }
 /**
  * ProductBarcode is one of a product's codes for the form's Barcodes block: the
@@ -1233,6 +1242,7 @@ export interface StockLine {
   discountType: string; // fixed = Rs per unit · percent = off qty × cost
   packSize: string; // > 1: qty, free, cost and a fixed discount are per pack ("" = units)
   outOnArrival?: boolean; // a frozen product's line goes straight out of storage (walk-in only, STK-25)
+  priceFor?: string; // "family": a variant's new selling price is its whole family's (VAR-17)
 }
 export interface OrderView {
   id: number /* int64 */;
@@ -1559,6 +1569,138 @@ export interface MoneyMoveRequest {
  */
 export interface ReceiptRef {
   receiptId?: number /* int64 */;
+}
+
+//////////
+// source: dto_families.go
+
+/**
+ * FamilyRequest is the family's own fields; Levels only on create.
+ */
+export interface FamilyRequest {
+  name: string;
+  categoryId: number /* int64 */;
+  unitId: number /* int64 */;
+  taxRate: string;
+  supplierId: number /* int64 */; // 0 = none
+  hasExpiry: boolean;
+  trackSerial: boolean;
+  warrantyMonths: number /* int */;
+  picture: string; // an uploads/products address or ""
+  sellingPrice: string;
+  wholesalePrice: string;
+  costPrice: string; // only pre-fills new variants (VAR-6)
+  barcode: string;
+  repriceStock?: boolean;
+  levels?: FamilyLevelRequest[];
+}
+/**
+ * FamilyLevelRequest: the level's shared values, and the parents (by their value
+ * one level up) with their own.
+ */
+export interface FamilyLevelRequest {
+  name: string;
+  values: string[];
+  own?: FamilyOwnRequest[];
+}
+export interface FamilyOwnRequest {
+  parent: string;
+  values: string[];
+}
+export interface FamilyLevelAdd {
+  name: string;
+  value: string; // what the variants there are now take (VAR-10)
+}
+/**
+ * FamilyValuesRequest saves one set: a level's shared values (parentId 0) or one parent's own.
+ */
+export interface FamilyValuesRequest {
+  parentId: number /* int64 */;
+  values: FamilyValueEdit[];
+}
+export interface FamilyValueEdit {
+  id: number /* int64 */; // 0 = new
+  text: string;
+}
+/**
+ * FamilyGroupRequest is Make a family from existing products (VAR-14).
+ */
+export interface FamilyGroupRequest {
+  family: FamilyRequest;
+  levelNames: string[];
+  members: FamilyMemberRequest[];
+}
+export interface FamilyMemberRequest {
+  productId: number /* int64 */;
+  values: string[];
+}
+export interface FamilyPreview {
+  members: FamilyMemberChange[];
+  refused: FamilyRefused[];
+  new: string[];
+}
+export interface FamilyMemberChange {
+  productId: number /* int64 */;
+  name: string;
+  newName: string;
+  ownPrice: boolean;
+  changes: string[];
+}
+export interface FamilyRefused {
+  productId: number /* int64 */;
+  name: string;
+  why: string;
+}
+export interface FamilySummary {
+  id: number /* int64 */;
+  name: string;
+  variants: number /* int */;
+  stock: string;
+}
+export interface FamilyDetail {
+  id: number /* int64 */;
+  name: string;
+  categoryId: number /* int64 */;
+  unitId: number /* int64 */;
+  taxRate: string;
+  supplierId: number /* int64 */;
+  hasExpiry: boolean;
+  trackSerial: boolean;
+  warrantyMonths: number /* int */;
+  picture: string;
+  pictureMissing: boolean;
+  sellingPrice: string;
+  wholesalePrice: string;
+  costPrice: string;
+  barcode: string;
+  levels: FamilyLevel[];
+  variants: FamilyVariant[];
+}
+export interface FamilyLevel {
+  id: number /* int64 */;
+  name: string;
+  position: number /* int */;
+  values: FamilyValue[];
+}
+export interface FamilyValue {
+  id: number /* int64 */;
+  parentId: number /* int64 */; // 0 = shared
+  text: string;
+}
+export interface FamilyVariant {
+  productId: number /* int64 */;
+  name: string;
+  values: string[];
+  valueIds: number /* int64 */[];
+  barcode: string;
+  sellingPrice: string;
+  wholesalePrice: string;
+  costPrice: string;
+  ownPrice: boolean;
+  ownPicture: boolean;
+  picture: string;
+  active: boolean;
+  stock: string;
 }
 
 //////////

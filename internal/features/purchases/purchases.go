@@ -72,6 +72,9 @@ type PurchaseItem struct {
 	DiscountValue decimal.Decimal `db:"discount_value" json:"discount_value"`
 	Subtotal      decimal.Decimal `db:"subtotal"      json:"subtotal"` // net line payable (after its discount)
 	ProductName   string          `db:"product_name"  json:"product_name"`
+	// PriceFor "family": a new selling price on a variant on the family price changes
+	// the family's (VAR-17); "" = this product only.
+	PriceFor string `db:"price_for" json:"price_for"`
 }
 
 type Detail struct {
@@ -119,9 +122,9 @@ func (r *Repository) InsertItem(ctx context.Context, purchaseID int64, it Purcha
 func (r *Repository) InsertItemReturningID(ctx context.Context, purchaseID int64, it PurchaseItem) (int64, error) {
 	var id int64
 	err := r.q.GetContext(ctx, &id, `
-		INSERT INTO purchase_items (purchase_id, product_id, quantity, free_qty, ordered_qty, cost_price, selling_price, expiry_date, discount, discount_type, discount_value, subtotal)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
-		purchaseID, it.ProductID, it.Quantity, it.FreeQty, it.OrderedQty, it.CostPrice, it.SellingPrice, it.ExpiryDate, it.Discount, it.DiscountType, it.DiscountValue, it.Subtotal)
+		INSERT INTO purchase_items (purchase_id, product_id, quantity, free_qty, ordered_qty, cost_price, selling_price, expiry_date, discount, discount_type, discount_value, subtotal, price_for)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
+		purchaseID, it.ProductID, it.Quantity, it.FreeQty, it.OrderedQty, it.CostPrice, it.SellingPrice, it.ExpiryDate, it.Discount, it.DiscountType, it.DiscountValue, it.Subtotal, it.PriceFor)
 	if db.IsForeignKeyViolation(err, "purchase_items_product_id_fkey") { // merged away since it was picked
 		return 0, apperr.Validation("a product on this list no longer exists — pick it again")
 	}
@@ -150,6 +153,20 @@ func (r *Repository) RefreshProductPricing(ctx context.Context, productID int64,
 		    selling_price = CASE WHEN $2::numeric > 0 THEN $2::numeric ELSE selling_price END
 		WHERE id = $3`, cost, selling, productID)
 	return err
+}
+
+// SetFamilyPrice gives a variant's family a new selling price when the variant
+// follows it (VAR-17); every variant on the family price follows (00050). False =
+// not a following variant: the price is the product's own, as before.
+func (r *Repository) SetFamilyPrice(ctx context.Context, productID int64, selling decimal.Decimal) (bool, error) {
+	res, err := r.q.ExecContext(ctx, `
+		UPDATE product_families f SET selling_price = $2::numeric
+		FROM products p WHERE p.id = $1 AND p.family_id = f.id AND NOT p.own_price`, productID, selling)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 // SetPreferredSupplierIfEmpty stamps a product's default supplier from the

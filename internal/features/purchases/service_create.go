@@ -167,7 +167,7 @@ func parseLines(items []ItemInput) ([]PurchaseItem, decimal.Decimal, error) {
 		}
 		lines = append(lines, PurchaseItem{
 			ProductID: it.ProductID, Quantity: qty, FreeQty: free, CostPrice: cost,
-			SellingPrice: selling, ExpiryDate: expiry,
+			SellingPrice: selling, ExpiryDate: expiry, PriceFor: it.PriceFor,
 			Discount: disc, DiscountType: discType, DiscountValue: discVal,
 			Subtotal: lineNet,
 		})

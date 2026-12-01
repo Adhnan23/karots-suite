@@ -22,6 +22,8 @@ func TestVariantRules(t *testing.T) {
 	if vs := run(t, ctx, conn); len(vs) != 0 {
 		t.Fatalf("clean family broke rules: %+v", vs)
 	}
+	// The follow triggers (00050) would mend a corrupted variant before the auditor saw it.
+	exec(t, ctx, conn, `ALTER TABLE products DISABLE TRIGGER products_family_follow; ALTER TABLE products DISABLE TRIGGER products_family_shared`)
 	cases := []struct{ rule, breakIt, mend string }{
 		{"VAR-1", `DELETE FROM product_variant_values WHERE product_id = $1 AND level_id = $5`,
 			`INSERT INTO product_variant_values (product_id, level_id, value_id) VALUES ($1, $5, $6)`},
@@ -47,6 +49,7 @@ func TestVariantRules(t *testing.T) {
 			t.Errorf("%s: corruption not seen (got %v)", c.rule, got)
 		}
 	}
+	exec(t, ctx, conn, `ALTER TABLE products ENABLE TRIGGER products_family_follow; ALTER TABLE products ENABLE TRIGGER products_family_shared`)
 	// An own price or own picture is the variant's to keep.
 	exec(t, ctx, conn, `UPDATE products SET own_price = true, selling_price = 1700, own_picture = true, picture_url = '/uploads/products/r.jpg' WHERE id = $1`, ids...)
 	if vs := run(t, ctx, conn); len(vs) != 0 {

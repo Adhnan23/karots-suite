@@ -111,7 +111,17 @@ func applyReceivedLines(ctx context.Context, repo *Repository, stk *stock.Reposi
 		// Master cost tracks the list price paid per unit, NOT the blended lot
 		// cost — it is the replacement cost the info popup and reorder use. Zero
 		// (a free line) leaves it untouched via the guard in RefreshProductPricing.
-		if err := repo.RefreshProductPricing(ctx, ln.ProductID, ln.CostPrice, ln.SellingPrice); err != nil {
+		selling := ln.SellingPrice
+		if ln.PriceFor == "family" && selling.IsPositive() {
+			moved, err := repo.SetFamilyPrice(ctx, ln.ProductID, selling)
+			if err != nil {
+				return apperr.Internal("failed to set the family price", err)
+			}
+			if moved {
+				selling = decimal.Zero // the family carried it to this variant
+			}
+		}
+		if err := repo.RefreshProductPricing(ctx, ln.ProductID, ln.CostPrice, selling); err != nil {
 			return apperr.Internal("failed to refresh product pricing", err)
 		}
 		// Backfill the default supplier from whoever actually delivered this, so
@@ -304,6 +314,7 @@ func remainderLines(ordered, received []PurchaseItem) []ItemInput {
 			Quantity:     short.String(),
 			CostPrice:    src.CostPrice.String(),
 			SellingPrice: src.SellingPrice.String(),
+			PriceFor:     src.PriceFor,
 		})
 	}
 	return out

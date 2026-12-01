@@ -108,6 +108,11 @@ func mergeTables(ctx context.Context, tx *sqlx.Tx, from, into int64) error {
 			return err
 		}
 	}
-	_, err := tx.ExecContext(ctx, `UPDATE products SET is_active = false, needs_review = false, merged_into_id = $2 WHERE id = $1`, from, into)
+	// The retired product leaves its family; the kept one keeps its own (VAR-16).
+	if _, err := tx.ExecContext(ctx, `DELETE FROM product_variant_values WHERE product_id = $1`, from); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `UPDATE products SET is_active = false, needs_review = false, merged_into_id = $2,
+		family_id = NULL, own_price = false, own_picture = false WHERE id = $1`, from, into)
 	return err
 }
