@@ -43,6 +43,7 @@ moved in the drawer when the PC refuses) · **Review** (What came in, flags) · 
 | Temp numbers | PKT-8 | PKT-8 | PKT-4 | PKT-8 | PKT-7 | PKT-12 | PKT-8 |
 | Phone's sums (total, change) | PKT-14 | PKT-14 | — b | PKT-6 | — a | — a | — b |
 | Backup / restore | PLG-7 | — a | — a | — a | — a | — a | PKT-15 |
+| Product families (picker, family barcode) | PKT-17 | — b | — b | PKT-17 | — a | — a | PKT-3 |
 
 a — not touched. b — reads only, or the phone's own maths.
 
@@ -135,6 +136,13 @@ PKT-15 A backup carries the shop's certificate and every phone; restored, the ph
 PKT-16 The phones' port is 8443 unless `KAROTS_POCKET_PORT` says otherwise, and it is read when the plugin
        starts, so a value in the shop's `.env` counts the same as one in the environment (the listener and
        the pairing links use the same port).
+       Checked by: example.
+
+PKT-17 A product family sells on the phone as on the PC (VAR-18), online or off: its active phone gets the
+       families in its parts (levels, values, which variant has which values; stock and prices stay the copy's);
+       Sell shows a family as one row unless the words typed narrow it to 3 variants or fewer; tapping it, or
+       scanning the family's barcode, asks one level at a time and adds the variant picked — an ordinary sale
+       line. A variant the copy lacks (made since) isn't offered; once the PC answers, the next copy has it.
        Checked by: example.
 ```
 

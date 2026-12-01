@@ -22,6 +22,7 @@ const DEVICE = `PPGalaxy${tag}`
 const DEBTOR = `PPDebtor${tag}`
 const GONE = `PPGone${tag}`
 const OTHER = `PPOther${tag}`
+const FAMILY = `PPShirt${tag}`
 
 let ctx: BrowserContext
 let phone: Page
@@ -32,6 +33,7 @@ let drawerAtStart = 0
 let earlierSale = 0
 let earlierLine = 0
 let earlierReceipt = ''
+let familyVariant = 0
 
 const floatsNow = async () => {
   const till = await (await admin.request.get('/api/v1/x/recharge/till')).json() as { floats: { balance: string }[] }
@@ -104,6 +106,16 @@ async function setUpPlugins() {
     const m = await admin.request.post(`/api/v1/x/alternatives/tiers/${group.tiers[0].id}/members`, { data: { productId } })
     expect(m.ok(), await m.text()).toBe(true)
   }
+
+  // A product family (PKT-17): Size S / M × Colour Red / Blue, the M Blue in stock.
+  const cats = await (await admin.request.get('/api/v1/admin/categories')).json() as { id: number; name: string }[]
+  const fam = await admin.request.post('/api/v1/admin/families', { data: {
+    name: FAMILY, categoryId: cats.find((c) => c.name === 'E2E Goods')!.id, unitId: 1, sellingPrice: '800', costPrice: '500',
+    levels: [{ name: 'Size', values: ['S', 'M'] }, { name: 'Colour', values: ['Red', 'Blue'] }],
+  } })
+  expect(fam.ok(), await fam.text()).toBe(true)
+  const mBlue = familyVariant = ((await fam.json()) as { variants: { productId: number; name: string }[] }).variants.find((v) => v.name === `${FAMILY} M Blue`)!.productId
+  expect((await admin.request.post('/api/v1/admin/stock/adjust', { data: { productId: mBlue, newQuantity: '6', note: 'pocket e2e', batchId: 0 } })).ok()).toBe(true)
 
   await product(MED, '20')
   await product(PART, '1000')
@@ -202,6 +214,18 @@ test.describe.serial('Plugins on the phone with the PC down', () => {
     await shot('p-reload')
     await phone.getByRole('button', { name: /Add reload/ }).click()
     await closePanel()
+    await finish()
+  })
+
+  test('a product family: one row, then size and colour, offline (PKT-17)', async () => {
+    await sell()
+    await phone.getByLabel('Search or scan').fill(FAMILY)
+    await phone.getByRole('list', { name: 'Products' }).getByRole('button', { name: new RegExp(FAMILY) }).click()
+    await expect(phone.getByText('Which size?')).toBeVisible()
+    await phone.getByRole('list', { name: 'Size' }).getByRole('button', { name: /^M/ }).click()
+    await shot('p-family')
+    await phone.getByRole('list', { name: 'Colour' }).getByRole('button', { name: /^Blue/ }).click()
+    await expect(phone.getByRole('button', { name: /^1 item/ })).toBeVisible()
     await finish()
   })
 
@@ -342,6 +366,9 @@ test.describe.serial('Plugins on the phone with the PC down', () => {
       return details.flatMap((d: { actions: Act[] }) => d.actions)
     }
     await expect.poll(async () => (await allActions()).some((a) => a.label.startsWith('Write-off')), { timeout: 90_000 }).toBe(true)
+    // PKT-17: the variant picked offline was sold on the PC: M Blue 6 → 5.
+    const variant = await (await admin.request.get(`/api/v1/admin/products/${familyVariant}`)).json() as { stockQty: string }
+    expect(Number(variant.stockQty)).toBe(5)
     const actions = await allActions()
     // Only the return the PC had already done is refused, and its cash is booked.
     const refused = actions.filter((a) => a.status !== 'applied')
@@ -371,8 +398,9 @@ test.describe.serial('Plugins on the phone with the PC down', () => {
     expect(jobs[0].status).toBe('collected')
 
     // The books. The drawer: what it started with + 40 before the cut + reload 100 + copies 120
-    // + combo 250 + medicine 160 + repair 1,500 + the swapped item 30 + credit 300 − the refund 20.
-    expect(await drawerNow() - drawerAtStart).toBe(2480)
+    // + combo 250 + medicine 160 + repair 1,500 + the swapped item 30 + credit 300 − the refund 20
+    // + the family's M Blue 800.
+    expect(await drawerNow() - drawerAtStart).toBe(3280)
     // Credit: 900 − 300.
     const debtors = await (await admin.request.get(`/api/v1/admin/customers?q=${DEBTOR}`)).json() as { items: { name: string; owed: string }[] }
     expect(Number(debtors.items.find((c) => c.name === DEBTOR)!.owed)).toBe(600)

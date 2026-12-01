@@ -121,7 +121,7 @@ link on a variant; own price / own picture switches), `ProductsPage.tsx` (tick r
 - [ ] Go tests: search "phone case" → one family row; "case s22 black" → that variant; "black" → family (review focus 5);
   family barcode → family. Vitest: picker steps one level at a time, single-choice level skipped, Esc back, sold-out
   greyed but pickable. e2e till: tap tile → model → colour → line "Phone case S22 Black". Commit.
-- [ ] **LEFT (2026-12-01):** Pocket Cashier: the picker works offline (needs the families in its copy: a Pocket-only change; until then a phone lists each variant as a product) — `web/src/plugins/pocketcashier/offline/routes/core.ts` answers
+- [x] **DONE (2026-12-01, PKT-17, Pocket's own `families` part + VariantSheet):** Pocket Cashier: the picker works offline (needs the families in its copy: a Pocket-only change; until then a phone lists each variant as a product) — `web/src/plugins/pocketcashier/offline/routes/core.ts` answers
   `/till/families/:id` from the offline copy (+ test). Pocket-only change.
 
 ### ✅ Task 7 (grid + price ask, PO / GRN family block, reorder family block (each variant ticks + qty = the grid) done; LEFT: counter find): Purchasing — quantity grid, receive price ask, PO / GRN print, reorder

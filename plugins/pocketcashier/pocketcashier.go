@@ -52,6 +52,7 @@ func (p *Plugin) Setup(reg *plugin.Registry) {
 		Tables: []string{"pocket_ca", "pocket_phones", "pocket_sends", "pocket_actions"}})
 	reg.OneDevicePerPerson()
 	reg.AddTakeoverGuard(p.store.takeoverGuard)
+	reg.AddOfflineData(plugin.OfflineData{Key: "families", Build: p.familiesPart}) // PKT-17
 	reg.AddAttention(p.attention)
 	reg.AddListener(plugin.Listener{Key: "pocketcashier", Addr: fmt.Sprintf(":%d", Port()),
 		TLS: &tls.Config{GetCertificate: certSource(p.store), MinVersion: tls.VersionTLS12}})

@@ -51,6 +51,7 @@ func newEnv(t *testing.T) *env {
 	cr := cashregister.NewService(db, ss).WithAudit(audit.NewService(db)).WithLockerLeg(cf.TillLockerLeg).
 		WithDrawerKick(func(context.Context) { en.kicks++ })
 	mux := plugin.NewMux()
+	plugin.ResetOfflineDataForTest() // parts are process-wide: only this env's plugin answers them
 	en.p = &Plugin{}
 	en.p.Setup(plugin.NewRegistry(plugin.Core{DB: db, Cfg: &config.Config{ServerPort: 3000, Version: "test"}, Audit: audit.NewService(db),
 		Settings: settings.NewService(db), CashRegister: cr, Sales: ss, Cashflow: cf, Auth: en.auth, Held: heldsales.NewService(db)}, mux, en.e))

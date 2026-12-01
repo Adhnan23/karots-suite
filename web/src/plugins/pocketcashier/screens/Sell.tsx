@@ -16,6 +16,8 @@ import { usePhoneTill } from '../tillApi'
 import { slots, type TillMenuRoot } from '@/plugins/slots'
 import { InfoSheet } from './InfoSheet'
 import { PackSheet } from './PackSheet'
+import { VariantSheet } from './VariantSheet'
+import { familyByBarcode, foldRows, priceSpan, type PhoneFamily } from '../families'
 import { PriceSheet } from './PriceSheet'
 import { QuickItemSheet } from './QuickItemSheet'
 import { UnknownCodeSheet } from './UnknownCodeSheet'
@@ -27,7 +29,8 @@ type Pick = { kind: 'price' | 'pack'; product: CopyProduct; lots: Lot[]; units?:
 
 /** Search, scan or tap a category, tap to add. Stock is the copy's ("about")
  * when the PC is down. */
-export function Sell({ copy, cart, dispatch, live }: { copy: TillCopy; cart: TillState; dispatch: (a: Action) => void; live: boolean }) {
+export function Sell({ copy, cart, dispatch, live, families = [] }: { copy: TillCopy; cart: TillState; dispatch: (a: Action) => void; live: boolean; families?: PhoneFamily[] }) {
+  const [fam, setFam] = useState<PhoneFamily | null>(null) // a family's picker (PKT-17)
   const [text, setText] = useState('')
   const [cat, setCat] = useState(0)
   const [scan, setScan] = useState(false)
@@ -77,6 +80,8 @@ export function Sell({ copy, cart, dispatch, live }: { copy: TillCopy; cart: Til
       return
     }
     const hit = byBarcode(copy, c)
+    const family = hit ? undefined : familyByBarcode(families, c)
+    if (family) { setText(''); setMiss(''); return setFam(family) }
     const found = hit ? [] : search(copy, c)
     if (hit && !sellable(hit.product)) setMiss(`${hit.product.name}: sell this one at the counter`)
     else if (hit || found.length === 1) {
@@ -91,9 +96,10 @@ export function Sell({ copy, cart, dispatch, live }: { copy: TillCopy; cart: Til
       if (/^\d+$/.test(c.trim())) setUnknown(c.trim())
       else setQuick({ name: c.trim(), barcode: '' })
     }
-  }, [copy, add, dispatch])
+  }, [copy, add, dispatch, families])
   const inCart = (id: number) => cart.lines.filter((l) => l.productId === id).reduce((n, l) => n + l.qty, 0)
-  const rows = search(copy, text, cat)
+  const rows = foldRows(search(copy, text, cat), families, text)
+  const wholesale = cart.saleType === 'wholesale'
 
   return (
     <>
@@ -127,7 +133,29 @@ export function Sell({ copy, cart, dispatch, live }: { copy: TillCopy; cart: Til
         ))}
       </div>
       <ul aria-label="Products" className="flex flex-1 flex-col gap-[7px] overflow-y-auto px-3 py-1.5">
-        {rows.map((p) => {
+        {rows.map((r) => {
+          if ('family' in r) {
+            const [lo, hi] = priceSpan(r.variants, wholesale)
+            const all = copy.products.filter((p) => r.family.variants.some((v) => v.productId === p.id))
+            const stock = all.reduce((t, p) => t + num(p.stockQty), 0)
+            const n = all.reduce((t, p) => t + inCart(p.id), 0)
+            return (
+              <li key={`f${r.family.id}`}>
+                <button type="button" onClick={() => setFam(r.family)} className={cn('flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-card px-2.5 py-2 text-left shadow-sm', GLASS)}>
+                  <span className="grid size-[34px] shrink-0 place-items-center rounded-[var(--radius-sm)] bg-brand-soft text-[17px]">{r.variants[0].emoji || r.family.name.slice(0, 1)}</span>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-1.5 truncate text-[13.5px] font-bold">{r.family.name}<span className="rounded-pill bg-brand-soft px-1.5 text-[10.5px] font-semibold">{r.family.variants.length} variants</span></span>
+                    <span className="block text-[11.5px] text-muted-foreground">Stock {live ? qtyText(stock) : `~${qtyText(stock)} (copy)`} · pick which one</span>
+                  </span>
+                  <span className="ml-auto shrink-0 text-right text-[13.5px] font-bold tabular-nums">
+                    {lo === hi ? money(copy.symbol, lo) : `${money(copy.symbol, lo)}+`}
+                    {n > 0 && <span className="ml-1.5 inline-grid h-[22px] min-w-[22px] place-items-center rounded-pill bg-brand px-1 text-[11.5px] font-extrabold text-brand-foreground">{qtyText(n)}</span>}
+                  </span>
+                </button>
+              </li>
+            )
+          }
+          const p = r.product
           const n = inCart(p.id)
           const stock = num(p.stockQty)
           return (
@@ -173,6 +201,7 @@ export function Sell({ copy, cart, dispatch, live }: { copy: TillCopy; cart: Til
         <QuickItemSheet {...quick} live={live} onClose={() => setQuick(null)}
           onAdded={(p, qty) => { dispatch({ type: 'quickSet', product: p, qty }); setText(''); void refresh() }} />
       )}
+      {fam && <VariantSheet family={fam} copy={copy} live={live} onClose={() => setFam(null)} onPick={(p) => { setFam(null); add(p) }} />}
       {info && <InfoSheet product={info} copy={copy} live={live} onAdd={() => add(info)} onClose={() => setInfo(null)} />}
       {pick?.kind === 'price' && <PriceSheet product={pick.product} lots={pick.lots} sym={copy.symbol} onPick={(l) => lotPicked(pick, l)} onClose={() => setPick(null)} />}
       {pick?.kind === 'pack' && (

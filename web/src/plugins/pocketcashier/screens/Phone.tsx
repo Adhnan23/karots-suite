@@ -17,6 +17,7 @@ import { useIdle } from '../idle'
 import { pending, type Action } from '../store/outbox'
 import { movedTo, refresh, sendNow, type SyncState } from '../sync'
 import { withOverlay } from '../overlay'
+import { useFamilies } from '../families'
 import { phoneTillApi, PhoneTillProvider } from '../tillApi'
 import { CartBar } from './CartBar'
 import { COUNTER_PAGES, type CounterPage } from './counter/pages'
@@ -47,6 +48,7 @@ export function Phone({ who, copy: synced, sync, onSignOut }: { who: Who; copy: 
   const tickets = useTickets(sync.live, ticketBump)
   const openTicket = (held: HeldSale) => { dispatch({ type: 'resume', held }); setPaying(false); setTab('sell'); setPage(null); setTicketBump((n) => n + 1) }
   const copy = useMemo(() => (synced ? withOverlay(synced, out) : synced), [synced, out])
+  const families = useFamilies(synced)
   const sent = useCallback(() => { setBump((n) => n + 1); void refresh() }, [])
   const drawerOpen = !!copy && isOpen(copy, who.id, out)
   // One person, one device: signed in on the PC since, they moved there. Park the
@@ -92,7 +94,7 @@ export function Phone({ who, copy: synced, sync, onSignOut }: { who: Who; copy: 
         {tab === 'sell' && drawerOpen && paying && <Pay who={who} copy={copy} cart={cart} dispatch={dispatch} live={sync.live} onBack={() => { setPaying(false); sent() }} />}
         {tab === 'sell' && drawerOpen && !paying && (
           <>
-            <Sell copy={copy} cart={cart} dispatch={dispatch} live={sync.live} />
+            <Sell copy={copy} cart={cart} dispatch={dispatch} live={sync.live} families={families} />
             <CartBar cart={cart} dispatch={dispatch} copy={copy} onPay={() => setPaying(true)} />
           </>
         )}
