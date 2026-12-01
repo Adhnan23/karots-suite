@@ -29,6 +29,7 @@ func (h *handlers) registerTillCatalog(g *echo.Group) {
 	g.GET("/groups", h.TillGroups)
 	g.GET("/groups/:id", h.TillGroup)
 	g.GET("/products", h.TillProducts)
+	g.GET("/families/:id", h.TillFamily)
 	g.GET("/products/barcode/:code", h.TillProductByBarcode)
 	g.POST("/products/:id/barcodes", h.TillBarcodeAdd)
 	g.GET("/products/:id", h.TillProduct)
@@ -99,6 +100,7 @@ func tillProduct(p products.Product) TillProduct {
 		IsService: p.IsService, StockFrozen: p.StockFrozen, NotForSale: p.NotForSale, Inactive: !p.IsActive, HasExpiry: p.HasExpiry, TrackSerial: p.TrackSerial, WarrantyMonths: p.WarrantyMonths,
 		Badges: p.Badges, Line: p.TillLine, Packs: []TillPack{}, Picture: p.PictureURL,
 		LowStock: !p.IsService && p.ReorderLevel > 0 && p.IsLowStock(),
+		FamilyID: int64Or(p.FamilyID),
 	}
 	if out.Badges == nil {
 		out.Badges = []string{}
@@ -159,6 +161,7 @@ func groupProduct(p productgroups.GroupProduct) TillProduct {
 		IsService: p.IsService, StockFrozen: p.StockFrozen, NotForSale: p.NotForSale, TrackSerial: p.TrackSerial, WarrantyMonths: p.WarrantyMonths,
 		Emoji: strOr(p.Emoji), Picture: p.PictureURL, Badges: []string{}, Packs: []TillPack{},
 		LowStock: !p.IsService && p.ReorderLevel > 0 && p.StockQty.LessThanOrEqual(decimal.NewFromInt(int64(p.ReorderLevel))),
+		FamilyID: int64Or(p.FamilyID),
 	}
 }
 
@@ -237,7 +240,10 @@ func (h *handlers) TillGroup(c echo.Context) error {
 			}
 		}
 	}
-	out.Products = h.withPacks(ctx, out.Products)
+	out.Products, err = h.fillFamilies(ctx, foldFamilies(h.withPacks(ctx, out.Products), nil, ""))
+	if err != nil {
+		return err
+	}
 	return c.JSON(http.StatusOK, out)
 }
 
@@ -253,7 +259,15 @@ func (h *handlers) TillProducts(c echo.Context) error {
 		return err
 	}
 	products.Decorate(ctx, rows)
-	return c.JSON(http.StatusOK, ProductPage{Items: h.withPacks(ctx, tillProducts(rows)), Total: total})
+	values := map[int64][]string{}
+	for _, p := range rows {
+		values[p.ID] = p.VariantValues
+	}
+	items, err := h.fillFamilies(ctx, foldFamilies(h.withPacks(ctx, tillProducts(rows)), values, q.Search))
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, ProductPage{Items: items, Total: total})
 }
 
 // TillBarcodeAdd: a scanned code no product has is this product's too (one item,
@@ -291,6 +305,14 @@ func (h *handlers) TillProductByBarcode(c echo.Context) error {
 	ctx := c.Request().Context()
 	p, err := h.t.products.GetByBarcode(ctx, c.Param("code"))
 	if err != nil {
+		// A family's own code (a maker's one barcode for every variant) opens its picker (VAR-9).
+		if fid, ferr := h.t.families.ByBarcode(ctx, strings.TrimSpace(c.Param("code"))); ferr == nil && fid > 0 {
+			rows, ferr := h.fillFamilies(ctx, []TillProduct{{ID: -fid, FamilyID: fid, IsFamily: true, Badges: []string{}, Packs: []TillPack{}}})
+			if ferr != nil {
+				return ferr
+			}
+			return c.JSON(http.StatusOK, rows[0])
+		}
 		return err
 	}
 	h.t.products.BarcodeScanned(ctx, c.Param("code"))

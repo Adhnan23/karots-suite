@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"github.com/jmoiron/sqlx"
+	"github.com/lib/pq"
 	"github.com/shopspring/decimal"
 
 	"karots-suite/internal/apperr"
@@ -96,4 +97,43 @@ func (s *Service) List(ctx context.Context) ([]Summary, error) {
 		LEFT JOIN stock st ON st.product_id = p.id
 		GROUP BY f.id ORDER BY lower(f.name), f.id`)
 	return out, err
+}
+
+// Tile is what a family's till card shows (VAR-18): its name, price and picture,
+// and the stock of its live variants.
+type Tile struct {
+	ID      int64           `db:"id"`
+	Name    string          `db:"name"`
+	Selling decimal.Decimal `db:"selling_price"`
+	Whole   decimal.Decimal `db:"wholesale_price"`
+	Picture string          `db:"picture_url"`
+	Stock   decimal.Decimal `db:"stock"`
+	Barcode *string         `db:"barcode"`
+}
+
+// Tiles reads the cards of these families.
+func (s *Service) Tiles(ctx context.Context, ids []int64) (map[int64]Tile, error) {
+	var rows []Tile
+	if err := s.db.SelectContext(ctx, &rows, `
+		SELECT f.id, f.name, f.selling_price, f.wholesale_price, f.picture_url, f.barcode,
+		       COALESCE((SELECT SUM(st.quantity) FROM products p JOIN stock st ON st.product_id = p.id
+		                 WHERE p.family_id = f.id AND p.is_active), 0) AS stock
+		FROM product_families f WHERE f.id = ANY($1)`, pq.Array(ids)); err != nil {
+		return nil, err
+	}
+	out := make(map[int64]Tile, len(rows))
+	for _, r := range rows {
+		out[r.ID] = r
+	}
+	return out, nil
+}
+
+// ByBarcode is the family a code belongs to (VAR-9), 0 when none.
+func (s *Service) ByBarcode(ctx context.Context, code string) (int64, error) {
+	var id int64
+	err := s.db.GetContext(ctx, &id, `SELECT id FROM product_families WHERE barcode = $1`, code)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return id, err
 }

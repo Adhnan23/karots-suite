@@ -4339,6 +4339,12 @@ export interface TillProduct {
   lowStock: boolean;
   emoji: string;
   picture?: string; // the product's picture address ("" = none, PIC-3)
+  /**
+   * A variant's family (VAR-18); IsFamily: this row IS the family (search, a menu card,
+   * its barcode) — never a cart line: tapping it opens the variant picker. Its ID is -familyId.
+   */
+  familyId?: number /* int64 */;
+  isFamily?: boolean;
   badges: string[];
   line?: string; // a plugin's short line under the name, "" = none
   suggestion?: SaleSuggestion;
@@ -4490,6 +4496,20 @@ export interface SlipLine {
   small: boolean; // Font B
   image?: string;
   imageDots?: number /* int */;
+}
+/**
+ * TillFamily is the variant picker's data (VAR-18): the levels to pick one at a
+ * time and every live variant as a till product, with its value at each level.
+ */
+export interface TillFamily {
+  id: number /* int64 */;
+  name: string;
+  levels: FamilyLevel[];
+  variants: TillVariant[];
+}
+export interface TillVariant {
+  valueIds: number /* int64 */[];
+  product: TillProduct;
 }
 
 //////////

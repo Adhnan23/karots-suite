@@ -21,6 +21,8 @@ export function useAddProduct() {
   const opts = useQuery(priceOptionsQuery).data
   return useCallback((p: TillProduct, given?: number) => {
     if (p.notForSale) return void toast.error(notForSaleText(p.name)) // SALE-57: a tap, a scan or a sticker adds nothing
+    // A family's card or code: which variant? (VAR-18)
+    if (p.isFamily) return void ui.open({ kind: 'variantPick', familyId: p.familyId ?? 0, name: p.name })
     const claim = slots.tillMenu.find((m) => m.claims?.(p))
     if (claim) {
       ui.setSearch('')

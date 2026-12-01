@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button'
+import { VariantPick } from './variants/VariantPick'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { slots } from '@/plugins/slots'
 import { ProductInfo } from './catalog/ProductInfo'
@@ -56,6 +57,8 @@ export function TillDialogs() {
       return <PricePick product={d.product} lots={d.lots} units={d.units} />
     case 'packPick':
       return <PackPick product={d.product} lot={d.lot} lots={d.lots} />
+    case 'variantPick':
+      return <VariantPick familyId={d.familyId} name={d.name} />
     case 'suggestion':
       return <Suggestion product={d.product} />
     case 'held':

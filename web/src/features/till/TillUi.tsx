@@ -23,6 +23,7 @@ export type Dialog =
   | { kind: 'info'; product: TillProduct }
   | { kind: 'pricePick'; product: TillProduct; lots: Lot[]; units?: number }
   | { kind: 'packPick'; product: TillProduct; lot?: Lot; lots: Lot[] }
+  | { kind: 'variantPick'; familyId: number; name: string }
   | { kind: 'suggestion'; product: TillProduct }
   | { kind: 'action'; key: string; text?: string }
 

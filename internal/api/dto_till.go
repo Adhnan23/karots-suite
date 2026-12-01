@@ -87,6 +87,10 @@ type TillProduct struct {
 	LowStock   bool            `json:"lowStock"`
 	Emoji      string          `json:"emoji"`
 	Picture    string          `json:"picture,omitempty"` // the product's picture address ("" = none, PIC-3)
+	// A variant's family (VAR-18); IsFamily: this row IS the family (search, a menu card,
+	// its barcode) — never a cart line: tapping it opens the variant picker. Its ID is -familyId.
+	FamilyID int64 `json:"familyId,omitempty"`
+	IsFamily bool  `json:"isFamily,omitempty"`
 	Badges     []string        `json:"badges"`
 	Line       string          `json:"line,omitempty"` // a plugin's short line under the name, "" = none
 	Suggestion *SaleSuggestion `json:"suggestion,omitempty"`
@@ -244,4 +248,18 @@ type SlipLine struct {
 	Small     bool   `json:"small"` // Font B
 	Image     string `json:"image,omitempty"`
 	ImageDots int    `json:"imageDots,omitempty"`
+}
+
+// TillFamily is the variant picker's data (VAR-18): the levels to pick one at a
+// time and every live variant as a till product, with its value at each level.
+type TillFamily struct {
+	ID       int64         `json:"id"`
+	Name     string        `json:"name"`
+	Levels   []FamilyLevel `json:"levels"`
+	Variants []TillVariant `json:"variants"`
+}
+
+type TillVariant struct {
+	ValueIDs []int64     `json:"valueIds"`
+	Product  TillProduct `json:"product"`
 }
