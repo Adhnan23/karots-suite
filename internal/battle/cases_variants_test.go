@@ -93,6 +93,31 @@ func TestVAR17_DeliveryPrice(t *testing.T) {
 	s.audit(t)
 }
 
+// VAR-17: "whole family" on one line of a bill, while other variants of that family
+// on the same bill still show the old price (the Sell box filled in): they follow the
+// new family price, whichever order the lines come in — never their own at the old one.
+func TestVAR17_SameBillOldPricesFollow(t *testing.T) {
+	t.Parallel()
+	s := newShop(t)
+	f := s.phoneCase(t)
+	sup := s.newSup(t, "Case Co", "")
+	s21b, s22b, s21u := f.variant(t, "Phone case S21 Black"), f.variant(t, "Phone case S22 Blue"), f.variant(t, "Phone case S21 Blue")
+	s.mustDeliver(t, sup, []sl{
+		{"productId": s22b, "quantity": "1", "costPrice": "900", "sellingPrice": "1500"},
+		{"productId": s21b, "quantity": "1", "costPrice": "900", "sellingPrice": "1600", "priceFor": "family"},
+		{"productId": s21u, "quantity": "1", "costPrice": "900", "sellingPrice": "1500"},
+	}, nil)
+	for _, id := range []int64{s21b, s22b, s21u} {
+		var p string
+		var own bool
+		s.must(t, s.db.QueryRow(`SELECT selling_price::text, own_price FROM products WHERE id = $1`, id).Scan(&p, &own))
+		if p != "1600.00" || own {
+			t.Fatalf("VAR-17: product %d at %s (own %v), want the family's 1600", id, p, own)
+		}
+	}
+	s.audit(t)
+}
+
 // VAR-9: a family's barcode can't be a product's, and a product's can't be the family's.
 func TestVAR9_FamilyBarcodeOneOwner(t *testing.T) {
 	t.Parallel()

@@ -101,7 +101,9 @@ Columns: **Do** · **Names** (variant names, what sales keep) · **Prices** · *
   family and values. *example.*
 - **VAR-17** A bill or delivery that brings a new selling price for a variant on the family price asks: **the whole
   family** (the family price changes, VAR-5) or **only this one** (it gets its own price). A variant with its own price
-  just takes the new price, as any product. *example.*
+  just takes the new price, as any product. A line whose selling price is still the price its product had before the
+  bill brings no new price: another variant of the same family on that bill, left at the old price, follows the new
+  family price (it never becomes its own at the old one). *example.*
 - **VAR-18** At the till a family is one card and one search result; tapping it opens a picker one level at a time
   (stock shown; a sold-out choice is greyed but still pickable — never stop a sale; a level with one choice is skipped;
   Esc goes back a level). Searching shows the family, unless the words typed also match its values and narrow it to 3

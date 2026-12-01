@@ -10,6 +10,7 @@ import (
 	"karots-suite/internal/apperr"
 	"karots-suite/internal/db"
 
+	"github.com/lib/pq"
 	"github.com/shopspring/decimal"
 )
 
@@ -153,6 +154,22 @@ func (r *Repository) RefreshProductPricing(ctx context.Context, productID int64,
 		    selling_price = CASE WHEN $2::numeric > 0 THEN $2::numeric ELSE selling_price END
 		WHERE id = $3`, cost, selling, productID)
 	return err
+}
+
+// SellingPrices is each product's selling price now.
+func (r *Repository) SellingPrices(ctx context.Context, ids []int64) (map[int64]decimal.Decimal, error) {
+	var rows []struct {
+		ID    int64           `db:"id"`
+		Price decimal.Decimal `db:"selling_price"`
+	}
+	if err := r.q.SelectContext(ctx, &rows, `SELECT id, selling_price FROM products WHERE id = ANY($1)`, pq.Array(ids)); err != nil {
+		return nil, err
+	}
+	out := make(map[int64]decimal.Decimal, len(rows))
+	for _, x := range rows {
+		out[x.ID] = x.Price
+	}
+	return out, nil
 }
 
 // SetFamilyPrice gives a variant's family a new selling price when the variant

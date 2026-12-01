@@ -13,6 +13,7 @@ import { money, num, qtyText } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { UnknownScan } from './UnknownScan'
 import { VariantGrid } from './VariantGrid'
+import { followFamilyPrice } from './familyPrice'
 import { QtyStepper } from './QtyStepper'
 import { type Current, lineDiscount, lineGross, lineNet, lineSize, marginHint } from './totals'
 
@@ -37,7 +38,8 @@ export function LineEditor({ lines, onChange, withPrices, sym, fromOrder, onAdd,
   const [grid, setGrid] = useState<TillProduct | null>(null) // a family picked: how many of each (VAR-19)
   const qc = useQueryClient()
   const hits = useQuery({ ...searchQuery(q, false, true), placeholderData: keepPreviousData }).data?.items.filter((p) => !p.isService) ?? []
-  const set = (i: number, patch: Partial<StockLine>) => onChange(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)))
+  const set = (i: number, patch: Partial<StockLine>) => onChange(followFamilyPrice(lines, lines.map((l, j) => (j === i ? { ...l, ...patch } : l)), i,
+    (id) => qc.getQueryData<TillProduct>(['till', 'product', id])))
   const add = async (p: TillProduct, cost?: string) => {
     setQ('')
     if (p.isFamily) return setGrid(p)

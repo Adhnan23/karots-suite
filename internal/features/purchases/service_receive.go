@@ -56,6 +56,12 @@ func applyReceivedLines(ctx context.Context, repo *Repository, stk *stock.Reposi
 	if err := stk.LockRows(ctx, ids); err != nil {
 		return apperr.Internal("failed to update stock", err)
 	}
+	// Prices before the bill: a line still at its product's old price brings no new
+	// price, so a "whole family" line elsewhere on the bill isn't undone (VAR-17).
+	before, err := repo.SellingPrices(ctx, ids)
+	if err != nil {
+		return apperr.Internal("failed to read prices", err)
+	}
 	billScaled := owed.LessThan(netSum) && netSum.IsPositive()
 	for _, ln := range lines {
 		ln.PurchaseID = purchaseID
@@ -112,6 +118,9 @@ func applyReceivedLines(ctx context.Context, repo *Repository, stk *stock.Reposi
 		// cost — it is the replacement cost the info popup and reorder use. Zero
 		// (a free line) leaves it untouched via the guard in RefreshProductPricing.
 		selling := ln.SellingPrice
+		if was, ok := before[ln.ProductID]; ok && selling.Equal(was) {
+			selling = decimal.Zero
+		}
 		if ln.PriceFor == "family" && selling.IsPositive() {
 			moved, err := repo.SetFamilyPrice(ctx, ln.ProductID, selling)
 			if err != nil {
