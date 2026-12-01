@@ -2,6 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery, useSuspenseQuery } from '
 import { getRouteApi } from '@tanstack/react-router'
 import { AlertTriangle, ChevronRight } from 'lucide-react'
 import { DataList } from '@/components/admin/DataList'
+import { familyGroup, familySum, variantName } from '@/features/admin/families/group'
 import { EmptyState, SURFACE } from '@/components/admin/PageHead'
 import { countText } from '@/features/counter/queries'
 import { configQuery } from '@/features/till/api'
@@ -88,6 +89,7 @@ export function InventoryPage() {
       <div>
         <div className="mb-2 text-right text-[13px] text-muted-foreground">{countText(rows.length, !!list.hasNextPage)} products, most valuable first</div>
         <DataList label="Products" rows={rows} rowKey={(x) => x.id}
+          group={(x) => familyGroup(x, (id) => ({ note: <small className="text-faint tabular-nums">{money(sym, familySum(rows, id, (r) => num(r.costValue)))} at cost</small> }))}
           empty={<EmptyState title={list.isPending ? 'Loading…' : 'No stock here'} />}
           footer={list.hasNextPage && (
             <button type="button" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}
@@ -96,7 +98,7 @@ export function InventoryPage() {
             </button>
           )}
           columns={[
-            { key: 'name', header: 'Product', cell: (x) => <span className="flex flex-col"><b>{x.name}</b><small className="font-normal text-faint">{x.category}{x.barcode && ` · ${x.barcode}`}</small></span> },
+            { key: 'name', header: 'Product', cell: (x) => <span className="flex flex-col"><b>{variantName(x)}</b><small className="font-normal text-faint">{x.category}{x.barcode && ` · ${x.barcode}`}</small></span> },
             { key: 'qty', header: 'On hand', num: true, cell: (x) => <span className={cn(num(x.qty) < 0 && 'text-danger')}>{qtyText(x.qty)} {x.unit}</span> },
             { key: 'cost', header: 'At cost', num: true, cell: (x) => <b>{money(sym, x.costValue)}</b> },
             { key: 'retail', header: 'At selling price', num: true, wide: true, cell: (x) => money(sym, x.retailValue) },

@@ -2540,6 +2540,11 @@ export interface PurchaseLine extends StockLine {
   curCost: string;
   curSell: string;
   unitAbbr: string;
+  /**
+   * The line's family: a PO / GRN prints a family as one block (VAR-20).
+   */
+  familyId?: number /* int64 */;
+  familyName?: string;
 }
 /**
  * PurchaseParty is the supplier block on a PO / GRN.
@@ -2616,6 +2621,8 @@ export interface ReorderRow {
   auto: boolean;
   calc?: ReorderCalcView;
   looksOff: boolean;
+  familyId?: number /* int64 */; // folds the row under its family (VAR-20)
+  familyName?: string;
 }
 /**
  * ReorderLevelRequest: Use "suggested" sets each Fixed product to what sales
@@ -2794,6 +2801,8 @@ export interface TopProductRow {
   revenue: string;
   profit: string;
   margin: string; // percent, 1 dp
+  familyId?: number /* int64 */; // folds the row under its family (VAR-20)
+  familyName?: string;
 }
 /**
  * TopProductsReport ranks products by Order (revenue | qty | profit). The
@@ -3129,6 +3138,8 @@ export interface InventoryProduct {
   qty: string;
   costValue: string;
   retailValue: string;
+  familyId?: number /* int64 */; // folds the row under its family (VAR-20)
+  familyName?: string;
 }
 /**
  * CountSheetLine is one product to count on the shelf.
@@ -3140,6 +3151,8 @@ export interface CountSheetLine {
   unit: string;
   category: string; // "Drinks > Soft drinks"
   onHand: string;
+  familyId?: number /* int64 */; // folds the row under its family (VAR-20)
+  familyName?: string;
 }
 /**
  * CountSheet is the physical-count worklist:
@@ -4030,6 +4043,8 @@ export interface BatchGroup {
   expiringSoon: number /* int */; // inside their warning days
   recalled: number /* int */;
   lots: LotRow[];
+  familyId?: number /* int64 */; // folds the row under its family (VAR-20)
+  familyName?: string;
 }
 /**
  * BatchesView is every live lot grouped by product, expired first, with shop-wide

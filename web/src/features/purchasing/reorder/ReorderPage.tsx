@@ -20,7 +20,7 @@ import { useDebounced } from '@/lib/useDebounced'
 import { cn } from '@/lib/utils'
 import { reorderQuery } from '../queries'
 import { type Cart, cartSummary, loadCart, saveCart } from './cart'
-import { blocks } from './blocks'
+import { blocks, rowName } from './blocks'
 import { BlockHead } from './ReorderBlock'
 import { LooksOffList, ReasonLine, useLooksOffCount, useSetLevels } from './ReorderBits'
 
@@ -101,7 +101,7 @@ export function ReorderPage() {
                 <li key={r.productId} className={cn('grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 md:grid-cols-[28px_minmax(0,1fr)_110px_220px]', on && 'bg-brand-soft/40')}>
                   <input type="checkbox" aria-label={`Order ${r.name}`} checked={on} onChange={(e) => tick(r, e.target.checked)} className="size-5 accent-[var(--brand)]" />
                   <span className="min-w-0">
-                    <b className="flex items-center gap-1.5 truncate">{r.name}{num(r.onHand) <= 0 && <Tag tone="danger">out</Tag>}{r.calc?.notSelling && <Tag tone="muted">Not selling</Tag>}</b>
+                    <b className="flex items-center gap-1.5 truncate">{rowName(r)}{num(r.onHand) <= 0 && <Tag tone="danger">out</Tag>}{r.calc?.notSelling && <Tag tone="muted">Not selling</Tag>}</b>
                     <small className="block text-faint tabular-nums">
                       <span className="font-semibold text-danger">{qtyText(r.onHand)} {r.unitAbbr} left</span> · reorder at {r.reorderLevel} · cost {money(sym, r.cost)}
                     </small>

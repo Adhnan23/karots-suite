@@ -107,6 +107,8 @@ type BatchGroup struct {
 	ExpiringSoon int      `json:"expiringSoon"` // inside their warning days
 	Recalled     int      `json:"recalled"`
 	Lots         []LotRow `json:"lots"`
+	FamilyID     int64    `json:"familyId,omitempty"` // folds the row under its family (VAR-20)
+	FamilyName   string   `json:"familyName,omitempty"`
 }
 
 // BatchesView is every live lot grouped by product, expired first, with shop-wide

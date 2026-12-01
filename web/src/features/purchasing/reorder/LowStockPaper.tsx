@@ -1,6 +1,6 @@
 import type { ReorderList, ShopHeader } from '@/api/types.gen'
 import { money, qtyText } from '@/lib/money'
-import { blocks } from './blocks'
+import { blocks, rowName } from './blocks'
 
 /** The low-stock list on A4: what's at or under its
  * reorder level, the suggested quantity, and a blank Order column. */
@@ -27,7 +27,7 @@ export function LowStockPaper({ d, shop, sym, all }: { d: ReorderList; shop: Sho
             b.name && <tr key={b.key} className="break-inside-avoid border-b border-ink"><td colSpan={cost ? 7 : 6} className="pt-3 pb-1"><b>{b.name}</b> {b.line}</td></tr>,
             ...b.rows.map((r) => (
             <tr key={r.productId} className="break-inside-avoid border-b border-ink/20">
-              <td className="py-1.5">{r.name}</td><td>{r.supplierName || '—'}</td>
+              <td className="py-1.5">{rowName(r)}</td><td>{r.supplierName || '—'}</td>
               <td className="text-right tabular-nums">{qtyText(r.onHand)} {r.unitAbbr}</td><td className="text-right tabular-nums">{r.reorderLevel}</td>
               <td className="text-right tabular-nums">{qtyText(r.suggested)}</td>{cost && <td className="text-right tabular-nums">{money(sym, r.cost)}</td>}
               <td className="border-b border-ink/60" />

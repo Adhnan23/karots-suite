@@ -19,6 +19,7 @@ import { ProductForm, type Editing } from './ProductForm'
 import { productsQuery } from './queries'
 import { FamilyForm } from '@/features/admin/families/FamilyForm'
 import { MakeFamily } from '@/features/admin/families/MakeFamily'
+import { familyGroup, variantName } from '@/features/admin/families/group'
 
 const route = getRouteApi('/_authed/admin/products/')
 
@@ -62,11 +63,9 @@ export function ProductsPage() {
         </div>
       </div>
       <DataList label="Products" rows={data?.items ?? []} rowKey={(p) => p.id} onRow={(p) => setEditing({ id: p.id })} opened={!!f.q}
-        group={(p) => (p.familyId ? {
-          key: p.familyId,
-          head: <span className="flex flex-wrap items-center gap-1.5"><b>{p.familyName}</b><Tag tone="brand">family</Tag></span>,
-          actions: <Button variant="ghost" className="h-8 flex-none px-2 text-[12px]" onClick={() => setFamily(p.familyId ?? 0)}>Edit family</Button>,
-        } : null)}
+        group={(p) => familyGroup(p, (id) => ({
+          actions: <Button variant="ghost" className="h-8 flex-none px-2 text-[12px]" onClick={() => setFamily(id)}>Edit family</Button>,
+        }))}
         empty={<EmptyState title={!data ? 'Loading…' : f.q || f.category || f.low ? 'Nothing matches' : 'No products yet'}>
           {data && !f.q && !f.category && !f.low && 'Add your first product, or use Stock intake to add and count in one go.'}
         </EmptyState>}
@@ -102,7 +101,7 @@ function Name({ p }: { p: AdminProductRow }) {
   return (
     <span className="flex flex-col gap-0.5">
       <span className="flex flex-wrap items-center gap-1.5">
-        <b className={cn(!p.isActive && 'text-faint line-through')}>{p.familyId && p.variantValues?.length ? p.variantValues.join(' · ') : p.name}</b>
+        <b className={cn(!p.isActive && 'text-faint line-through')}>{variantName(p)}</b>
         {p.needsReview && <Tag tone="warn">to review</Tag>}
         {!p.isActive && <Tag tone="muted">disabled</Tag>}
         {p.low && p.isActive && <Tag tone="danger">low</Tag>}

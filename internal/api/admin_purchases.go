@@ -89,10 +89,18 @@ func (h *handlers) purchaseDetail(ctx context.Context, d *purchases.Detail) (Pur
 	if err != nil {
 		return out, err
 	}
-	type cur struct{ cost, sell, unit string }
+	type cur struct {
+		cost, sell, unit string
+		fam              int64
+		famName          string
+	}
 	now := map[int64]cur{}
 	for _, pr := range prods {
-		now[pr.ID] = cur{dec2(pr.CostPrice), dec2(pr.SellingPrice), pr.UnitAbbr}
+		c := cur{cost: dec2(pr.CostPrice), sell: dec2(pr.SellingPrice), unit: pr.UnitAbbr, famName: strOr(pr.FamilyName)}
+		if pr.FamilyID != nil {
+			c.fam = *pr.FamilyID
+		}
+		now[pr.ID] = c
 	}
 	blank := func(v decimal.Decimal) string {
 		if v.IsZero() {
@@ -113,7 +121,8 @@ func (h *handlers) purchaseDetail(ctx context.Context, d *purchases.Detail) (Pur
 		}
 		out.Lines = append(out.Lines, PurchaseLine{StockLine: StockLine{ProductID: it.ProductID, Name: it.ProductName, Ordered: ordered, Quantity: it.Quantity.String(),
 			FreeQty: blank(it.FreeQty), CostPrice: it.CostPrice.String(), SellingPrice: blank(it.SellingPrice), ExpiryDate: ymd(it.ExpiryDate),
-			Discount: blank(it.DiscountValue), DiscountType: dt}, Net: dec2(it.Subtotal), CurCost: now[it.ProductID].cost, CurSell: now[it.ProductID].sell, UnitAbbr: now[it.ProductID].unit})
+			Discount: blank(it.DiscountValue), DiscountType: dt}, Net: dec2(it.Subtotal), CurCost: now[it.ProductID].cost, CurSell: now[it.ProductID].sell, UnitAbbr: now[it.ProductID].unit,
+			FamilyID: now[it.ProductID].fam, FamilyName: now[it.ProductID].famName})
 	}
 	return out, nil
 }

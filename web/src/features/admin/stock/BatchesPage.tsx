@@ -6,6 +6,8 @@ import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { BatchesView, BatchGroup, ConsumeResult, WriteOffResult } from '@/api/types.gen'
 import { ConfirmButton } from '@/components/admin/ConfirmButton'
+import { groupRows } from '@/components/admin/DataList'
+import { familyGroup, familySum, variantName } from '@/features/admin/families/group'
 import { INPUT } from '@/components/admin/fields'
 import { EmptyState, PageHead, SURFACE } from '@/components/admin/PageHead'
 import { PickerShell } from '@/components/admin/PickerShell'
@@ -71,7 +73,10 @@ export function BatchesPage() {
       <div className={cn(SURFACE, 'overflow-hidden')}>
         {groups.length === 0 ? <EmptyState title={v ? 'Nothing here' : 'Loading…'}>{v && show !== 'all' && 'No lots need attention right now.'}</EmptyState> : (
           <ul aria-label="Products with lots" className="divide-y divide-border">
-            {groups.map((g) => <Group key={g.productId} g={g} sym={sym} onLots={() => setLots(g.productId)} onDone={refresh} onClaim={claim.ask} onGiveBack={back.give} recall={recall} />)}
+            {groupRows(groups, (g) => familyGroup(g)).map((it) => {
+              const one = (g: BatchGroup) => <Group key={g.productId} g={g} sym={sym} onLots={() => setLots(g.productId)} onDone={refresh} onClaim={claim.ask} onGiveBack={back.give} recall={recall} />
+              return 'row' in it ? one(it.row) : <Family key={`f${it.group.key}`} head={it.group.head} rows={it.rows} sym={sym}>{it.rows.map(one)}</Family>
+            })}
           </ul>
         )}
       </div>
@@ -101,6 +106,21 @@ function Stat({ label, value, sub, tone, action }: { label: string; value: strin
   )
 }
 
+/** A product family's lots (VAR-20): its variants fold under one row, open when one needs attention. */
+function Family({ head, rows, sym, children }: { head: React.ReactNode; rows: BatchGroup[]; sym: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(rows.some((g) => g.expired > 0 || g.expiringSoon > 0 || g.recalled > 0))
+  return (
+    <li>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 bg-[color-mix(in_srgb,var(--muted)_50%,transparent)] px-4 py-3 text-left hover:bg-muted">
+        <ChevronRight size={16} className={cn('flex-none text-faint transition-transform', open && 'rotate-90')} />
+        <span className="min-w-0 flex-1">{head}<small className="block text-faint">{rows.length} variants</small></span>
+        <small className="text-faint tabular-nums">{money(sym, familySum(rows, rows[0].familyId ?? 0, (g) => num(g.value)))}</small>
+      </button>
+      {open && <ul className="divide-y divide-border border-t border-border md:pl-7">{children}</ul>}
+    </li>
+  )
+}
+
 function Group({ g, sym, onLots, onDone, onClaim, onGiveBack, recall }: {
   g: BatchGroup; sym: string; onLots: () => void; onDone: () => void; onClaim: (lossId: number, productId: number, product: string, qty: string, value: number, supplierId: number) => void; onGiveBack: (l: GiveLot) => void; recall: ReturnType<typeof useRecall>
 }) {
@@ -111,7 +131,7 @@ function Group({ g, sym, onLots, onDone, onClaim, onGiveBack, recall }: {
         <ChevronRight size={16} className={cn('flex-none text-faint transition-transform', open && 'rotate-90')} />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-1.5">
-            <b className="truncate">{g.name}</b>
+            <b className="truncate">{variantName(g)}</b>
             {g.recalled > 0 && <Tag tone="danger">{`${g.recalled} recalled`}</Tag>}
             {g.expired > 0 && <Tag tone="danger">{`${g.expired} expired`}</Tag>}
             {g.expiringSoon > 0 && <Tag tone="warn">{`${g.expiringSoon} expiring`}</Tag>}

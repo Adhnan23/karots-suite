@@ -84,14 +84,14 @@ type TillProduct struct {
 	TrackSerial      bool   `json:"trackSerial"`
 	WarrantyMonths   int    `json:"warrantyMonths"`
 	// LowStock: on hand is at or below the product's reorder level (none set = never).
-	LowStock   bool            `json:"lowStock"`
-	Emoji      string          `json:"emoji"`
-	Picture    string          `json:"picture,omitempty"` // the product's picture address ("" = none, PIC-3)
+	LowStock bool   `json:"lowStock"`
+	Emoji    string `json:"emoji"`
+	Picture  string `json:"picture,omitempty"` // the product's picture address ("" = none, PIC-3)
 	// A variant's family (VAR-18); IsFamily: this row IS the family (search, a menu card,
 	// its barcode) — never a cart line: tapping it opens the variant picker. Its ID is -familyId.
-	FamilyID int64 `json:"familyId,omitempty"`
-	IsFamily bool  `json:"isFamily,omitempty"`
-	OwnPrice bool  `json:"ownPrice,omitempty"` // a variant keeping its own price (VAR-5)
+	FamilyID   int64           `json:"familyId,omitempty"`
+	IsFamily   bool            `json:"isFamily,omitempty"`
+	OwnPrice   bool            `json:"ownPrice,omitempty"` // a variant keeping its own price (VAR-5)
 	Badges     []string        `json:"badges"`
 	Line       string          `json:"line,omitempty"` // a plugin's short line under the name, "" = none
 	Suggestion *SaleSuggestion `json:"suggestion,omitempty"`

@@ -356,3 +356,20 @@ func TestVAR2_ExtrasAndLeftOut(t *testing.T) {
 	}
 	ltest.Check(t, f.ctx, f.db)
 }
+
+// VAR-20: lists fold rows by the family Of names; a product outside a family isn't in it.
+func TestVAR20_FamilyOfProducts(t *testing.T) {
+	t.Parallel()
+	f := newFx(t)
+	fam := f.phoneCase()
+	var variant, loose int64
+	f.get(&variant, `SELECT id FROM products WHERE family_id = $1 ORDER BY id LIMIT 1`, fam)
+	f.get(&loose, `INSERT INTO products (name, category_id, unit_id, selling_price) VALUES ('Charger', $1, $2, 500) RETURNING id`, f.cat, f.uni)
+	got, err := f.svc.Of(f.ctx, []int64{variant, loose})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[variant] != (families.Ref{ID: fam, Name: "Phone case"}) {
+		t.Fatalf("Of = %+v, want only the variant in Phone case #%d", got, fam)
+	}
+}

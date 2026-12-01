@@ -166,3 +166,27 @@ func (s *Service) LevelNames(ctx context.Context, ids []int64) (map[int64][]stri
 	}
 	return out, nil
 }
+
+// Ref names a product's family.
+type Ref struct {
+	ID   int64  `db:"family_id"`
+	Name string `db:"name"`
+}
+
+// Of is the family of each of these products that has one (lists fold by it, VAR-20).
+func (s *Service) Of(ctx context.Context, productIDs []int64) (map[int64]Ref, error) {
+	var rows []struct {
+		Ref
+		Product int64 `db:"id"`
+	}
+	if err := s.db.SelectContext(ctx, &rows, `
+		SELECT p.id, p.family_id, f.name FROM products p JOIN product_families f ON f.id = p.family_id
+		WHERE p.id = ANY($1)`, pq.Array(productIDs)); err != nil {
+		return nil, err
+	}
+	out := make(map[int64]Ref, len(rows))
+	for _, r := range rows {
+		out[r.Product] = r.Ref
+	}
+	return out, nil
+}

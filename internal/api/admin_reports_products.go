@@ -58,9 +58,17 @@ func (h *handlers) ReportTopProducts(c echo.Context) error {
 	}
 	out := TopProductsReport{From: fs, To: ts, Order: order, Products: tot.Products, Qty: tot.Qty.String(), Revenue: dec2(tot.Revenue),
 		Profit: dec2(tot.Profit), Margin: pct1(tot.Profit, tot.Revenue), Rows: make([]TopProductRow, 0, len(rows))}
+	ids := make([]int64, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ProductID
+	}
+	fam, err := h.t.families.Of(ctx, ids)
+	if err != nil {
+		return err
+	}
 	for _, r := range rows {
 		out.Rows = append(out.Rows, TopProductRow{ProductID: r.ProductID, Name: r.ProductName, Qty: r.Qty.String(), Revenue: dec2(r.Revenue),
-			Profit: dec2(r.Profit), Margin: pct1(r.Profit, r.Revenue)})
+			Profit: dec2(r.Profit), Margin: pct1(r.Profit, r.Revenue), FamilyID: fam[r.ProductID].ID, FamilyName: fam[r.ProductID].Name})
 	}
 	return c.JSON(http.StatusOK, out)
 }

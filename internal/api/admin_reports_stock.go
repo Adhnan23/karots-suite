@@ -83,9 +83,19 @@ func (h *handlers) ReportInventoryProducts(c echo.Context) error {
 	if err != nil {
 		return err
 	}
+	ids := make([]int64, len(rows))
+	for i, p := range rows {
+		ids[i] = p.ID
+	}
+	fam, err := h.t.families.Of(c.Request().Context(), ids)
+	if err != nil {
+		return err
+	}
 	out := make([]InventoryProduct, 0, len(rows))
 	for _, p := range rows {
-		out = append(out, inventoryProduct(p))
+		x := inventoryProduct(p)
+		x.FamilyID, x.FamilyName = fam[p.ID].ID, fam[p.ID].Name
+		out = append(out, x)
 	}
 	return c.JSON(http.StatusOK, out)
 }
@@ -109,8 +119,17 @@ func (h *handlers) ReportCountSheet(c echo.Context) error {
 			out.Supplier = s.Name
 		}
 	}
+	ids := make([]int64, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	fam, err := h.t.families.Of(ctx, ids)
+	if err != nil {
+		return err
+	}
 	for _, r := range rows {
-		out.Rows = append(out.Rows, CountSheetLine{ID: r.ID, Name: r.Name, Barcode: strOr(r.Barcode), Unit: r.Unit, Category: r.CategoryPath, OnHand: r.StockQty.String()})
+		out.Rows = append(out.Rows, CountSheetLine{ID: r.ID, Name: r.Name, Barcode: strOr(r.Barcode), Unit: r.Unit, Category: r.CategoryPath, OnHand: r.StockQty.String(),
+			FamilyID: fam[r.ID].ID, FamilyName: fam[r.ID].Name})
 	}
 	return c.JSON(http.StatusOK, out)
 }

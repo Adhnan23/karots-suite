@@ -24,10 +24,10 @@ a parent's own values ADD to the shared ones and ticks leave shared ones out (00
 User hand-tested steps 1–5 (making, editing, own price, Make a family); 6–10 (till, buying, sheet, Fields to show,
 360px) not reported yet. Dev `suite_db` has test families Atlas whiteboard marker (user's), Phone case and Tape (mine).
 Full `make test-all` on 3b265a11: Go + check-core green; 2 Vitest + 8 Playwright failed **under load** (a typecheck ran
-beside it) and all pass rerun (whole spec files — combos' till test needs the one before it). **Left (next session, in this order):** folding on Stock / Low stock / Batches / count / Labels / reports; PO / GRN print
-block + reorder add-to-order grid; Pocket offline
-picker (Pocket-only: families into its copy; a phone lists variants as products meanwhile), PO / GRN print block,
-reorder add-to-order grid, folding on Stock / Low stock / Batches / count / Labels / reports, `make mutate` on
+beside it) and all pass rerun (whole spec files — combos' till test needs the one before it). **Done 2026-12-01 later:** families fold on Stock, Batches, count sheet, Inventory, Top products, Reorder / Low stock
+(+ its print) and print as one block on PO / GRN (`families.Of`, `TestVAR20_FamilyOfProducts`). **Left:** counter find
+(a family result opens the picker / grid); Pocket offline
+picker (Pocket-only: families into its copy; a phone lists variants as products meanwhile), `make mutate` on
 families, `make docs-shots` (spec has the 3 family shots), coverage map, a clean `make test-all` before any Release.
 Then Onboard / Shelf, then Food stage 2.
 

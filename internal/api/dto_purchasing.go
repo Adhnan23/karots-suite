@@ -139,6 +139,9 @@ type PurchaseLine struct {
 	CurCost   string `json:"curCost"`
 	CurSell   string `json:"curSell"`
 	UnitAbbr  string `json:"unitAbbr"`
+	// The line's family: a PO / GRN prints a family as one block (VAR-20).
+	FamilyID   int64  `json:"familyId,omitempty"`
+	FamilyName string `json:"familyName,omitempty"`
 }
 
 // PurchaseParty is the supplier block on a PO / GRN.
@@ -208,9 +211,11 @@ type ReorderRow struct {
 	BlockLine    string `json:"blockLine,omitempty"` // the block's heading line
 	// Smart reorder levels: the mode, the learned numbers (nil = not run yet) and
 	// whether a Fixed level is far from what sales suggest.
-	Auto     bool             `json:"auto"`
-	Calc     *ReorderCalcView `json:"calc,omitempty"`
-	LooksOff bool             `json:"looksOff"`
+	Auto       bool             `json:"auto"`
+	Calc       *ReorderCalcView `json:"calc,omitempty"`
+	LooksOff   bool             `json:"looksOff"`
+	FamilyID   int64            `json:"familyId,omitempty"` // folds the row under its family (VAR-20)
+	FamilyName string           `json:"familyName,omitempty"`
 }
 
 // ReorderLevelRequest: Use "suggested" sets each Fixed product to what sales

@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery, useSuspenseQuery } from '@tanstack/react-qu
 import { getRouteApi } from '@tanstack/react-router'
 import { Sparkles } from 'lucide-react'
 import { DataList } from '@/components/admin/DataList'
+import { familyGroup, familySum, variantName } from '@/features/admin/families/group'
 import { EmptyState, SURFACE } from '@/components/admin/PageHead'
 import { Seg } from '@/features/till/bits'
 import { configQuery } from '@/features/till/api'
@@ -55,10 +56,11 @@ export function TopProductsPage() {
         </p>
       )}
       <DataList label="Products" rows={rows} rowKey={(x) => x.productId}
+        group={(x) => familyGroup(x, (id) => ({ note: <small className="text-faint tabular-nums">{money(sym, familySum(rows, id, (r) => num(r.revenue)))} · {qtyText(familySum(rows, id, (r) => num(r.qty)))} sold</small> }))}
         onRow={(x) => void navigate({ to: '/admin/reports/product-sales', search: { preset: s.preset, from: s.from, to: s.to, product: x.productId } })}
         empty={<EmptyState title={d ? 'Nothing sold in this period' : 'Loading…'} />}
         columns={[
-          { key: 'name', header: 'Product', cell: (x) => <span className="flex items-baseline gap-2"><small className="w-6 flex-none text-right tabular-nums text-faint">{x.rank}</small><b>{x.name}</b></span> },
+          { key: 'name', header: 'Product', cell: (x) => <span className="flex items-baseline gap-2"><small className="w-6 flex-none text-right tabular-nums text-faint">{x.rank}</small><b>{variantName(x)}</b></span> },
           { key: 'qty', header: 'Units', num: true, wide: order !== 'qty', cell: (x) => (order === 'qty' ? <BarCell pct={x.bar}>{qtyText(x.qty)}</BarCell> : qtyText(x.qty)) },
           { key: 'revenue', header: 'Revenue', num: true, cell: (x) => (order === 'revenue' ? <BarCell pct={x.bar}>{money(sym, x.revenue)}</BarCell> : money(sym, x.revenue)) },
           { key: 'profit', header: 'Profit', num: true, wide: order !== 'profit', cell: (x) => (order === 'profit'

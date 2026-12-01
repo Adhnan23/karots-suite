@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { ClipboardCheck, Printer } from 'lucide-react'
 import { DataList } from '@/components/admin/DataList'
+import { familyGroup, variantName } from '@/features/admin/families/group'
 import { INPUT } from '@/components/admin/fields'
 import { EmptyState } from '@/components/admin/PageHead'
 import { Button } from '@/components/ui/button'
@@ -41,10 +42,10 @@ export function CountSheetPage() {
           </span>
         </>
       )}>
-      <DataList label="Products to count" rows={d?.rows ?? []} rowKey={(x) => x.id}
+      <DataList label="Products to count" rows={d?.rows ?? []} rowKey={(x) => x.id} opened group={(x) => familyGroup(x)}
         empty={<EmptyState title={d ? 'No stocked products match' : 'Loading…'} />}
         columns={[
-          { key: 'name', header: 'Product', cell: (x) => <span className="flex flex-col"><b>{x.name}</b><small className="font-normal text-faint">{x.category}{x.barcode && ` · ${x.barcode}`}</small></span> },
+          { key: 'name', header: 'Product', cell: (x) => <span className="flex flex-col"><b>{variantName(x)}</b><small className="font-normal text-faint">{x.category}{x.barcode && ` · ${x.barcode}`}</small></span> },
           { key: 'qty', header: 'On hand', num: true, cell: (x) => `${qtyText(x.onHand)} ${x.unit}` },
         ]} />
     </ReportPage>

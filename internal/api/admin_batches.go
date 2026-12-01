@@ -72,9 +72,18 @@ func (h *handlers) AdminBatches(c echo.Context) error {
 			g.ExpiringSoon++
 		}
 	}
+	ids := make([]int64, len(out.Groups))
+	for i, g := range out.Groups {
+		ids[i] = g.ProductID
+	}
+	fam, err := h.t.families.Of(c.Request().Context(), ids)
+	if err != nil {
+		return err
+	}
 	for i := range out.Groups {
 		g := &out.Groups[i]
 		g.OnHand, g.Value = onHand[g.ProductID].String(), dec2(value[g.ProductID])
+		g.FamilyID, g.FamilyName = fam[g.ProductID].ID, fam[g.ProductID].Name
 	}
 	rank := func(g BatchGroup) int {
 		switch {

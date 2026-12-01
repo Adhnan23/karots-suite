@@ -16,6 +16,11 @@ describe('low-stock blocks', () => {
   it('two groups with one name stay apart', () => {
     expect(blocks([row(1, 'Twins', 'A', 't1'), row(2, 'Twins', 'B', 't2')]).map((b) => b.rows.length)).toEqual([1, 1])
   })
+  it('a family is a block; a plugin block wins over it (VAR-20)', () => {
+    const fam = (productId: number, familyId: number, block?: string) => ({ ...row(productId, block), familyId, familyName: `Fam ${familyId}` }) as ReorderRow
+    const got = blocks([fam(1, 7), row(2), fam(3, 7), fam(4, 7, 'Twins')])
+    expect(got.map((b) => [b.name, b.rows.map((r) => r.productId)])).toEqual([['Fam 7', [1, 3]], ['', [2]], ['Twins', [4]]])
+  })
   it('handles nothing', () => {
     expect(blocks([])).toEqual([])
   })

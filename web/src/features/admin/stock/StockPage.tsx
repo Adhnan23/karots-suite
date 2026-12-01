@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { CategoryPicker } from '@/features/admin/categories/CategoryPicker'
 import { ProductPicker } from '@/features/admin/products/ProductPicker'
 import { Tag } from '@/features/admin/products/ProductsPage'
+import { familyGroup, familySum, variantName } from '@/features/admin/families/group'
 import { productsQuery } from '@/features/admin/products/queries'
 import { rangeQS } from '@/features/counter/range'
 import { RangePicker } from '@/features/counter/RangePicker'
@@ -90,11 +91,12 @@ function Levels() {
         <button type="button" aria-pressed={f.low} onClick={() => set({ low: !f.low })}
           className="justify-self-start rounded-pill border border-border bg-card px-3.5 py-2 text-[13px] font-semibold text-muted-foreground aria-pressed:border-selected aria-pressed:bg-selected aria-pressed:text-selected-foreground">Running low</button>
       </div>
-      <DataList label="Stock levels" rows={data?.items ?? []} rowKey={(p) => p.id} onRow={(p) => setLots(p.id)}
+      <DataList label="Stock levels" rows={data?.items ?? []} rowKey={(p) => p.id} onRow={(p) => setLots(p.id)} opened={!!f.q}
+        group={(p) => familyGroup(p, (id) => ({ note: <small className="text-faint tabular-nums">{qtyText(familySum(data?.items, id, (r) => num(r.stockQty)))} {p.unitAbbr} on hand</small> }))}
         empty={<EmptyState title={data ? 'Nothing matches' : 'Loading…'} />}
         footer={data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={(page) => void navigate({ search: (x) => ({ ...x, page }) })} />}
         columns={[
-          { key: 'name', header: 'Product', cell: (p) => <span className="flex flex-col"><span className="flex items-center gap-1.5"><b>{p.name}</b>{p.stockFrozen ? <Tag tone="brand">frozen</Tag> : p.low && <Tag tone="danger">low</Tag>}</span><small className="text-faint">{p.categoryName}</small></span> },
+          { key: 'name', header: 'Product', cell: (p) => <span className="flex flex-col"><span className="flex items-center gap-1.5"><b>{variantName(p)}</b>{p.stockFrozen ? <Tag tone="brand">frozen</Tag> : p.low && <Tag tone="danger">low</Tag>}</span><small className="text-faint">{p.categoryName}</small></span> },
           { key: 'qty', header: 'On hand', num: true, cell: (p) => <b className={cn(p.low && 'text-warning')}>{qtyText(p.stockQty)} <small className="font-normal text-faint">{p.unitAbbr}</small>{p.stockSplit && <small className="block font-normal text-faint">= {p.stockSplit}</small>}</b> },
           { key: 'reorder', header: 'Reorder at', num: true, cell: (p) => <span className="text-muted-foreground">{p.reorderLevel || '—'}</span> },
           { key: 'value', header: 'Value at cost', num: true, cell: (p) => <span className="text-muted-foreground">{money(sym, Math.max(0, num(p.stockQty)) * num(p.costPrice))}</span> },

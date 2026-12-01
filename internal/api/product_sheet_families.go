@@ -136,7 +136,9 @@ func familyFromRows(ctx context.Context, f *sheetFamily) (families.Input, error)
 	for k := range count {
 		prices = append(prices, k)
 	}
-	sort.Slice(prices, func(i, j int) bool { return count[prices[i]] > count[prices[j]] || count[prices[i]] == count[prices[j]] && prices[i] < prices[j] })
+	sort.Slice(prices, func(i, j int) bool {
+		return count[prices[i]] > count[prices[j]] || count[prices[i]] == count[prices[j]] && prices[i] < prices[j]
+	})
 	selling, whole, _ := strings.Cut(prices[0], "/")
 	in := families.Input{Name: f.name, CategoryID: first.CategoryID, UnitID: first.UnitID, TaxRate: first.TaxRate.String(),
 		SupplierID: first.PreferredSupplierID, HasExpiry: first.HasExpiry, TrackSerial: first.TrackSerial, WarrantyMonths: first.WarrantyMonths,

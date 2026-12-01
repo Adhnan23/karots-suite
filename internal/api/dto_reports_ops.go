@@ -55,16 +55,20 @@ type InventoryProduct struct {
 	Qty         string `json:"qty"`
 	CostValue   string `json:"costValue"`
 	RetailValue string `json:"retailValue"`
+	FamilyID    int64  `json:"familyId,omitempty"` // folds the row under its family (VAR-20)
+	FamilyName  string `json:"familyName,omitempty"`
 }
 
 // CountSheetLine is one product to count on the shelf.
 type CountSheetLine struct {
-	ID       int64  `json:"id"`
-	Name     string `json:"name"`
-	Barcode  string `json:"barcode"`
-	Unit     string `json:"unit"`
-	Category string `json:"category"` // "Drinks > Soft drinks"
-	OnHand   string `json:"onHand"`
+	ID         int64  `json:"id"`
+	Name       string `json:"name"`
+	Barcode    string `json:"barcode"`
+	Unit       string `json:"unit"`
+	Category   string `json:"category"` // "Drinks > Soft drinks"
+	OnHand     string `json:"onHand"`
+	FamilyID   int64  `json:"familyId,omitempty"` // folds the row under its family (VAR-20)
+	FamilyName string `json:"familyName,omitempty"`
 }
 
 // CountSheet is the physical-count worklist:

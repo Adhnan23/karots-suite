@@ -48,12 +48,14 @@ type PeakHoursReport struct {
 
 // TopProductRow is one product's net units, revenue and profit in range.
 type TopProductRow struct {
-	ProductID int64  `json:"productId"`
-	Name      string `json:"name"`
-	Qty       string `json:"qty"`
-	Revenue   string `json:"revenue"`
-	Profit    string `json:"profit"`
-	Margin    string `json:"margin"` // percent, 1 dp
+	ProductID  int64  `json:"productId"`
+	Name       string `json:"name"`
+	Qty        string `json:"qty"`
+	Revenue    string `json:"revenue"`
+	Profit     string `json:"profit"`
+	Margin     string `json:"margin"`             // percent, 1 dp
+	FamilyID   int64  `json:"familyId,omitempty"` // folds the row under its family (VAR-20)
+	FamilyName string `json:"familyName,omitempty"`
 }
 
 // TopProductsReport ranks products by Order (revenue | qty | profit). The

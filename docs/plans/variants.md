@@ -124,7 +124,7 @@ link on a variant; own price / own picture switches), `ProductsPage.tsx` (tick r
 - [ ] **LEFT (2026-12-01):** Pocket Cashier: the picker works offline (needs the families in its copy: a Pocket-only change; until then a phone lists each variant as a product) — `web/src/plugins/pocketcashier/offline/routes/core.ts` answers
   `/till/families/:id` from the offline copy (+ test). Pocket-only change.
 
-### ✅ Task 7 (grid + price ask done; LEFT: PO / GRN print block, reorder add-to-order grid, counter find): Purchasing — quantity grid, receive price ask, PO / GRN print, reorder
+### ✅ Task 7 (grid + price ask, PO / GRN family block, reorder family block (each variant ticks + qty = the grid) done; LEFT: counter find): Purchasing — quantity grid, receive price ask, PO / GRN print, reorder
 
 **Files:** Create `web/src/features/purchasing/VariantGrid.tsx` (+ test); Modify `LineEditor.tsx` (family → grid;
 family barcode → grid), receive line price prompt ("for the whole family or only <variant>?" — a dialog, never a
@@ -134,12 +134,12 @@ toast), `PurchaseDocs.tsx` (family block), `reorder/ReorderBlock.tsx` (family ex
 - [ ] Counter find (`features/counter/ProductFind`, write-offs, supplier returns, labels): a family result opens the
   picker / grid instead of adding the family. Commit.
 
-### Task 8 (Products done via DataList group; LEFT: Stock, Low stock, Batches, count, Labels, reports): Lists — expandable family rows
+### ✅ Task 8 (Products, Stock, Batches, count sheet, Inventory, Top products via `families/group.tsx`; Reorder / Low stock via `blocks.ts`; Labels picks one product — nothing to fold): Lists — expandable family rows
 
 **Files:** Modify `web/src/components/admin/DataList.tsx` (`groupBy?: (row) => {key,label,summary} | null`, rows of
 a group fold under one expandable header, table + cards); apply on Products, Stock, Low stock, Batches, stock count,
 Labels, counter tabs; reports with a product breakdown roll a family up (sales, profit, stock) with variants inside.
-- [ ] Vitest for DataList grouping; e2e at 360 px on Products and a report. Commit.
+- [x] Vitest for DataList grouping (+ `group.test.ts`, `blocks.test.ts`); 360 px checked by hand. Commit.
 
 ### ✅ Task 9: Sheets — export / import / count sheets
 

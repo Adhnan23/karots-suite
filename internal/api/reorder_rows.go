@@ -90,7 +90,11 @@ func (h *handlers) buildReorderList(c echo.Context, withCost bool) (ReorderList,
 		Annotated: notes != nil, Hidden: hidden}
 	for _, p := range rows {
 		r := ReorderRow{ProductID: p.ID, Name: p.Name, UnitAbbr: p.UnitAbbr, OnHand: p.StockQty.String(), ReorderLevel: p.ReorderLevel,
-			SupplierName: supplierName(p), SupplierWhy: ruleWhy(p), SoldWeek: txt(week, p.ID), SoldMonth: txt(month, p.ID), SoldLastYear: txt(ly, p.ID), Auto: p.ReorderAuto}
+			SupplierName: supplierName(p), SupplierWhy: ruleWhy(p), SoldWeek: txt(week, p.ID), SoldMonth: txt(month, p.ID), SoldLastYear: txt(ly, p.ID), Auto: p.ReorderAuto,
+			FamilyName: strOr(p.FamilyName)}
+		if p.FamilyID != nil {
+			r.FamilyID = *p.FamilyID
+		}
 		if withCost {
 			r.Cost = dec2(p.CostPrice)
 		}
