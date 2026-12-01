@@ -351,6 +351,10 @@ test('food, Kottu Corner', async ({ browser }) => {
 
 test('families: edit, the till picker, the buying grid', async ({ browser }) => {
   if (only && !'stock/family till/variant-pick purchasing/variant-grid'.includes(only)) return
+  // The silicone back covers are the phone shop's family.
+  const pick = await session(browser, null)
+  await startShop(pick, 'phone')
+  await pick.context().close()
   const page = await session(browser, owner)
   await shot(page, '/admin/products?q=silicone', 'stock/family', { prep: async (p) => {
     await p.getByRole('button', { name: 'Edit family' }).first().click()
@@ -366,6 +370,7 @@ test('families: edit, the till picker, the buying grid', async ({ browser }) => 
     await p.getByLabel('Silicone Back Cover Redmi 13C Blue quantity').fill('5')
   } })
   const till = await session(browser, cashier)
+  await till.request.post('/__demo/cheat/open-till', { data: {} })
   await shot(till, '/till', 'till/variant-pick', { prep: async (p) => {
     const box = p.getByPlaceholder(/scan|search/i).first()
     await box.fill('silicone back cover')
