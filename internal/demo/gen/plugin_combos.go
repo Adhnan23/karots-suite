@@ -22,7 +22,7 @@ var comboDefs = []struct {
 	percent int64
 	members []string
 }{
-	{"Phone starter pack", 15, []string{"Tempered Glass", "Silicone Back Cover", "USB-C Cable"}},
+	{"Phone starter pack", 15, []string{"Tempered Glass", "Silicone Back Cover A15 Black", "USB-C Cable"}},
 	{"Fast charge bundle", 10, []string{"20W USB-C Fast Charger", "USB-C Cable"}},
 	{"Tea time", 10, []string{"Ceylon Tea", "Marie Biscuits", "White Sugar"}},
 	{"Rice & curry pack", 8, []string{"Samba Rice", "Mysore Dhal", "Curry Powder"}},

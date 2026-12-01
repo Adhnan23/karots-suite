@@ -111,7 +111,7 @@ var floors = map[string]floor{
 		packs: []packLine{
 			{"Tempered Glass (universal)", "Box (20)", 20, "4800"},
 			{"USB-C Cable 1m", "Pack (5)", 5, "2600"},
-			{"Silicone Back Cover", "Pack (10)", 10, "5000"},
+			{"Silicone Back Cover A15 Black", "Pack (10)", 10, "5000"},
 		},
 		services: []serviceLine{
 			{"Tempered Glass Fitted", "Services", "600", 18, []part{{"Tempered Glass (universal)", "1", false}}, nil},

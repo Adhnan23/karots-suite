@@ -10,6 +10,7 @@ import (
 
 	"karots-suite/internal/demo/shops"
 	"karots-suite/internal/features/categories"
+	"karots-suite/internal/features/families"
 	"karots-suite/internal/features/customers"
 	"karots-suite/internal/features/lockers"
 	"karots-suite/internal/features/products"
@@ -191,6 +192,9 @@ func catalogue(ctx context.Context, d Deps, p shops.Profile) (*shop, error) {
 		s.items = append(s.items, item{id: pr.ID, name: f[1], cost: decimal.RequireFromString(f[4]),
 			price: decimal.RequireFromString(f[5]), perWeek: pw, supplier: supplierOf(bySup, f[0], len(cats)-1, len(s.suppliers)), unit: f[3], cat: f[0]})
 	}
+	if err := s.makeFamilies(ctx, d); err != nil {
+		return nil, err
+	}
 	for _, l := range strings.Split(customerLines, "\n") {
 		f := strings.Split(l, ";")
 		in := customers.CreateInput{Name: f[0], Phone: &f[1], CreditLimit: f[3]}
@@ -260,4 +264,42 @@ func ean13(d12 string) string {
 		sum += n
 	}
 	return d12 + strconv.Itoa((10-sum%10)%10)
+}
+
+// demoFamilies are the catalogue's items made into families (VAR-14) through Make a
+// family, as a shop would: the last word is the last level, the rest the first.
+var demoFamilies = []struct {
+	name   string
+	levels []string
+}{{"Silicone Back Cover", []string{"Model", "Colour"}}}
+
+func (s *shop) makeFamilies(ctx context.Context, d Deps) error {
+	for _, f := range demoFamilies {
+		var in families.GroupInput
+		for _, it := range s.items {
+			rest, ok := strings.CutPrefix(it.name, f.name+" ")
+			if !ok {
+				continue
+			}
+			words := strings.Fields(rest)
+			vals := []string{strings.Join(words[:len(words)-1], " "), words[len(words)-1]}
+			in.Members = append(in.Members, families.Member{ProductID: it.id, Values: vals})
+			if in.Name == "" {
+				p, err := products.NewService(d.DB).Get(ctx, it.id)
+				if err != nil {
+					return err
+				}
+				in.Input = families.Input{Name: f.name, CategoryID: p.CategoryID, UnitID: p.UnitID,
+					Selling: p.SellingPrice.String(), Cost: p.CostPrice.String()}
+			}
+		}
+		if len(in.Members) < 2 {
+			continue // this shop doesn't sell it
+		}
+		in.LevelNames = f.levels
+		if _, err := families.NewService(d.DB).Group(ctx, in); err != nil {
+			return fmt.Errorf("family %s: %w", f.name, err)
+		}
+	}
+	return nil
 }

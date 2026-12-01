@@ -127,7 +127,12 @@ Audio;Wired Earphones;;pcs;350;750;14
 Audio;TWS Earbuds;;pcs;2900;4500;6
 Audio;Bluetooth Speaker Mini;;pcs;3200;4900;3
 Cases & Glass;Tempered Glass (universal);;pcs;90;400;40
-Cases & Glass;Silicone Back Cover;;pcs;180;650;30
+Cases & Glass;Silicone Back Cover A15 Black;;pcs;180;650;8
+Cases & Glass;Silicone Back Cover A15 Blue;;pcs;180;650;6
+Cases & Glass;Silicone Back Cover Redmi 13C Black;;pcs;180;650;6
+Cases & Glass;Silicone Back Cover Redmi 13C Blue;;pcs;180;650;4
+Cases & Glass;Silicone Back Cover iPhone 13 Clear;;pcs;220;850;3
+Cases & Glass;Silicone Back Cover iPhone 13 Pink;;pcs;220;850;3
 Cases & Glass;Flip Cover;;pcs;450;1200;10
 Power;Power Bank 10000mAh;;pcs;2950;4500;6
 Power;Power Bank 20000mAh;;pcs;4600;6900;3
