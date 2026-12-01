@@ -38,7 +38,7 @@ sales, lots or money changes; screens learn to show a family as one row / one ti
 
 ---
 
-### Task 1: Rule book + schema
+### ✅ Task 1: Rule book + schema
 
 **Files:** Create `docs/rules/variants.md`, `migrations/00049_product_families.sql`; Modify `docs/rules/README.md`
 (VAR id, area link), `AGENTS.md` (migrations list: 00049), `docs/rules/questions.md` (only if a `?` remains).
@@ -55,7 +55,7 @@ sales, lots or money changes; screens learn to show a family as one row / one ti
 - [ ] Battle test `TestVAR_BarcodeOneOwner` (review focus 4) fails → passes with the migration.
 - [ ] `make test` green; commit `docs: rules — VAR …` then `feat: families schema …`.
 
-### Task 2: Family service (create, edit, levels, values)
+### ✅ Task 2: Family service (create, edit, levels, values)
 
 **Files:** Create `internal/features/families/{tree.go,tree_test.go,service.go,write.go,repository.go}`.
 
@@ -75,7 +75,7 @@ sales, lots or money changes; screens learn to show a family as one row / one ti
   remove level refused / remove value with stock leaves — each named by its rule, failing first.
 - [ ] Implement; `ltest.Check` clean after every case. Commit.
 
-### Task 3: Make a family, Leave, merge, receive price
+### ✅ Task 3: Make a family, Leave, merge, receive price
 
 **Files:** Create `internal/features/families/group.go`; Modify `internal/features/products/merge.go`,
 `internal/features/purchases/purchases.go` (`RefreshProductPricing`), DTO for receive lines.
@@ -91,7 +91,7 @@ family price via `Update`, "variant" sets `own_price` + price.
   Leave; merge of a variant (retired leaves, survivor keeps family); receive "family" vs "variant"; held sale keeps
   its rung name after a rename (review focus 2). Fail first → implement → commit.
 
-### Task 4: Admin API + DTOs
+### ✅ Task 4: Admin API + DTOs
 
 **Files:** Create `internal/api/{dto_families.go,admin_families.go,admin_families_test.go}`; `make types`.
 Routes on admin: `GET/POST /admin/families`, `GET/PUT /admin/families/:id`, `POST /admin/families/:id/levels`,
@@ -101,7 +101,7 @@ Product DTOs gain `familyId`, `familyName`, `variantValues []string`, `ownPrice`
 - [ ] Family pictures go in the picture backups (BAK-13–15 read `product_families.picture_url` too) — battle case.
 - [ ] Handler tests (role guards, validation, 404s) → implement → commit.
 
-### Task 5: Admin screens — family form, grid, Make a family, product form lock
+### ✅ Task 5: Admin screens — family form, grid, Make a family, product form lock
 
 **Files:** Create `web/src/features/admin/families/{FamilyForm.tsx,LevelsEditor.tsx,VariantsTable.tsx,MakeFamily.tsx,queries.ts,levels.ts,levels.test.ts}`,
 route `web/src/routes/_authed/admin/families/…`; Modify `ProductForm.tsx` (shared fields read-only + "Edit family"
@@ -111,7 +111,7 @@ link on a variant; own price / own picture switches), `ProductsPage.tsx` (tick r
   Make a family from 3 products with preview; edit a variant's own price. 360 px screenshot self-reviewed, every palette rule.
 - [ ] Commit.
 
-### Task 6: Till — family tile, picker, search C, family barcode
+### ✅ Task 6: Till — family tile, picker, search C, family barcode
 
 **Files:** Create `web/src/features/till/catalog/VariantPick.tsx` (+ test); Modify `internal/features/products/search.go`
 (families collapse unless the words also match values), `internal/api/till_catalog.go` (`GET /till/families/:id`
@@ -121,10 +121,10 @@ link on a variant; own price / own picture switches), `ProductsPage.tsx` (tick r
 - [ ] Go tests: search "phone case" → one family row; "case s22 black" → that variant; "black" → family (review focus 5);
   family barcode → family. Vitest: picker steps one level at a time, single-choice level skipped, Esc back, sold-out
   greyed but pickable. e2e till: tap tile → model → colour → line "Phone case S22 Black". Commit.
-- [ ] Pocket Cashier: the picker works offline — `web/src/plugins/pocketcashier/offline/routes/core.ts` answers
+- [ ] **LEFT (2026-12-01):** Pocket Cashier: the picker works offline (needs the families in its copy: a Pocket-only change; until then a phone lists each variant as a product) — `web/src/plugins/pocketcashier/offline/routes/core.ts` answers
   `/till/families/:id` from the offline copy (+ test). Pocket-only change.
 
-### Task 7: Purchasing — quantity grid, receive price ask, PO / GRN print, reorder
+### ✅ Task 7 (grid + price ask done; LEFT: PO / GRN print block, reorder add-to-order grid, counter find): Purchasing — quantity grid, receive price ask, PO / GRN print, reorder
 
 **Files:** Create `web/src/features/purchasing/VariantGrid.tsx` (+ test); Modify `LineEditor.tsx` (family → grid;
 family barcode → grid), receive line price prompt ("for the whole family or only <variant>?" — a dialog, never a

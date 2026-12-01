@@ -98,8 +98,9 @@ Columns: **Do** · **Names** (variant names, what sales keep) · **Prices** · *
   just takes the new price, as any product. *example.*
 - **VAR-18** At the till a family is one card and one search result; tapping it opens a picker one level at a time
   (stock shown; a sold-out choice is greyed but still pickable — never stop a sale; a level with one choice is skipped;
-  Esc goes back a level). Searching shows the family, unless the words typed also match its values, then the exact
-  variant shows. A variant's barcode adds it straight away. Turned-off variants aren't offered. Pocket Cashier does the
+  Esc goes back a level). Searching shows the family, unless the words typed also match its values and narrow it to 3
+  variants or fewer, then those variants show ("case s22 black"; "black" alone still shows the family). Screens that
+  don't open the picker (counter tabs, plugins) list the variants as products. A variant's barcode adds it straight away. Turned-off variants aren't offered. Pocket Cashier does the
   same offline. *example.*
 - **VAR-19** On a bill, order, delivery or return to a supplier, picking a family opens a quantity grid; every quantity
   above zero becomes its own line (own lot, own cost). *example.*
