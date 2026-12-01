@@ -16,6 +16,8 @@ func TestUntil(t *testing.T) {
 		{"no warranty", time.Date(2026, 6, 13, 0, 0, 0, 0, time.UTC), 0, "2026-06-13"},
 		{"6 months crosses year", time.Date(2025, 10, 1, 0, 0, 0, 0, time.UTC), 6, "2026-04-01"},
 		{"truncates time of day", time.Date(2026, 1, 15, 23, 59, 59, 0, time.UTC), 1, "2026-02-15"},
+		{"month end stays in its month", time.Date(2026, 5, 31, 12, 0, 0, 0, time.UTC), 6, "2026-11-30"},
+		{"31 Jan + 1 = Feb end", time.Date(2028, 1, 31, 0, 0, 0, 0, time.UTC), 1, "2028-02-29"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

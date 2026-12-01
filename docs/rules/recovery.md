@@ -14,7 +14,8 @@ warranty shipped STK-19); a credit's effect on bills and the balance is checked 
   unit handed out free, `warranty_replacement`). Its **worth** is that movement's cost.
 - **Warranty unit** (`warranty_units`) — a serial sold under warranty, or a by-receipt item claimed (no serial).
   **Active** until it is **replaced** or **returned**; **under warranty** while active and today is on or before its
-  last day (`warranty_until`, a date).
+  last day (`warranty_until`, a date): the sale's date N months on, or that month's last day when it is shorter
+  (31 May + 6 months = 30 November, never 1 December; found 2026-12-01).
 - **Claim** (`warranty_claims`) — one replacement: the faulty unit, the new unit (serial claims), who and why.
 - **Recovery** (`loss_recoveries`) — what the supplier did about one loss: a **replacement** (units back on the
   shelf, maybe with an **extra charge** the supplier asked on top), **paid** (a **credit**: the shop owes them less; no

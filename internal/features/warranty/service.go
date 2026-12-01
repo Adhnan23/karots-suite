@@ -20,7 +20,9 @@ import (
 // a cover of months. It works on the date only so the boundary is timezone-safe.
 func Until(soldAt time.Time, months int) time.Time {
 	d := soldAt.UTC()
-	return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, months, 0)
+	first := time.Date(d.Year(), d.Month()+time.Month(months), 1, 0, 0, 0, 0, time.UTC)
+	last := first.AddDate(0, 1, -1).Day() // a shorter month ends the cover on its last day, never spills over
+	return first.AddDate(0, 0, min(d.Day(), last)-1)
 }
 
 type Service struct {
