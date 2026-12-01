@@ -2,6 +2,7 @@ package battle
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -147,4 +148,56 @@ func TestVAR14_MakeAFamilyAPI(t *testing.T) {
 		t.Fatalf("VAR-14: %+v", f.Variants)
 	}
 	s.audit(t)
+}
+
+// familyShape is a family as a sheet should bring it back: names, levels, values
+// (shared or whose own), each variant's name and own price.
+func (s *shop) familyShape(t *testing.T, name string) []string {
+	t.Helper()
+	var out []string
+	s.must(t, s.db.Select(&out, `
+		SELECT 'level ' || l.position || ' ' || l.name || ': ' || string_agg(v.value || COALESCE(' of ' || pv.value, ''), ', ' ORDER BY v.value || COALESCE(pv.value, ''))
+		FROM product_families f JOIN family_levels l ON l.family_id = f.id JOIN family_values v ON v.level_id = l.id
+		LEFT JOIN family_values pv ON pv.id = v.parent_value_id
+		WHERE f.name = $1 GROUP BY l.position, l.name
+		UNION ALL
+		SELECT 'variant ' || p.name || ' ' || p.selling_price || CASE WHEN p.own_price THEN ' own' ELSE '' END
+		FROM products p JOIN product_families f ON f.id = p.family_id WHERE f.name = $1
+		ORDER BY 1`, name))
+	return out
+}
+
+// VAR-21: a products sheet exported from one shop and imported into an empty one
+// gives the same family — levels, a parent's own values, variants, an own price.
+func TestVAR21_SheetRoundTrip(t *testing.T) {
+	t.Parallel()
+	a := newShop(t)
+	var f famDetail
+	a.must(t, a.admin.Do("POST", "/api/v1/admin/families", map[string]any{
+		"name": "Phone case", "categoryId": a.cat, "unitId": a.unitPcs, "sellingPrice": "1500", "costPrice": "900",
+		"levels": []map[string]any{{"name": "Model", "values": []string{"S21", "iPhone"}},
+			{"name": "Colour", "values": []string{"Black", "Blue"}, "own": []map[string]any{{"parent": "iPhone", "values": []string{"Gold"}}}}},
+	}, &f))
+	a.must(t, sqlxExec(t.Context(), a.db, fmt.Sprintf(`UPDATE products SET selling_price = 1800 WHERE id = %d`, f.variant(t, "Phone case iPhone Gold"))))
+	var sheet []byte
+	a.must(t, a.admin.Do("GET", "/api/v1/admin/products/export?format=csv", nil, &sheet))
+
+	b := newShop(t)
+	r := b.importProducts(t, sheet, false)
+	if len(r.Errors) > 0 {
+		t.Fatalf("VAR-21: %+v", r.Errors)
+	}
+	want, got := a.familyShape(t, "Phone case"), b.familyShape(t, "Phone case")
+	if fmt.Sprint(want) != fmt.Sprint(got) || len(got) < 5 {
+		t.Fatalf("VAR-21: came back as\n%v\nwant\n%v\nnotes %v", got, want, r.Notes)
+	}
+	b.audit(t)
+
+	// Imported again into the shop that has it: nothing new, no notes about the family.
+	r = a.importProducts(t, sheet, true)
+	for _, n := range r.Notes {
+		if strings.Contains(n, "family") {
+			t.Fatalf("VAR-21: a sheet back into its own shop says %q", n)
+		}
+	}
 }

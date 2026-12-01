@@ -26,6 +26,7 @@ var productColumns = []string{
 	"name", "name_local", "barcode", "extra_barcodes", "category", "unit",
 	"cost_price", "selling_price", "wholesale_price", "tax_rate",
 	"reorder_level", "opening_qty", "supplier", "track_serial", "warranty_months",
+	"family", "options", // a variant's family and its values (VAR-21)
 }
 
 var productSynonyms = map[string]string{
@@ -43,6 +44,7 @@ var productSynonyms = map[string]string{
 	"reorder": "reorder_level", "reorder level": "reorder_level",
 	"opening": "opening_qty", "qty": "opening_qty", "quantity": "opening_qty", "stock": "opening_qty",
 	"serial": "track_serial", "warranty": "warranty_months",
+	"variant": "options", "variants": "options", "values": "options",
 }
 
 var customerColumns = []string{"name", "phone", "address", "credit_limit", "opening_balance"}
@@ -193,9 +195,23 @@ func (h *handlers) AdminProductsExport(c echo.Context) error {
 			path[n.ID] = strings.Join(append(parts, n.Name), " > ")
 		}
 	}
+	var famIDs []int64
+	for _, p := range rows {
+		if p.FamilyID != nil {
+			famIDs = append(famIDs, *p.FamilyID)
+		}
+	}
+	levelNames, err := h.t.families.LevelNames(ctx, famIDs)
+	if err != nil {
+		return err
+	}
 	out := make([][]string, 0, len(rows))
 	ids := make([]int64, 0, len(rows))
 	for _, p := range rows {
+		fam, opts := "", ""
+		if p.FamilyID != nil {
+			fam, opts = str(p.FamilyName), optionsCell(levelNames[*p.FamilyID], p.VariantValues)
+		}
 		ids = append(ids, p.ID)
 		cat := path[p.CategoryID]
 		if cat == "" {
@@ -205,7 +221,7 @@ func (h *handlers) AdminProductsExport(c echo.Context) error {
 			p.Name, str(p.NameLocal), str(p.Barcode), strings.Join(p.Barcodes, ";"), cat, p.UnitAbbr,
 			money2(p.CostPrice), money2(p.SellingPrice), money2(p.WholesalePrice), money2(p.TaxRate),
 			fmt.Sprint(p.ReorderLevel), p.StockQty.String(), str(p.PreferredSupplierName),
-			fmt.Sprint(p.TrackSerial), fmt.Sprint(p.WarrantyMonths),
+			fmt.Sprint(p.TrackSerial), fmt.Sprint(p.WarrantyMonths), fam, opts,
 		})
 		if withDisabled {
 			out[len(out)-1] = append(out[len(out)-1], map[bool]string{true: "yes", false: "no"}[p.IsActive])

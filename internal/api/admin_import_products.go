@@ -57,6 +57,7 @@ func (h *handlers) AdminProductsImport(c echo.Context) error {
 	}
 	user := middleware.CurrentUserID(c)
 	var lastID int64 // the product the last line touched (IMP-4)
+	var fams sheetFamilies
 	importProductRow := func(ctx context.Context, get func(string) string) (string, string, error) {
 		cats := categories.NewService(db.TxFrom(ctx))
 		unit := unitList[0].ID
@@ -139,6 +140,9 @@ func (h *handlers) AdminProductsImport(c echo.Context) error {
 				if action, note, rerr = importProductRow(tctx, get); rerr != nil {
 					return busyProduct(rerr)
 				}
+				if ferr := fams.add(line, lastID, get("family"), get("options")); ferr != nil {
+					note = strings.TrimPrefix(note+"; family: "+ferr.Error(), "; ")
+				}
 				after, rerr := productSnaps(tctx, tx, []int64{lastID}, xs)
 				if rerr != nil {
 					return rerr
@@ -156,6 +160,7 @@ func (h *handlers) AdminProductsImport(c echo.Context) error {
 			})
 			return
 		})
+		h.applySheetFamilies(tctx, &fams, &res) // VAR-21: the rows naming a new family become it
 		if dry {
 			return errSheetPreview
 		}

@@ -137,3 +137,19 @@ func (s *Service) ByBarcode(ctx context.Context, code string) (int64, error) {
 	}
 	return id, err
 }
+
+// LevelNames is each family's level names in order (a products sheet's Options).
+func (s *Service) LevelNames(ctx context.Context, ids []int64) (map[int64][]string, error) {
+	var rows []struct {
+		Family int64  `db:"family_id"`
+		Name   string `db:"name"`
+	}
+	if err := s.db.SelectContext(ctx, &rows, `SELECT family_id, name FROM family_levels WHERE family_id = ANY($1) ORDER BY family_id, position`, pq.Array(ids)); err != nil {
+		return nil, err
+	}
+	out := map[int64][]string{}
+	for _, r := range rows {
+		out[r.Family] = append(out[r.Family], r.Name)
+	}
+	return out, nil
+}
