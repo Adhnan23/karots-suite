@@ -16,7 +16,7 @@ import { SupplierPick } from '@/features/purchasing/SupplierPick'
 import { configQuery, errMsg } from '@/features/till/api'
 import { money, num } from '@/lib/money'
 import { cn } from '@/lib/utils'
-import { combos, type DraftLevel } from './levels'
+import { combos, type DraftLevel, type DraftValue } from './levels'
 import { LevelsDraft, VariantsPreview } from './LevelsDraft'
 import { LevelsLive } from './LevelsLive'
 import { familyQuery } from './queries'
@@ -60,12 +60,13 @@ function Form({ family, onClose, onOpenProduct, onMake }: { family?: FamilyDetai
   async function save() {
     const body: FamilyRequest = { ...f, unitId, costPrice: prices.cost, sellingPrice: prices.selling, repriceStock: priceChanged && f.repriceStock }
     if (!family) {
-      const named = (vs: { text: string; price: string }[]) => vs.filter((v) => v.text.trim())
+      const named = (vs: DraftValue[]) => vs.filter((v) => v.text.trim())
+      const cols = (vs: DraftValue[]) => ({ values: named(vs).map((v) => v.text.trim()), prices: named(vs).map((v) => v.price), whole: named(vs).map((v) => v.whole), costs: named(vs).map((v) => v.cost) })
       const bad = levels.findIndex((l) => !l.name.trim() || !named(l.values).length)
       if (bad >= 0) return void toast.error(`Level ${bad + 1} needs a name and at least one value`)
       body.levels = levels.map((l) => ({
-        name: l.name.trim(), values: named(l.values).map((v) => v.text.trim()), prices: named(l.values).map((v) => v.price),
-        own: l.own.filter((o) => named(o.values).length).map((o) => ({ parent: o.parent, values: named(o.values).map((v) => v.text.trim()), prices: named(o.values).map((v) => v.price) })),
+        name: l.name.trim(), ...cols(l.values),
+        own: l.own.filter((o) => named(o.values).length).map((o) => ({ parent: o.parent, ...cols(o.values) })),
       }))
     }
     setBusy(true)

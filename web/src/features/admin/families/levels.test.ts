@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { comboPrice, combos, commonName, guessValues, type DraftLevel, type DraftValue } from './levels'
 
-const vs = (...t: string[]): DraftValue[] => t.map((text) => ({ text, price: '' }))
+const vs = (...t: string[]): DraftValue[] => t.map((text) => ({ text, price: '', whole: '', cost: '' }))
 
 const name = (c: DraftValue[]) => ['Case', ...c.map((v) => v.text)].join(' ')
 
@@ -37,7 +37,7 @@ describe('combos (same cases as the server, families/tree_test.go)', () => {
 describe('prices (VAR-5)', () => {
   it('the last priced value wins, else the family price', () => {
     const levels: DraftLevel[] = [
-      { name: 'Size', values: [{ text: 'S', price: '120' }, { text: 'M', price: '' }], own: [] },
+      { name: 'Size', values: [{ text: 'S', price: '120', whole: '', cost: '' }, { text: 'M', price: '', whole: '', cost: '' }], own: [] },
       { name: 'Colour', values: vs('Black'), own: [] },
     ]
     expect(combos(levels).map((c) => comboPrice(c, '150'))).toEqual(['120', '150'])

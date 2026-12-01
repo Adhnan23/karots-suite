@@ -7,14 +7,13 @@ import { comboPrice, type DraftLevel, type DraftValue } from './levels'
 import { ValueRows } from './ValueRows'
 
 const rows = (vs: DraftValue[]) => vs.map((v) => ({ id: 0, ...v }))
-const vals = (rs: { text: string; price: string }[]) => rs.map(({ text, price }) => ({ text, price }))
+const vals = (rs: DraftValue[]) => rs.map(({ text, price, whole, cost }) => ({ text, price, whole, cost }))
 
 /** The levels of a new family: starts with one, + Add level for more (any number).
  * Each value may carry a price (size L = 180, VAR-5). A level after the first can
  * give one parent its own values (iPhone 14 → Gold, Pink). */
 export function LevelsDraft({ levels, onChange }: { levels: DraftLevel[]; onChange: (l: DraftLevel[]) => void }) {
   const set = (i: number, patch: Partial<DraftLevel>) => onChange(levels.map((l, j) => (j === i ? { ...l, ...patch } : l)))
-  const placeholder = 'price'
   return (
     <div className="flex flex-col gap-3">
       {levels.map((l, i) => {
@@ -35,15 +34,14 @@ export function LevelsDraft({ levels, onChange }: { levels: DraftLevel[]; onChan
                 </Button>
               )}
             </div>
-            <span className="flex justify-between px-1 text-[11.5px] font-semibold text-faint"><span>Values</span><span className="mr-10">Price (optional)</span></span>
-            <ValueRows label={`${name} values`} rows={rows(l.values)} onChange={(r) => set(i, { values: vals(r) })} pricePlaceholder={placeholder} />
+            <ValueRows label={`${name} values`} rows={rows(l.values)} onChange={(r) => set(i, { values: vals(r) })} />
             {l.own.map((o) => (
               <div key={o.parent} className="flex flex-col gap-1.5 border-l-2 border-border pl-3">
                 <span className="flex items-center justify-between text-[13px] font-semibold text-muted-foreground">
                   Only for {o.parent}
                   <Button type="button" variant="ghost" className="h-8 px-2 text-[12px]" onClick={() => set(i, { own: l.own.filter((x) => x !== o) })}>Use the shared ones</Button>
                 </span>
-                <ValueRows label={`${name} values for ${o.parent}`} rows={rows(o.values)} pricePlaceholder={placeholder}
+                <ValueRows label={`${name} values for ${o.parent}`} rows={rows(o.values)}
                   onChange={(r) => set(i, { own: l.own.map((x) => (x === o ? { ...x, values: vals(r) } : x)) })} />
               </div>
             ))}

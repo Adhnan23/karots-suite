@@ -82,6 +82,8 @@ type LevelInput struct {
 	Name   string
 	Values []string
 	Prices []string // a value's own selling price, by position ("" = none, VAR-5)
+	Whole  []string // its wholesale price (VAR-5)
+	Costs  []string // its cost: pre-fills new variants (VAR-6)
 	Own    []OwnInput
 }
 
@@ -89,6 +91,8 @@ type OwnInput struct {
 	Parent string
 	Values []string
 	Prices []string
+	Whole  []string
+	Costs  []string
 }
 
 type row struct {
@@ -156,34 +160,38 @@ func dupBarcode(err error) error {
 	return err
 }
 
+// valuePrices is one set's prices by position: selling, wholesale, cost (nil = none).
+type valuePrices struct{ sell, whole, cost []*decimal.Decimal }
+
 // pricedValues checks a set (VAR-1) and reads its prices ("" or missing = none).
-func pricedValues(level string, vals, prices []string) ([]string, []*decimal.Decimal, error) {
-	var keep, ps []string
+func pricedValues(level string, vals []string, cols ...[]string) ([]string, valuePrices, error) {
+	var keep []string
+	var at []int
 	for i, v := range vals {
-		if strings.TrimSpace(v) == "" {
-			continue
+		if strings.TrimSpace(v) != "" {
+			keep, at = append(keep, v), append(at, i)
 		}
-		keep = append(keep, v)
-		p := ""
-		if i < len(prices) {
-			p = prices[i]
-		}
-		ps = append(ps, p)
 	}
 	clean, err := checkValues(level, keep)
 	if err != nil {
-		return nil, nil, err
+		return nil, valuePrices{}, err
 	}
-	out := make([]*decimal.Decimal, len(clean))
-	for i, p := range ps {
-		if p = strings.TrimSpace(p); p == "" {
+	var out [3][]*decimal.Decimal
+	for c := range out {
+		out[c] = make([]*decimal.Decimal, len(clean))
+		if c >= len(cols) {
 			continue
 		}
-		d, err := money.Parse(p)
-		if err != nil || d.IsNegative() {
-			return nil, nil, apperr.Validation(level + ": " + clean[i] + "'s price isn't a number")
+		for k, i := range at {
+			if i >= len(cols[c]) || strings.TrimSpace(cols[c][i]) == "" {
+				continue
+			}
+			d, err := money.Parse(strings.TrimSpace(cols[c][i]))
+			if err != nil || d.IsNegative() {
+				return nil, valuePrices{}, apperr.Validation(level + ": " + clean[k] + "'s price isn't a number")
+			}
+			out[c][k] = &d
 		}
-		out[i] = &d
 	}
-	return clean, out, nil
+	return clean, valuePrices{out[0], out[1], out[2]}, nil
 }

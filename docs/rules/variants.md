@@ -64,12 +64,13 @@ Columns: **Do** · **Names** (variant names, what sales keep) · **Prices** · *
   this whoever writes (migration 00050). *example, ledgercheck.*
 - **VAR-5** A variant's selling price is, in order: its **own price** if it has one; else the price of a **value** it
   has that carries one (S = 120, M = 150, L = 180 — when values at several levels carry one, the last such level wins);
-  else the **family price** (user, 2026-12-01: sizes can cost different). Wholesale follows the family unless own.
+  else the **family price** (user, 2026-12-01: sizes can cost different). Wholesale is decided the same way (a value's
+  wholesale price, else the family's).
   Changing the family price or a value's price moves every variant it decides and no other. A variant given its own
   price keeps it; switching own price off puts it back on the value's / family's price. A price written straight onto a
   variant that differs from that (a delivery, Shelf, an import) makes it its own. *example, ledgercheck.*
-- **VAR-6** Cost is never followed: each variant keeps the last cost paid for it. The family cost only pre-fills new
-  variants and the buying grid. *example.*
+- **VAR-6** Cost is never followed: each variant keeps the last cost paid for it. A value's cost, else the family
+  cost, only pre-fills new variants (a size L costs more to buy). *example.*
 - **VAR-7** A variant shows the family picture unless it has its own; changing the family picture never replaces an own
   picture. *example.*
 - **VAR-8** Each variant keeps its own stock, lots (expiry, cost, recall), barcodes, reorder level, packs and plugin data.

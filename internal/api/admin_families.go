@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/labstack/echo/v4"
+	"github.com/shopspring/decimal"
 
 	"karots-suite/internal/apperr"
 	"karots-suite/internal/features/audit"
@@ -38,9 +39,9 @@ func (h *handlers) familyInput(r FamilyRequest) (families.Input, error) {
 		in.SupplierID = &r.SupplierID
 	}
 	for _, l := range r.Levels {
-		li := families.LevelInput{Name: l.Name, Values: l.Values, Prices: l.Prices}
+		li := families.LevelInput{Name: l.Name, Values: l.Values, Prices: l.Prices, Whole: l.Whole, Costs: l.Costs}
 		for _, o := range l.Own {
-			li.Own = append(li.Own, families.OwnInput{Parent: o.Parent, Values: o.Values, Prices: o.Prices})
+			li.Own = append(li.Own, families.OwnInput{Parent: o.Parent, Values: o.Values, Prices: o.Prices, Whole: o.Whole, Costs: o.Costs})
 		}
 		in.Levels = append(in.Levels, li)
 	}
@@ -82,11 +83,8 @@ func (h *handlers) familyDetail(f *families.Family) FamilyDetail {
 	for _, l := range f.Levels {
 		fl := FamilyLevel{ID: l.ID, Name: l.Name, Position: l.Position, Values: []FamilyValue{}}
 		for _, v := range l.Values {
-			price := ""
-			if v.Price != nil {
-				price = dec2(*v.Price)
-			}
-			fl.Values = append(fl.Values, FamilyValue{ID: v.ID, ParentID: v.Parent, Text: v.Text, Price: price})
+			fl.Values = append(fl.Values, FamilyValue{ID: v.ID, ParentID: v.Parent, Text: v.Text, Price: optDec(v.Price, dec2), Whole: optDec(v.Whole, dec2),
+				Cost: optDec(v.Cost, func(d decimal.Decimal) string { return d.String() })})
 		}
 		d.Levels = append(d.Levels, fl)
 	}
@@ -192,7 +190,7 @@ func (h *handlers) AdminFamilyValues(c echo.Context) error {
 	}
 	edits := make([]families.ValueEdit, len(req.Values))
 	for i, v := range req.Values {
-		edits[i] = families.ValueEdit{ID: v.ID, Text: v.Text, Price: v.Price}
+		edits[i] = families.ValueEdit{ID: v.ID, Text: v.Text, Price: v.Price, Whole: v.Whole, Cost: v.Cost}
 	}
 	if err := h.t.families.SetValues(c.Request().Context(), id, lid, parent, edits); err != nil {
 		return err
@@ -273,4 +271,12 @@ func (h *handlers) AdminProductFamilyOwn(c echo.Context) error {
 	}
 	h.audit(c, audit.ActionUpdate, "product", strconv.FormatInt(id, 10), "own price / picture switched")
 	return c.NoContent(http.StatusNoContent)
+}
+
+// optDec writes an optional amount ("" = none).
+func optDec(d *decimal.Decimal, f func(decimal.Decimal) string) string {
+	if d == nil {
+		return ""
+	}
+	return f(*d)
 }

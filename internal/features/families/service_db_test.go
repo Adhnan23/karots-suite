@@ -295,3 +295,24 @@ func TestVAR5_ValuePrices(t *testing.T) {
 	}
 	ltest.Check(t, f.ctx, f.db)
 }
+
+// VAR-5/6: a value's wholesale follows like its price; its cost fills new variants.
+func TestVAR5_6_ValueWholesaleAndCost(t *testing.T) {
+	f := newFx(t)
+	in := f.input("Marker",
+		families.LevelInput{Name: "Size", Values: []string{"S", "L"}, Prices: []string{"", "180"}, Whole: []string{"", "160"}, Costs: []string{"", "130"}})
+	if _, err := f.svc.Create(f.ctx, in); err != nil {
+		t.Fatal(err)
+	}
+	var s, l struct {
+		Sell  string `db:"selling_price"`
+		Whole string `db:"wholesale_price"`
+		Cost  string `db:"cost_price"`
+	}
+	f.get(&s, `SELECT selling_price::text, wholesale_price::text, cost_price::text FROM products WHERE name = 'Marker S'`)
+	f.get(&l, `SELECT selling_price::text, wholesale_price::text, cost_price::text FROM products WHERE name = 'Marker L'`)
+	if s.Sell != "1500.00" || s.Whole != "1400.00" || !strings.HasPrefix(s.Cost, "900") || l.Sell != "180.00" || l.Whole != "160.00" || !strings.HasPrefix(l.Cost, "130") {
+		t.Fatalf("VAR-5/6: S %+v L %+v", s, l)
+	}
+	ltest.Check(t, f.ctx, f.db)
+}

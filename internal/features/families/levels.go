@@ -95,6 +95,8 @@ type ValueEdit struct {
 	ID    int64
 	Text  string
 	Price string // its own selling price, "" = none (VAR-5)
+	Whole string // its wholesale price
+	Cost  string // its cost (pre-fills new variants, VAR-6)
 }
 
 // SetValues saves one set of values: a level's shared values (parent nil) or one
@@ -116,11 +118,12 @@ func (s *Service) SetValues(ctx context.Context, id, levelID int64, parent *int6
 		if lvl == nil {
 			return apperr.NotFound("level")
 		}
-		texts, prices := make([]string, len(edits)), make([]string, len(edits))
+		n := len(edits)
+		texts, prices, whole, costs := make([]string, n), make([]string, n), make([]string, n), make([]string, n)
 		for i, e := range edits {
-			texts[i], prices[i] = e.Text, e.Price
+			texts[i], prices[i], whole[i], costs[i] = e.Text, e.Price, e.Whole, e.Cost
 		}
-		clean, priced, err := pricedValues(lvl.Name, texts, prices)
+		clean, priced, err := pricedValues(lvl.Name, texts, prices, whole, costs)
 		if err != nil {
 			return err
 		}
@@ -162,10 +165,11 @@ func (s *Service) SetValues(ctx context.Context, id, levelID int64, parent *int6
 		}
 		for i, e := range edits {
 			if e.ID != 0 {
-				_, err = tx.ExecContext(ctx, `UPDATE family_values SET value = $2, position = $3, selling_price = $4 WHERE id = $1`, e.ID, clean[i], i+1, priced[i])
+				_, err = tx.ExecContext(ctx, `UPDATE family_values SET value = $2, position = $3, selling_price = $4, wholesale_price = $5, cost_price = $6 WHERE id = $1`,
+					e.ID, clean[i], i+1, priced.sell[i], priced.whole[i], priced.cost[i])
 			} else {
-				_, err = tx.ExecContext(ctx, `INSERT INTO family_values (level_id, parent_value_id, position, value, selling_price) VALUES ($1, $2, $3, $4, $5)`,
-					levelID, parent, i+1, clean[i], priced[i])
+				_, err = tx.ExecContext(ctx, `INSERT INTO family_values (level_id, parent_value_id, position, value, selling_price, wholesale_price, cost_price) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+					levelID, parent, i+1, clean[i], priced.sell[i], priced.whole[i], priced.cost[i])
 			}
 			if err != nil {
 				return err

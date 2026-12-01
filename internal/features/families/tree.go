@@ -28,6 +28,8 @@ type Value struct {
 	Text     string           `json:"text"`
 	Position int              `json:"position"`
 	Price    *decimal.Decimal `json:"price" db:"selling_price"` // its own selling price (VAR-5), nil = none
+	Whole    *decimal.Decimal `json:"whole" db:"wholesale_price"`
+	Cost     *decimal.Decimal `json:"cost" db:"cost_price"` // pre-fills new variants (VAR-6)
 }
 
 // Combo is one value per level, in level order: one variant.

@@ -1,5 +1,5 @@
 /** A value being drawn up: its name and optional price ("" = none, VAR-5). */
-export type DraftValue = { text: string; price: string }
+export type DraftValue = { text: string; price: string; whole: string; cost: string }
 
 /** A level being drawn up on the New family screen: its shared values, and the
  * parents (by their value one level up) that have their own instead (VAR-2). */

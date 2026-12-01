@@ -7,7 +7,6 @@ import (
 
 	"github.com/jmoiron/sqlx"
 	"github.com/lib/pq"
-	"github.com/shopspring/decimal"
 
 	"karots-suite/internal/apperr"
 	appdb "karots-suite/internal/db"
@@ -65,7 +64,7 @@ func insertLevel(ctx context.Context, tx *sqlx.Tx, family int64, pos int, l Leve
 	if name == "" {
 		return nil, apperr.Validation("every level needs a name")
 	}
-	shared, sharedP, err := pricedValues(name, l.Values, l.Prices)
+	shared, sharedP, err := pricedValues(name, l.Values, l.Prices, l.Whole, l.Costs)
 	if err != nil {
 		return nil, err
 	}
@@ -75,11 +74,11 @@ func insertLevel(ctx context.Context, tx *sqlx.Tx, family int64, pos int, l Leve
 		return nil, err
 	}
 	var all []int64
-	add := func(parent *int64, vals []string, prices []*decimal.Decimal) error {
+	add := func(parent *int64, vals []string, p valuePrices) error {
 		for i, v := range vals {
 			var vid int64
-			if err := tx.GetContext(ctx, &vid, `INSERT INTO family_values (level_id, parent_value_id, position, value, selling_price)
-				VALUES ($1, $2, $3, $4, $5) RETURNING id`, level, parent, i+1, v, prices[i]); err != nil {
+			if err := tx.GetContext(ctx, &vid, `INSERT INTO family_values (level_id, parent_value_id, position, value, selling_price, wholesale_price, cost_price)
+				VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, level, parent, i+1, v, p.sell[i], p.whole[i], p.cost[i]); err != nil {
 				return err
 			}
 			all = append(all, vid)
@@ -90,7 +89,7 @@ func insertLevel(ctx context.Context, tx *sqlx.Tx, family int64, pos int, l Leve
 		return nil, err
 	}
 	for _, o := range l.Own {
-		vals, prices, err := pricedValues(name, o.Values, o.Prices)
+		vals, prices, err := pricedValues(name, o.Values, o.Prices, o.Whole, o.Costs)
 		if err != nil {
 			return nil, err
 		}
@@ -199,9 +198,15 @@ func (s *Service) sync(ctx context.Context, tx *sqlx.Tx, id int64) error {
 
 func (s *Service) makeVariant(ctx context.Context, tx *sqlx.Tx, f *Family, c Combo) error {
 	pic := f.Picture
+	cost := f.Cost // its last costed value's, else the family's (VAR-6)
+	for _, v := range c {
+		if v.Cost != nil {
+			cost = *v.Cost
+		}
+	}
 	pid, err := products.CreateTx(ctx, tx, products.CreateInput{
 		Name: VariantName(f.Name, c), CategoryID: f.CategoryID, UnitID: f.UnitID,
-		CostPrice: f.Cost.String(), SellingPrice: f.Selling.String(), WholesalePrice: f.Wholesale.String(),
+		CostPrice: cost.String(), SellingPrice: f.Selling.String(), WholesalePrice: f.Wholesale.String(),
 		TaxRate: f.TaxRate.String(), TrackSerial: f.TrackSerial, WarrantyMonths: f.WarrantyMonths,
 		PreferredSupplierID: f.SupplierID, PictureURL: &pic,
 	})
