@@ -34,7 +34,9 @@ Release for Shelf to reach them (an older Suite: the apps simply show no familie
 **Mutants (2026-12-01):** families 220 → 175 caught, 36 don't build, 9 equivalent (positions, the key's
 separator, a stable sort, the price-column bound, `touch`'s second statement); new `edges_db_test.go` closed 33 gaps
 (limits, 500 variants, barcode conflict, reprice stock, remove-level / skips refusals, preview changes, tiles).
-**Left:** `make docs-shots` (spec has the 3 family shots), coverage map, a clean `make test-all` before any Release.
+Family shots taken (`make docs-shots`, families test), coverage map updated from the COVER run of 1 Dec (core 81.6%,
+all 83.8%, families 84.6%). **Left:** a clean plain `make test-all` (1 Dec's runs: one e2e past its 30 s each time
+under load — a game was running; each passes alone) before any Release.
 Then Onboard / Shelf, then Food stage 2.
 
 ## Before (2026-11-30)
