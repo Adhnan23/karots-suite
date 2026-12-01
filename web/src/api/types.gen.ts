@@ -1608,6 +1608,7 @@ export interface FamilyLevelRequest {
 }
 export interface FamilyOwnRequest {
   parent: string;
+  skip?: string[]; // shared values it leaves out (VAR-2)
   values: string[];
   prices?: string[];
   whole?: string[];
@@ -1690,6 +1691,18 @@ export interface FamilyLevel {
   name: string;
   position: number /* int */;
   values: FamilyValue[];
+  skips: FamilySkip[]; // shared values a parent leaves out (VAR-2)
+}
+export interface FamilySkip {
+  parentId: number /* int64 */;
+  valueId: number /* int64 */;
+}
+/**
+ * FamilySkipsRequest: which shared values of a level one parent leaves out.
+ */
+export interface FamilySkipsRequest {
+  parentId: number /* int64 */;
+  valueIds: number /* int64 */[];
 }
 export interface FamilyValue {
   id: number /* int64 */;

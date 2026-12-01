@@ -88,6 +88,7 @@ func insertLevel(ctx context.Context, tx *sqlx.Tx, family int64, pos int, l Leve
 	if err := add(nil, shared, sharedP); err != nil {
 		return nil, err
 	}
+	sharedIDs := append([]int64{}, all...)
 	for _, o := range l.Own {
 		vals, prices, err := pricedValues(name, o.Values, o.Prices, o.Whole, o.Costs)
 		if err != nil {
@@ -104,6 +105,16 @@ func insertLevel(ctx context.Context, tx *sqlx.Tx, family int64, pos int, l Leve
 		for _, p := range parents {
 			if err := add(&p, vals, prices); err != nil {
 				return nil, err
+			}
+			for _, sk := range o.Skip {
+				res, err := tx.ExecContext(ctx, `INSERT INTO family_value_skips (parent_value_id, value_id)
+					SELECT $1, id FROM family_values WHERE id = ANY($2) AND lower(btrim(value)) = lower(btrim($3)) ON CONFLICT DO NOTHING`, p, pq.Array(sharedIDs), sk)
+				if err != nil {
+					return nil, err
+				}
+				if n, _ := res.RowsAffected(); n == 0 {
+					return nil, apperr.Validation(name + ": " + o.Parent + " leaves out " + sk + ", which isn't a value here")
+				}
 			}
 		}
 	}

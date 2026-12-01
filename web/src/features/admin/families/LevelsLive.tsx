@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { errMsg } from '@/features/till/api'
 import { cn } from '@/lib/utils'
 import { inheritAt, named } from './levels'
+import { Has } from './LevelsDraft'
 import { type Inherit, type ValueRow, ValueRows } from './ValueRows'
 
 /** An existing family's levels: each set of values saves on its own (new ones make
@@ -25,6 +26,7 @@ export function LevelsLive({ family }: { family: FamilyDetail }) {
   const call = (path: string, init: { method?: string; json?: unknown }, msg: string) =>
     api<FamilyDetail>(`/admin/families/${family.id}${path}`, init).then((f) => done(f, msg))
 
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set()) // parents whose section was opened, nothing saved yet
   const fam = { price: family.sellingPrice, whole: Number(family.wholesalePrice) ? family.wholesalePrice : '', cost: family.costPrice }
   return (
     <div className="flex flex-col gap-3">
@@ -32,25 +34,41 @@ export function LevelsLive({ family }: { family: FamilyDetail }) {
         const up = i > 0 ? family.levels[i - 1].values : []
         const ownBy = new Map<number, ValueRow[]>()
         for (const v of l.values) if (v.parentId) ownBy.set(v.parentId, [...(ownBy.get(v.parentId) ?? []), { id: v.id, text: v.text, price: v.price, whole: v.whole, cost: v.cost }])
-        const free = up.filter((p) => !ownBy.has(p.id))
+        const skipsOf = (pid: number) => l.skips.filter((k) => k.parentId === pid).map((k) => k.valueId)
+        const sections = up.filter((p) => ownBy.has(p.id) || skipsOf(p.id).length || opened.has(`${l.id}:${p.id}`))
+        const free = up.filter((p) => !sections.includes(p))
         return (
           <fieldset key={l.id} className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-border p-3">
             <legend className="px-1 text-[12px] font-bold uppercase tracking-wide text-faint">{l.name}</legend>
             <SetEditor key={`s${l.id}-${JSON.stringify(shared(l))}`} inherit={inheritAt(family.levels, i, fam)} label={`${l.name} values`} initial={shared(l)}
               save={(values) => call(`/levels/${l.id}/values`, { method: 'PUT', json: { parentId: 0, values } }, `${l.name} saved`)} />
-            {[...ownBy].map(([pid, items]) => {
-              const parent = up.find((p) => p.id === pid)?.text ?? ''
+            {sections.map((p) => {
+              const items = ownBy.get(p.id) ?? []
+              const sharedVals = l.values.filter((v) => !v.parentId)
+              const left = skipsOf(p.id)
               return (
-                <div key={pid} className="flex flex-col gap-1 pl-3">
-                  <span className="text-[13px] font-semibold text-muted-foreground">Only for {parent}</span>
-                  <SetEditor key={JSON.stringify(items)} inherit={inheritAt(family.levels, i, fam, up.find((p) => p.id === pid))} label={`${l.name} values for ${parent}`} initial={items}
-                    save={(values) => call(`/levels/${l.id}/values`, { method: 'PUT', json: { parentId: pid, values } }, `${parent} saved`)}
-                    reset={() => call(`/levels/${l.id}/values`, { method: 'PUT', json: { parentId: pid, values: [] } }, `${parent} uses the shared ${l.name.toLowerCase()} again`)} />
+                <div key={p.id} className="flex flex-col gap-1.5 border-l-2 border-border pl-3">
+                  <span className="text-[13px] font-semibold text-muted-foreground">{p.text} has</span>
+                  <Has label={`${p.text} has`} values={sharedVals.map((v) => v.text)} skip={sharedVals.filter((v) => left.includes(v.id)).map((v) => v.text)}
+                    onChange={(skip) => void call(`/levels/${l.id}/skips`, { method: 'PUT', json: { parentId: p.id, valueIds: sharedVals.filter((v) => skip.includes(v.text)).map((v) => v.id) } }, `${p.text} saved`)
+                      .catch((e) => toast.error(errMsg(e)))} />
+                  <span className="text-[12px] font-semibold text-faint">Also, only {p.text}:</span>
+                  <SetEditor key={JSON.stringify(items)} inherit={inheritAt(family.levels, i, fam, p)} label={`${l.name} values for ${p.text}`} initial={items} allowEmpty
+                    save={(values) => call(`/levels/${l.id}/values`, { method: 'PUT', json: { parentId: p.id, values } }, `${p.text} saved`)} />
                 </div>
               )
             })}
-            {i > 0 && free.length > 0 && <OwnFor level={l} parents={free} onAdd={(pid, text) =>
-              call(`/levels/${l.id}/values`, { method: 'PUT', json: { parentId: pid, values: [{ id: 0, text, price: '', whole: '', cost: '' }] } }, 'Saved')} />}
+            {i > 0 && free.length > 0 && (
+              <label className="flex flex-wrap items-center gap-2 text-[13px] text-faint">
+                Change what
+                <select aria-label={`Change what has ${l.name}`} value="" className={cn(INPUT, 'h-9 w-auto appearance-auto text-[13px]')}
+                  onChange={(e) => e.target.value && setOpened(new Set([...opened, `${l.id}:${e.target.value}`]))}>
+                  <option value="">choose…</option>
+                  {free.map((p) => <option key={p.id} value={p.id}>{p.text}</option>)}
+                </select>
+                has
+              </label>
+            )}
             {family.levels.length > 1 && (
               <ConfirmButton plain className="h-8 self-end px-2 text-[12px]" label={`Remove ${l.name}`} title={`Remove ${l.name}?`} confirm="Remove"
                 body="Only when every one above has a single value here. The variants keep their stock; their names lose this value."
@@ -66,7 +84,7 @@ export function LevelsLive({ family }: { family: FamilyDetail }) {
 
 const shared = (l: FamilyLevel): ValueRow[] => l.values.filter((v) => !v.parentId).map((v) => ({ id: v.id, text: v.text, price: v.price, whole: v.whole, cost: v.cost }))
 
-function SetEditor({ label, initial, save, reset, inherit }: { label: string; initial: ValueRow[]; save: (v: ValueRow[]) => Promise<unknown>; reset?: () => Promise<unknown>; inherit: Inherit }) {
+function SetEditor({ label, initial, save, reset, inherit, allowEmpty }: { label: string; initial: ValueRow[]; save: (v: ValueRow[]) => Promise<unknown>; reset?: () => Promise<unknown>; inherit: Inherit; allowEmpty?: boolean }) {
   const [items, setItems] = useState(initial)
   const [busy, setBusy] = useState(false)
   const changed = JSON.stringify(named(items)) !== JSON.stringify(initial)
@@ -80,27 +98,9 @@ function SetEditor({ label, initial, save, reset, inherit }: { label: string; in
           {gone > 0 && <span className="mr-auto text-warning">{gone} removed: those variants leave the family (kept as products)</span>}
           {reset && !changed && <Button type="button" variant="ghost" disabled={busy} className="h-8 px-2 text-[12px]" onClick={() => run(reset())}>Use the shared ones</Button>}
           {changed && <Button type="button" variant="ghost" className="h-8 px-2 text-[12px]" onClick={() => setItems(initial)}>Undo</Button>}
-          {changed && <Button type="button" disabled={busy || !named(items).length} className="h-8 px-3 text-[12px] font-bold" onClick={() => run(save(named(items)))}>Save</Button>}
+          {changed && <Button type="button" disabled={busy || (!allowEmpty && !named(items).length)} className="h-8 px-3 text-[12px] font-bold" onClick={() => run(save(named(items)))}>Save</Button>}
         </div>
       )}
-    </div>
-  )
-}
-
-function OwnFor({ level, parents, onAdd }: { level: FamilyLevel; parents: { id: number; text: string }[]; onAdd: (pid: number, first: string) => Promise<unknown> }) {
-  const [pid, setPid] = useState(0)
-  const [text, setText] = useState('')
-  return (
-    <div className="flex flex-wrap items-center gap-2 pl-3 text-[13px] text-faint">
-      Different {level.name.toLowerCase()} for
-      <select aria-label={`Own ${level.name} for`} value={pid} onChange={(e) => setPid(Number(e.target.value))} className={cn(INPUT, 'h-9 w-auto appearance-auto text-[13px]')}>
-        <option value={0}>choose…</option>
-        {parents.map((p) => <option key={p.id} value={p.id}>{p.text}</option>)}
-      </select>
-      {pid > 0 && <>
-        <input aria-label="Its first value" placeholder="its first value" value={text} onChange={(e) => setText(e.target.value)} className={cn(INPUT, 'h-9 w-36 text-[13px]')} />
-        <Button type="button" disabled={!text.trim()} className="h-9 px-3 text-[13px]" onClick={() => void onAdd(pid, text.trim()).then(() => { setPid(0); setText('') }).catch((e) => toast.error(errMsg(e)))}>Add</Button>
-      </>}
     </div>
   )
 }

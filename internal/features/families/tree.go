@@ -18,6 +18,13 @@ type Level struct {
 	Name     string  `json:"name"`
 	Position int     `json:"position"`
 	Values   []Value `json:"values"`
+	Skips    []Skip  `json:"skips"` // shared values a parent leaves out (VAR-2)
+}
+
+// Skip: the parent value doesn't have this shared value.
+type Skip struct {
+	Parent int64 `json:"parent" db:"parent_value_id"`
+	Value  int64 `json:"value" db:"value_id"`
 }
 
 // Value is one choice at a level. Parent 0 = shared by every parent; otherwise it
@@ -47,24 +54,28 @@ func (c Combo) Key() string {
 	return b.String()
 }
 
-// Choices is what a parent picks from at a level: its own values when it has
-// any, else the level's shared values (VAR-2), in position order.
+// Choices is what a parent picks from at a level (VAR-2): the shared values it
+// doesn't leave out, then its own extras, each in position order.
 func Choices(l Level, parent int64) []Value {
-	var own, shared []Value
+	left := map[int64]bool{}
+	for _, k := range l.Skips {
+		if k.Parent == parent && parent != 0 {
+			left[k.Value] = true
+		}
+	}
+	var shared, own []Value
 	for _, v := range l.Values {
 		switch {
-		case v.Parent == 0:
+		case v.Parent == 0 && !left[v.ID]:
 			shared = append(shared, v)
 		case parent != 0 && v.Parent == parent:
 			own = append(own, v)
 		}
 	}
-	out := shared
-	if len(own) > 0 {
-		out = own
+	for _, set := range [][]Value{shared, own} {
+		sort.SliceStable(set, func(i, j int) bool { return set[i].Position < set[j].Position })
 	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Position < out[j].Position })
-	return out
+	return append(shared, own...)
 }
 
 // Expand lists every combination of the levels (VAR-1), in picking order.

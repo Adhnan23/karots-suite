@@ -24,6 +24,7 @@ func (h *handlers) registerAdminFamilies(g *echo.Group) {
 	g.POST("/families/:id/levels", h.AdminFamilyLevelAdd)
 	g.DELETE("/families/:id/levels/:lid", h.AdminFamilyLevelRemove)
 	g.PUT("/families/:id/levels/:lid/values", h.AdminFamilyValues)
+	g.PUT("/families/:id/levels/:lid/skips", h.AdminFamilySkips)
 	g.POST("/products/:id/leave-family", h.AdminProductLeaveFamily)
 	g.PUT("/products/:id/family-own", h.AdminProductFamilyOwn)
 }
@@ -41,7 +42,7 @@ func (h *handlers) familyInput(r FamilyRequest) (families.Input, error) {
 	for _, l := range r.Levels {
 		li := families.LevelInput{Name: l.Name, Values: l.Values, Prices: l.Prices, Whole: l.Whole, Costs: l.Costs}
 		for _, o := range l.Own {
-			li.Own = append(li.Own, families.OwnInput{Parent: o.Parent, Values: o.Values, Prices: o.Prices, Whole: o.Whole, Costs: o.Costs})
+			li.Own = append(li.Own, families.OwnInput{Parent: o.Parent, Skip: o.Skip, Values: o.Values, Prices: o.Prices, Whole: o.Whole, Costs: o.Costs})
 		}
 		in.Levels = append(in.Levels, li)
 	}
@@ -81,7 +82,10 @@ func (h *handlers) familyDetail(f *families.Family) FamilyDetail {
 		d.SupplierID = *f.SupplierID
 	}
 	for _, l := range f.Levels {
-		fl := FamilyLevel{ID: l.ID, Name: l.Name, Position: l.Position, Values: []FamilyValue{}}
+		fl := FamilyLevel{ID: l.ID, Name: l.Name, Position: l.Position, Values: []FamilyValue{}, Skips: []FamilySkip{}}
+		for _, k := range l.Skips {
+			fl.Skips = append(fl.Skips, FamilySkip{ParentID: k.Parent, ValueID: k.Value})
+		}
 		for _, v := range l.Values {
 			fl.Values = append(fl.Values, FamilyValue{ID: v.ID, ParentID: v.Parent, Text: v.Text, Price: optDec(v.Price, dec2), Whole: optDec(v.Whole, dec2),
 				Cost: optDec(v.Cost, func(d decimal.Decimal) string { return d.String() })})
@@ -279,4 +283,23 @@ func optDec(d *decimal.Decimal, f func(decimal.Decimal) string) string {
 		return ""
 	}
 	return f(*d)
+}
+
+func (h *handlers) AdminFamilySkips(c echo.Context) error {
+	id, err := pathID(c)
+	if err != nil {
+		return err
+	}
+	lid, err := strconv.ParseInt(c.Param("lid"), 10, 64)
+	if err != nil {
+		return apperr.BadRequest("invalid level")
+	}
+	var req FamilySkipsRequest
+	if err := c.Bind(&req); err != nil {
+		return apperr.BadRequest("invalid request body")
+	}
+	if err := h.t.families.SetSkips(c.Request().Context(), id, lid, req.ParentID, req.ValueIDs); err != nil {
+		return err
+	}
+	return h.respondFamily(c, http.StatusOK, id, audit.ActionUpdate, "changed which values a parent has")
 }

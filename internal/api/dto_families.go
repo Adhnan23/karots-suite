@@ -34,6 +34,7 @@ type FamilyLevelRequest struct {
 
 type FamilyOwnRequest struct {
 	Parent string   `json:"parent"`
+	Skip   []string `json:"skip,omitempty" tstype:",optional"` // shared values it leaves out (VAR-2)
 	Values []string `json:"values"`
 	Prices []string `json:"prices,omitempty" tstype:",optional"`
 	Whole  []string `json:"whole,omitempty" tstype:",optional"`
@@ -123,6 +124,18 @@ type FamilyLevel struct {
 	Name     string        `json:"name"`
 	Position int           `json:"position"`
 	Values   []FamilyValue `json:"values"`
+	Skips    []FamilySkip  `json:"skips"` // shared values a parent leaves out (VAR-2)
+}
+
+type FamilySkip struct {
+	ParentID int64 `json:"parentId"`
+	ValueID  int64 `json:"valueId"`
+}
+
+// FamilySkipsRequest: which shared values of a level one parent leaves out.
+type FamilySkipsRequest struct {
+	ParentID int64   `json:"parentId"`
+	ValueIDs []int64 `json:"valueIds"`
 }
 
 type FamilyValue struct {

@@ -21,9 +21,9 @@ func init() {
 			WHERE p.family_id IS NOT NULL AND p.merged_into_id IS NULL
 			GROUP BY p.family_id, c.combo HAVING COUNT(*) > 1`},
 
-		// VAR-2: a value fits where it sits: it belongs to that level, and an own value
-		// hangs under the variant's value one level up; a shared value is used only
-		// where that parent has no own values at this level.
+		// VAR-2: a value fits where it sits: it belongs to that level, an own value hangs
+		// under the variant's value one level up, and a shared value isn't one that
+		// parent leaves out.
 		check{"VAR-2", `
 			SELECT 'product ' || p.id, format('value %s at level %s', fv.value, l.name)
 			FROM products p
@@ -36,7 +36,7 @@ func init() {
 			      fv.level_id <> l.id
 			   OR (fv.parent_value_id IS NOT NULL AND fv.parent_value_id IS DISTINCT FROM pv.value_id)
 			   OR (fv.parent_value_id IS NULL AND pv.value_id IS NOT NULL AND EXISTS (
-			          SELECT 1 FROM family_values o WHERE o.level_id = l.id AND o.parent_value_id = pv.value_id)))`},
+			          SELECT 1 FROM family_value_skips k WHERE k.parent_value_id = pv.value_id AND k.value_id = fv.id)))`},
 
 		// VAR-3: a variant's name is its family's name and its values in level order.
 		check{"VAR-3", `

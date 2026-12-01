@@ -9,7 +9,7 @@ describe('combos (same cases as the server, families/tree_test.go)', () => {
   it('VAR-1/2: shared colours, except a parent with its own', () => {
     const levels: DraftLevel[] = [
       { name: 'Model', values: vs('S21', 'S22', 'S23', 'iPhone 14'), own: [] },
-      { name: 'Colour', values: vs('Black', 'Blue', 'Red'), own: [{ parent: 'iphone 14', values: vs('Black', 'Pink', 'Gold') }] },
+      { name: 'Colour', values: vs('Black', 'Blue', 'Red'), own: [{ parent: 'iphone 14', skip: ['Black', 'Blue', 'Red'], values: vs('Black', 'Pink', 'Gold') }] },
     ]
     const got = combos(levels).map(name)
     expect(got).toHaveLength(12)
@@ -21,16 +21,26 @@ describe('combos (same cases as the server, families/tree_test.go)', () => {
     const got = combos([
       { name: 'For', values: vs('Men', 'Kids'), own: [] },
       { name: 'Colour', values: vs('Black', 'White'), own: [] },
-      { name: 'Size', values: vs('40', '41'), own: [{ parent: 'White', values: vs('42') }] },
+      { name: 'Size', values: vs('40', '41'), own: [{ parent: 'White', skip: ['40', '41'], values: vs('42') }] },
     ]).map(name)
     expect(got).toEqual(['Case Men Black 40', 'Case Men Black 41', 'Case Men White 42', 'Case Kids Black 40', 'Case Kids Black 41', 'Case Kids White 42'])
   })
   it('an empty own set falls back to the shared values', () => {
-    expect(combos([{ name: 'A', values: vs('x'), own: [] }, { name: 'B', values: vs('1'), own: [{ parent: 'x', values: vs() }] }]).map(name)).toEqual(['Case x 1'])
+    expect(combos([{ name: 'A', values: vs('x'), own: [] }, { name: 'B', values: vs('1'), own: [{ parent: 'x', skip: [], values: vs() }] }]).map(name)).toEqual(['Case x 1'])
   })
   it('nothing without levels or values', () => {
     expect(combos([])).toEqual([])
     expect(combos([{ name: 'A', values: vs(), own: [] }])).toEqual([])
+  })
+})
+
+describe('extras and left out (VAR-2)', () => {
+  it('own values add to the shared ones; a ticked-off one is left out', () => {
+    const got = combos([
+      { name: 'Size', values: vs('S', 'L'), own: [] },
+      { name: 'Colour', values: vs('Red', 'Black'), own: [{ parent: 'S', skip: [], values: vs('Green') }, { parent: 'L', skip: ['Red'], values: [] }] },
+    ]).map(name)
+    expect(got).toEqual(['Case S Red', 'Case S Black', 'Case S Green', 'Case L Black'])
   })
 })
 

@@ -54,7 +54,7 @@ func (f *fx) phoneCase() int64 {
 	id, err := f.svc.Create(f.ctx, f.input("Phone case",
 		families.LevelInput{Name: "Model", Values: []string{"S21", "S22", "iPhone 14"}},
 		families.LevelInput{Name: "Colour", Values: []string{"Black", "Blue"},
-			Own: []families.OwnInput{{Parent: "iphone 14", Values: []string{"Gold", "Pink"}}}}))
+			Own: []families.OwnInput{{Parent: "iphone 14", Skip: []string{"Black", "Blue"}, Values: []string{"Gold", "Pink"}}}}))
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -313,6 +313,46 @@ func TestVAR5_6_ValueWholesaleAndCost(t *testing.T) {
 	f.get(&l, `SELECT selling_price::text, wholesale_price::text, cost_price::text FROM products WHERE name = 'Marker L'`)
 	if s.Sell != "1500.00" || s.Whole != "1400.00" || !strings.HasPrefix(s.Cost, "900") || l.Sell != "180.00" || l.Whole != "160.00" || !strings.HasPrefix(l.Cost, "130") {
 		t.Fatalf("VAR-5/6: S %+v L %+v", s, l)
+	}
+	ltest.Check(t, f.ctx, f.db)
+}
+
+// VAR-2 (user, 2026-12-01): a parent's own values add to the shared ones; leaving a
+// shared one out releases those variants, ticking it back makes them again.
+func TestVAR2_ExtrasAndLeftOut(t *testing.T) {
+	f := newFx(t)
+	id, err := f.svc.Create(f.ctx, f.input("Marker",
+		families.LevelInput{Name: "Size", Values: []string{"S", "L"}},
+		families.LevelInput{Name: "Colour", Values: []string{"Red", "Black"}, Own: []families.OwnInput{{Parent: "S", Values: []string{"Green"}}}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := f.names(id); !slices.Equal(got, []string{"Marker L Black", "Marker L Red", "Marker S Black", "Marker S Green", "Marker S Red"}) {
+		t.Fatalf("VAR-2: %v", got)
+	}
+	fam, _ := f.svc.Get(f.ctx, id)
+	var l, red int64
+	for _, v := range fam.Levels[0].Values {
+		if v.Text == "L" {
+			l = v.ID
+		}
+	}
+	for _, v := range fam.Levels[1].Values {
+		if v.Text == "Red" {
+			red = v.ID
+		}
+	}
+	if err := f.svc.SetSkips(f.ctx, id, fam.Levels[1].ID, l, []int64{red}); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.names(id); slices.Contains(got, "Marker L Red") || len(got) != 4 {
+		t.Fatalf("VAR-2: left out L Red: %v", got)
+	}
+	if err := f.svc.SetSkips(f.ctx, id, fam.Levels[1].ID, l, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.names(id); !slices.Contains(got, "Marker L Red") {
+		t.Fatalf("VAR-2: ticked back: %v", got)
 	}
 	ltest.Check(t, f.ctx, f.db)
 }

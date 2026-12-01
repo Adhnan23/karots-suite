@@ -3,15 +3,16 @@ export type DraftValue = { text: string; price: string; whole: string; cost: str
 
 /** A level being drawn up on the New family screen: its shared values, and the
  * parents (by their value one level up) that have their own instead (VAR-2). */
-export type DraftLevel = { name: string; values: DraftValue[]; own: { parent: string; values: DraftValue[] }[] }
+export type DraftLevel = { name: string; values: DraftValue[]; own: { parent: string; skip: string[]; values: DraftValue[] }[] }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 const real = (vs: DraftValue[]) => vs.filter((v) => v.text.trim())
 
-/** What a parent picks from at a level: its own values when it has any, else the shared ones. */
+/** What a parent picks from at a level (VAR-2): the shared values it doesn't leave
+ * out, then its own extras. */
 export function choices(l: DraftLevel, parent: string | null): DraftValue[] {
-  const own = parent === null ? undefined : l.own.find((o) => same(o.parent, parent) && real(o.values).length)
-  return real(own ? own.values : l.values)
+  const own = parent === null ? undefined : l.own.find((o) => same(o.parent, parent))
+  return [...real(l.values).filter((v) => !own?.skip.some((s) => same(s, v.text))), ...real(own?.values ?? [])]
 }
 
 /** Every combination the levels make, in picking order (mirrors the server's Expand, VAR-1). */

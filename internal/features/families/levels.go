@@ -68,6 +68,9 @@ func (s *Service) RemoveLevel(ctx context.Context, id, levelID int64) error {
 			return apperr.Validation(f.Levels[at].Name + " has more than one value somewhere — remove values until one is left first")
 		}
 		if at+1 < len(f.Levels) {
+			if len(f.Levels[at+1].Skips) > 0 {
+				return apperr.Validation(f.Levels[at+1].Name + " leaves values out under " + f.Levels[at].Name + " — tick them back first")
+			}
 			for _, v := range f.Levels[at+1].Values {
 				if v.Parent != 0 {
 					return apperr.Validation(f.Levels[at+1].Name + " has its own values under " + f.Levels[at].Name + " — make them shared first")
@@ -208,4 +211,50 @@ func keys(m map[int64]bool) []int64 {
 		out = append(out, k)
 	}
 	return out
+}
+
+// SetSkips says which shared values of a level one parent leaves out (VAR-2): a
+// value left out releases its variants there (VAR-13), one ticked back makes them.
+func (s *Service) SetSkips(ctx context.Context, id, levelID, parent int64, valueIDs []int64) error {
+	return appdb.WithTx(ctx, s.db, func(tx *sqlx.Tx) error {
+		f, err := load(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		at := -1
+		for i, l := range f.Levels {
+			if l.ID == levelID {
+				at = i
+			}
+		}
+		if at < 1 {
+			return apperr.Validation("only a level after the first can leave values out")
+		}
+		okParent, shared := false, map[int64]bool{}
+		for _, v := range f.Levels[at-1].Values {
+			okParent = okParent || v.ID == parent
+		}
+		for _, v := range f.Levels[at].Values {
+			if v.Parent == 0 {
+				shared[v.ID] = true
+			}
+		}
+		if !okParent {
+			return apperr.Validation("that isn't a value one level up")
+		}
+		for _, v := range valueIDs {
+			if !shared[v] {
+				return apperr.Validation("only a shared value can be left out")
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM family_value_skips WHERE parent_value_id = $1 AND value_id = ANY($2)`,
+			parent, pq.Array(keys(shared))); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO family_value_skips (parent_value_id, value_id) SELECT $1, unnest($2::bigint[])`,
+			parent, pq.Array(valueIDs)); err != nil {
+			return err
+		}
+		return s.sync(ctx, tx, id)
+	})
 }

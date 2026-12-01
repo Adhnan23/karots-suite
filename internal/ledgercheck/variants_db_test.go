@@ -101,6 +101,7 @@ func makeFamily(t *testing.T, ctx context.Context, conn *sqlx.DB) []int64 {
 		exec(t, ctx, conn, `INSERT INTO product_variant_values (product_id, level_id, value_id) VALUES ($1, $2, $3); INSERT INTO product_variant_values (product_id, level_id, value_id) VALUES ($1, $4, $5)`,
 			*dest, lModel, model, lColour, colour)
 	}
+	exec(t, ctx, conn, `INSERT INTO family_value_skips (parent_value_id, value_id) VALUES ($1, $2); INSERT INTO family_value_skips (parent_value_id, value_id) VALUES ($1, $3)`, iphone, black, blue)
 	prod(&p1, "Case S21 Black", "B1", s21, black)
 	prod(&p2, "Case S21 Blue", nil, s21, blue)
 	prod(&p3, "Case iPhone Gold", nil, iphone, gold)

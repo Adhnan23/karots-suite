@@ -48,6 +48,19 @@ func load(ctx context.Context, q sqlx.QueryerContext, id int64) (*Family, error)
 	for _, v := range vals {
 		f.Levels[at[v.Level]].Values = append(f.Levels[at[v.Level]].Values, v.Value)
 	}
+	var skips []struct {
+		Skip
+		Level int64 `db:"level_id"`
+	}
+	if err := sqlx.SelectContext(ctx, q, &skips, `
+		SELECT k.parent_value_id, k.value_id, v.level_id
+		FROM family_value_skips k JOIN family_values v ON v.id = k.value_id JOIN family_levels l ON l.id = v.level_id
+		WHERE l.family_id = $1 ORDER BY k.parent_value_id, v.position`, id); err != nil {
+		return nil, err
+	}
+	for _, k := range skips {
+		f.Levels[at[k.Level]].Skips = append(f.Levels[at[k.Level]].Skips, k.Skip)
+	}
 	if err := sqlx.SelectContext(ctx, q, &f.Variants, `
 		SELECT p.id, p.name, p.barcode, p.selling_price, p.wholesale_price, p.cost_price, p.own_price, p.own_picture,
 		       p.picture_url, p.is_active, COALESCE(st.quantity, 0) AS stock

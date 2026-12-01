@@ -73,9 +73,9 @@ optional; a product that isn't one stays as it was (medicines, say, stay separat
 - **New family** (Products): its name, category, unit, price and the rest, then its **levels** — one to
   start, **+ Add level** for more (Model, then Colour, then Size…). Each value is a row; the blank row at the end adds
   the next one. A value can carry its **own price** (S = 120, M = 150, L = 180 for every colour); the rest sell at the
-  family price, and the list under the levels shows what each variant will sell at. A level
-  can give one parent **different values** (the iPhone 14 comes in Gold and Pink while the others come in
-  Black, Blue and Red). The screen counts the variants before you save.
+  family price, and the list under the levels shows what each variant will sell at. With **Change what … has**, one parent can
+  leave shared values out (untick them: the iPhone 14 has no Red) and have extra values of its own (size S also comes
+  in Green and Pink). The screen counts the variants before you save.
 - **Make a family from them** (on New family): products you already have as separate items join a family.
   They keep their stock, barcodes and sales; their values are guessed from the end of their names; a
   product at another price keeps it as its own. **Check what changes** shows every rename and setting

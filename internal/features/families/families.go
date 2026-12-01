@@ -89,7 +89,8 @@ type LevelInput struct {
 
 type OwnInput struct {
 	Parent string
-	Values []string
+	Skip   []string // shared values this parent leaves out (by text, VAR-2)
+	Values []string // its extra values
 	Prices []string
 	Whole  []string
 	Costs  []string

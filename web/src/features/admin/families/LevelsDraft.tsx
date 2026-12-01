@@ -39,21 +39,25 @@ export function LevelsDraft({ levels, onChange, family }: { levels: DraftLevel[]
             {l.own.map((o) => (
               <div key={o.parent} className="flex flex-col gap-1.5 border-l-2 border-border pl-3">
                 <span className="flex items-center justify-between text-[13px] font-semibold text-muted-foreground">
-                  Only for {o.parent}
-                  <Button type="button" variant="ghost" className="h-8 px-2 text-[12px]" onClick={() => set(i, { own: l.own.filter((x) => x !== o) })}>Use the shared ones</Button>
+                  {o.parent} has
+                  <Button type="button" variant="ghost" className="h-8 px-2 text-[12px]" onClick={() => set(i, { own: l.own.filter((x) => x !== o) })}>Same as the others</Button>
                 </span>
+                <Has values={l.values.map((v) => v.text.trim()).filter(Boolean)} skip={o.skip}
+                  onChange={(skip) => set(i, { own: l.own.map((x) => (x === o ? { ...x, skip } : x)) })} label={`${o.parent} has`} />
+                <span className="text-[12px] font-semibold text-faint">Also, only {o.parent}:</span>
                 <ValueRows label={`${name} values for ${o.parent}`} rows={rows(o.values)} inherit={inheritAt(flat, i, family, up.find((v) => v.text.trim() === o.parent))}
                   onChange={(r) => set(i, { own: l.own.map((x) => (x === o ? { ...x, values: vals(r) } : x)) })} />
               </div>
             ))}
             {free.length > 0 && (
               <label className="flex items-center gap-2 text-[13px] text-faint">
-                Different values for
+                Change what
                 <select aria-label={`Own values at level ${i + 1}`} value="" className={cn(INPUT, 'h-9 w-auto appearance-auto text-[13px]')}
-                  onChange={(e) => e.target.value && set(i, { own: [...l.own, { parent: e.target.value, values: [] }] })}>
+                  onChange={(e) => e.target.value && set(i, { own: [...l.own, { parent: e.target.value, skip: [], values: [] }] })}>
                   <option value="">choose…</option>
                   {free.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
+                has
               </label>
             )}
           </fieldset>
@@ -84,6 +88,24 @@ export function VariantsPreview({ family, list, price, sym }: { family: string; 
           )
         })}
       </ul>
+    </div>
+  )
+}
+
+/** The shared values as ticks: ticked = this parent has it (VAR-2). */
+export function Has({ values, skip, onChange, label }: { values: string[]; skip: string[]; onChange: (skip: string[]) => void; label: string }) {
+  const off = (v: string) => skip.some((s) => s.toLowerCase() === v.toLowerCase())
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+      {values.map((v) => (
+        <label key={v} className={cn('flex h-9 cursor-pointer items-center gap-1.5 rounded-pill border border-border px-3 text-[13px] font-semibold',
+          off(v) ? 'text-faint line-through' : 'bg-card text-foreground')}>
+          <input type="checkbox" checked={!off(v)} onChange={(e) => onChange(e.target.checked ? skip.filter((s) => s.toLowerCase() !== v.toLowerCase()) : [...skip, v])}
+            className="accent-[var(--selected)]" />
+          {v}
+        </label>
+      ))}
+      {values.length === 0 && <small className="text-faint">Add the shared values above first.</small>}
     </div>
   )
 }

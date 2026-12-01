@@ -15,8 +15,9 @@ export function choicesAt(levels: FamilyLevel[], variants: TillVariant[], path: 
   const l = levels[path.length]
   if (!l) return []
   const parent = path.at(-1) ?? 0
-  const own = parent ? l.values.filter((v) => v.parentId === parent) : []
-  const vals = own.length ? own : l.values.filter((v) => !v.parentId)
+  // VAR-2: the shared values this parent doesn't leave out, then its own extras.
+  const left = new Set(l.skips.filter((k) => k.parentId === parent).map((k) => k.valueId))
+  const vals = [...l.values.filter((v) => !v.parentId && !left.has(v.id)), ...(parent ? l.values.filter((v) => v.parentId === parent) : [])]
   const last = path.length === levels.length - 1
   return vals.flatMap((v) => {
     const under = variants.filter((x) => starts(x.valueIds, [...path, v.id]))

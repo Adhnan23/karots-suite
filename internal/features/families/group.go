@@ -236,14 +236,28 @@ func levelsFrom(names []string, members []Member) []LevelInput {
 			}
 		}
 		for _, pr := range parents {
+			if set := sets[strings.ToLower(pr)]; strings.ToLower(strings.Join(set, "\x00")) == best && out[i].Values == nil {
+				out[i].Values = set
+			}
+		}
+		// Every other parent: the shared ones it lacks are left out, the rest are its extras (VAR-2).
+		for _, pr := range parents {
 			set := sets[strings.ToLower(pr)]
 			if strings.ToLower(strings.Join(set, "\x00")) == best {
-				if out[i].Values == nil {
-					out[i].Values = set
-				}
 				continue
 			}
-			out[i].Own = append(out[i].Own, OwnInput{Parent: pr, Values: set})
+			o := OwnInput{Parent: pr}
+			for _, v := range out[i].Values {
+				if !hasText(set, v) {
+					o.Skip = append(o.Skip, v)
+				}
+			}
+			for _, v := range set {
+				if !hasText(out[i].Values, v) {
+					o.Values = append(o.Values, v)
+				}
+			}
+			out[i].Own = append(out[i].Own, o)
 		}
 	}
 	return out
@@ -292,4 +306,13 @@ func changes(m memberRow, in Input, r row) []string {
 		out = append(out, "picture")
 	}
 	return out
+}
+
+func hasText(list []string, v string) bool {
+	for _, o := range list {
+		if sameText(o, v) {
+			return true
+		}
+	}
+	return false
 }

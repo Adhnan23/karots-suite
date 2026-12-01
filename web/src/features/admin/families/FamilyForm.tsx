@@ -66,7 +66,7 @@ function Form({ family, onClose, onOpenProduct, onMake }: { family?: FamilyDetai
       if (bad >= 0) return void toast.error(`Level ${bad + 1} needs a name and at least one value`)
       body.levels = levels.map((l) => ({
         name: l.name.trim(), ...cols(l.values),
-        own: l.own.filter((o) => named(o.values).length).map((o) => ({ parent: o.parent, ...cols(o.values) })),
+        own: l.own.filter((o) => named(o.values).length || o.skip.length).map((o) => ({ parent: o.parent, skip: o.skip, ...cols(o.values) })),
       }))
     }
     setBusy(true)

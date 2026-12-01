@@ -32,18 +32,21 @@ test('a new family with a parent\'s own values makes every variant, folded into 
   await page.getByLabel('Level 2 name').fill('Colour')
   const colours = page.getByLabel('Add to Colour values')
   for (const v of ['Black', 'Blue']) { await colours.fill(v); await colours.press('Enter') }
+  // VAR-2: the iPhone 14 has Black (ticked), not Blue (ticked off), and Gold of its own.
   await page.getByLabel('Own values at level 2').selectOption('iPhone 14')
+  await page.getByRole('group', { name: 'iPhone 14 has' }).getByLabel('Blue').uncheck()
   const own = page.getByLabel('Add to Colour values for iPhone 14')
   await own.fill('Gold'); await own.press('Enter')
-  await expect(page.getByText('5 variants', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Make 5 variants' }).click()
-  await toast(page, /5 variants made/)
+  await expect(page.getByText('6 variants', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Make 6 variants' }).click()
+  await toast(page, /6 variants made/)
 
   // VAR-20: one row, folded; a search opens it.
   await page.getByLabel('Search products').fill(`case ${tag}`)
   const table = page.getByRole('table', { name: 'Products' })
   await expect(table.getByRole('button', { name: new RegExp(`Case ${tag}`) })).toBeVisible()
   await expect(table.getByText('iPhone 14 · Gold')).toBeVisible()
+  await expect(table.getByText('iPhone 14 · Black')).toBeVisible()
   await expect(table.getByText('iPhone 14 · Blue')).toHaveCount(0)
 
   // VAR-5: a variant's price is the family's until it gets its own.

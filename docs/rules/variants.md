@@ -11,8 +11,9 @@ Code: `internal/features/families`, `internal/api/admin_families.go`, `web/src/f
 ## The words the rules use
 
 - **Level** — one way the item differs (Model, Colour, Size), in order. Any number of levels.
-- **Value** — one choice at a level (S22, Black). A level's values are **shared** by every parent, unless a parent has
-  **its own values** there (iPhone 14 → Black, Pink, Gold): then only those.
+- **Value** — one choice at a level (S22, Black). A level's values are **shared** by every parent. A parent may **leave
+  out** some shared values (the iPhone 14 has no Red) and have **extra values of its own** (size S also comes in Green
+  and Pink).
 - **Combination** — one value at every level. Each combination is exactly one variant product.
 - **Followed fields** — what a variant copies from its family: name (family + values), category, unit, tax, supplier,
   expiry / serial / warranty settings, selling and wholesale price (unless **own price**), picture (unless **own
@@ -52,9 +53,11 @@ Columns: **Do** · **Names** (variant names, what sales keep) · **Prices** · *
 - **VAR-1** A family has a name, at least one level and at least one value per level. Every combination becomes one
   variant product (stock 0, the family's price, cost pre-filled from the family); the screen shows how many before
   saving. A value can't appear twice in the same set (same level and parent, ignoring case and spaces). *example.*
-- **VAR-2** A parent with its own values at a level uses only those there; every other parent uses the level's shared
-  values. This works at any depth. The same text under two parents (S21 Black, iPhone 14 Black) is two values: renaming
-  one touches only its own variants. *example, ledgercheck.*
+- **VAR-2** At a level, a parent has the shared values it doesn't leave out, then its own extra values (user,
+  2026-12-01: own values add to the shared ones; ticks leave shared ones out). Renaming or re-pricing a shared value
+  reaches every parent that has it. Leaving one out releases those variants (VAR-13); ticking it back makes them. This
+  works at any depth. An extra with the same text as another parent's (S21 Black, iPhone 14 Black) is its own value.
+  *example, ledgercheck.*
 - **VAR-3** A variant's name is the family name and its values in level order, one space apart ("Phone case iPhone 14
   Gold"). Renaming the family or a value renames every variant it touches in the same save. A sale line, held sale,
   receipt, bill or return keeps the name it was made with. *example, ledgercheck.*

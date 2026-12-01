@@ -21,7 +21,8 @@ func TestExpandSharedWithOwn(t *testing.T) {
 	colour := Level{ID: 2, Position: 2, Values: []Value{
 		{ID: 20, Text: "Black", Position: 1}, {ID: 21, Text: "Blue", Position: 2}, {ID: 22, Text: "Red", Position: 3},
 		{ID: 30, Parent: 13, Text: "Black", Position: 1}, {ID: 31, Parent: 13, Text: "Pink", Position: 2},
-		{ID: 32, Parent: 13, Text: "Gold", Position: 3}}}
+		{ID: 32, Parent: 13, Text: "Gold", Position: 3}},
+		Skips: []Skip{{Parent: 13, Value: 20}, {Parent: 13, Value: 21}, {Parent: 13, Value: 22}}}
 	got := Expand([]Level{model, colour})
 	if len(got) != 12 {
 		t.Fatalf("VAR-1: %d combos, want 12: %v", len(got), names(got))
@@ -42,13 +43,25 @@ func TestExpandOneLevel(t *testing.T) {
 	}
 }
 
+// VAR-2 (user, 2026-12-01): own values ADD to the shared ones; a parent leaves out what it ticks off.
+func TestExpandExtrasAndLeftOut(t *testing.T) {
+	size := Level{ID: 1, Values: []Value{{ID: 10, Text: "S"}, {ID: 11, Text: "L", Position: 1}}}
+	colour := Level{ID: 2, Values: []Value{{ID: 20, Text: "Red"}, {ID: 21, Text: "Black", Position: 1},
+		{ID: 30, Parent: 10, Text: "Green"}}, Skips: []Skip{{Parent: 11, Value: 20}}}
+	got := names(Expand([]Level{size, colour}))
+	want := []string{"Case S Red", "Case S Black", "Case S Green", "Case L Black"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("VAR-2: %v, want %v", got, want)
+	}
+}
+
 // Three levels; a level-2 value has its own sizes, everything else shared.
 func TestExpandThreeLevelsOverrideDeep(t *testing.T) {
 	l1 := Level{ID: 1, Values: []Value{{ID: 10, Text: "Men"}, {ID: 11, Text: "Kids", Position: 1}}}
 	l2 := Level{ID: 2, Values: []Value{{ID: 20, Text: "Black"}, {ID: 21, Text: "White", Position: 1}}}
 	l3 := Level{ID: 3, Values: []Value{
 		{ID: 30, Text: "40"}, {ID: 31, Text: "41", Position: 1},
-		{ID: 40, Parent: 21, Text: "42"}}}
+		{ID: 40, Parent: 21, Text: "42"}}, Skips: []Skip{{Parent: 21, Value: 30}, {Parent: 21, Value: 31}}}
 	got := names(Expand([]Level{l1, l2, l3}))
 	want := []string{"Case Men Black 40", "Case Men Black 41", "Case Men White 42",
 		"Case Kids Black 40", "Case Kids Black 41", "Case Kids White 42"}
