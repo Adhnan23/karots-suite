@@ -95,6 +95,10 @@ optional; a product that isn't one stays as it was (medicines, say, stay separat
 - **Products sheet**: each variant is a row with its **family** and **options** (*Model: S22 | Colour:
   Black*); importing such rows into a shop makes the family again.
 
+![A family's levels and variants](../images/stock/family.jpg)
+![Which model? at the till](../images/till/variant-pick.jpg)
+![How many of each, on a purchase order](../images/purchasing/variant-grid.jpg)
+
 ## Stock levels
 
 ![Stock](../images/stock/stock.jpg)

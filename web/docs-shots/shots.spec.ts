@@ -348,3 +348,29 @@ test('food, Kottu Corner', async ({ browser }) => {
   } })
   await till.context().close()
 })
+
+test('families: edit, the till picker, the buying grid', async ({ browser }) => {
+  if (only && !'stock/family till/variant-pick purchasing/variant-grid'.includes(only)) return
+  const page = await session(browser, owner)
+  await shot(page, '/admin/products?q=silicone', 'stock/family', { prep: async (p) => {
+    await p.getByRole('button', { name: 'Edit family' }).first().click()
+    await p.getByRole('dialog').waitFor()
+  } })
+  await shot(page, '/admin/purchases/new', 'purchasing/variant-grid', { prep: async (p) => {
+    const box = p.getByLabel('Add a product')
+    await box.fill('silicone back cover')
+    await p.waitForLoadState('networkidle')
+    await box.press('Enter')
+    await p.getByRole('dialog').waitFor()
+    await p.getByLabel('Silicone Back Cover A15 Black quantity').fill('10')
+    await p.getByLabel('Silicone Back Cover Redmi 13C Blue quantity').fill('5')
+  } })
+  const till = await session(browser, cashier)
+  await shot(till, '/till', 'till/variant-pick', { prep: async (p) => {
+    const box = p.getByPlaceholder(/scan|search/i).first()
+    await box.fill('silicone back cover')
+    await p.waitForLoadState('networkidle')
+    await box.press('Enter')
+    await p.getByRole('dialog').waitFor()
+  } })
+})
