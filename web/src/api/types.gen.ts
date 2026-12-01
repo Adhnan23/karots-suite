@@ -4345,6 +4345,7 @@ export interface TillProduct {
    */
   familyId?: number /* int64 */;
   isFamily?: boolean;
+  ownPrice?: boolean; // a variant keeping its own price (VAR-5)
   badges: string[];
   line?: string; // a plugin's short line under the name, "" = none
   suggestion?: SaleSuggestion;

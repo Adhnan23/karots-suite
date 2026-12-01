@@ -12,6 +12,7 @@ import { FIELD } from '@/features/till/ui'
 import { money, num, qtyText } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { UnknownScan } from './UnknownScan'
+import { VariantGrid } from './VariantGrid'
 import { QtyStepper } from './QtyStepper'
 import { type Current, lineDiscount, lineGross, lineNet, lineSize, marginHint } from './totals'
 
@@ -33,18 +34,28 @@ export function LineEditor({ lines, onChange, withPrices, sym, fromOrder, onAdd,
   const wide = shelf ? 'md:grid-cols-[minmax(0,1fr)_112px_52px_76px_76px_24px]' : 'md:grid-cols-[minmax(0,1fr)_112px_52px_76px_24px]'
   const [q, setQ] = useState('')
   const [newName, setNewName] = useState<string | null>(null)
+  const [grid, setGrid] = useState<TillProduct | null>(null) // a family picked: how many of each (VAR-19)
   const qc = useQueryClient()
-  const hits = useQuery({ ...searchQuery(q), placeholderData: keepPreviousData }).data?.items.filter((p) => !p.isService) ?? []
+  const hits = useQuery({ ...searchQuery(q, false, true), placeholderData: keepPreviousData }).data?.items.filter((p) => !p.isService) ?? []
   const set = (i: number, patch: Partial<StockLine>) => onChange(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)))
   const add = async (p: TillProduct, cost?: string) => {
     setQ('')
-    const at = lines.findIndex((l) => l.productId === p.id)
-    if (at >= 0) return set(at, { quantity: String(num(lines[at].quantity) + 1) })
-    const extra = onAdd ? await onAdd(p).catch(() => ({})) : {}
-    onChange([...lines, { ...blank(p, withPrices, cost), ...extra }])
+    if (p.isFamily) return setGrid(p)
+    await addMany([{ product: p, qty: 1 }], cost)
+  }
+  // Each variant its own line (VAR-19); one already on the list gets more.
+  const addMany = async (got: { product: TillProduct; qty: number }[], cost?: string) => {
+    let next = lines
+    for (const { product: p, qty } of got) {
+      const at = next.findIndex((l) => l.productId === p.id)
+      if (at >= 0) { next = next.map((l, j) => (j === at ? { ...l, quantity: String(num(l.quantity) + qty) } : l)); continue }
+      const extra = onAdd ? await onAdd(p).catch(() => ({})) : {}
+      next = [...next, { ...blank(p, withPrices, cost), ...extra, quantity: String(qty) }]
+    }
+    onChange(next)
   }
   const addTop = async () => {
-    const fresh = (await qc.query(searchQuery(q))).items.filter((p) => !p.isService) // a scan's Enter beats the list
+    const fresh = (await qc.query(searchQuery(q, false, true))).items.filter((p) => !p.isService) // a scan's Enter beats the list
     if (fresh[0]) void add(fresh[0])
     else { setNewName(q.trim()); setQ('') } // close the results: they'd cover the new-product row
   }
@@ -75,6 +86,7 @@ export function LineEditor({ lines, onChange, withPrices, sym, fromOrder, onAdd,
       </div>
       <Button type="button" variant="outline" className="h-10 shrink-0 gap-1.5 px-3" onClick={() => { setNewName(q.trim()); setQ('') }}><Plus size={15} /> New product</Button>
       </div>
+      {grid && <VariantGrid familyId={grid.familyId ?? 0} name={grid.name} onAdd={(got) => void addMany(got)} onClose={() => setGrid(null)} />}
       {newName !== null && <NewProduct key={newName} name={newName} wanted={!withPrices} onDone={(p, cost) => { setNewName(null); setQ(''); if (p) void add(p, cost) }} />}
       <div className={cn('items-center gap-1.5 px-1 pb-1 text-[11.5px] font-semibold text-muted-foreground',
         withPrices ? cn('hidden md:grid', wide) : 'grid grid-cols-[minmax(0,1fr)_112px_24px]')}>
@@ -127,6 +139,7 @@ export function LineEditor({ lines, onChange, withPrices, sym, fromOrder, onAdd,
                 )}
               </div>
             )}
+            {withPrices && shelf && <PriceFor l={l} onPick={(priceFor) => set(i, { priceFor })} />}
             {withPrices && <MarginHint l={l} cur={current?.[l.productId]} sym={sym} onUse={(v) => set(i, { sellingPrice: v })} />}
           </li>
         ))}
@@ -150,6 +163,20 @@ function PackIn({ l, onPick }: { l: StockLine; onPick: (size: number) => void })
   return (
     <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
       in <Seg label={`Count ${l.name} in`} value={String(lineSize(l))} options={opts} onChange={(v) => onPick(num(v))} />
+    </span>
+  )
+}
+
+/** A new selling price on a variant that follows its family: for the whole family,
+ * or only this one (VAR-17) — asked on the line, never a toast. */
+function PriceFor({ l, onPick }: { l: StockLine; onPick: (v: string) => void }) {
+  const p = useQuery({ queryKey: ['till', 'product', l.productId], queryFn: () => api<TillProduct>(`/till/products/${l.productId}`), staleTime: 60_000 }).data
+  if (!p?.familyId || p.ownPrice || !(num(l.sellingPrice) > 0) || num(l.sellingPrice) === num(p.sellingPrice)) return null
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] font-semibold text-muted-foreground">
+      New price for
+      <Seg label={`New price of ${l.name} for`} value={l.priceFor === 'family' ? 'family' : 'one'} onChange={(v) => onPick(v === 'family' ? 'family' : '')}
+        options={[['family', 'the whole family'], ['one', 'only this one']]} />
     </span>
   )
 }

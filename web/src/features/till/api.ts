@@ -9,11 +9,12 @@ export const drawerQuery = queryOptions({ queryKey: ['till', 'drawer'], queryFn:
 export const groupsQuery = queryOptions({ queryKey: ['till', 'groups'], queryFn: () => api<TillGroup[]>('/till/groups'), staleTime: 60_000 })
 export const groupQuery = (id: number) =>
   queryOptions({ queryKey: ['till', 'group', id], queryFn: () => api<GroupView>(`/till/groups/${id}`) })
-/** services: the Sell screen also finds services (tea, a photocopy); stock screens don't. */
-export const searchQuery = (q: string, services = false) =>
+/** services: the Sell screen also finds services (tea, a photocopy); stock screens don't.
+ * families: a family comes as one card (isFamily) instead of its variants (VAR-18) — only for screens that open its picker or grid. */
+export const searchQuery = (q: string, services = false, families = false) =>
   queryOptions({
-    queryKey: ['till', 'search', q, services],
-    queryFn: ({ signal }) => api<ProductPage>(`/till/products?search=${encodeURIComponent(q)}${services ? '&services=1' : ''}`, { signal }),
+    queryKey: ['till', 'search', q, services, families],
+    queryFn: ({ signal }) => api<ProductPage>(`/till/products?search=${encodeURIComponent(q)}${services ? '&services=1' : ''}${families ? '&families=1' : ''}`, { signal }),
     enabled: q.trim() !== '',
   })
 /** Which products ask "which price?". Best-effort, refreshed every 90s and on focus

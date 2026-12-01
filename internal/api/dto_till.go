@@ -91,6 +91,7 @@ type TillProduct struct {
 	// its barcode) — never a cart line: tapping it opens the variant picker. Its ID is -familyId.
 	FamilyID int64 `json:"familyId,omitempty"`
 	IsFamily bool  `json:"isFamily,omitempty"`
+	OwnPrice bool  `json:"ownPrice,omitempty"` // a variant keeping its own price (VAR-5)
 	Badges     []string        `json:"badges"`
 	Line       string          `json:"line,omitempty"` // a plugin's short line under the name, "" = none
 	Suggestion *SaleSuggestion `json:"suggestion,omitempty"`

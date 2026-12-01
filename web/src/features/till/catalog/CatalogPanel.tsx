@@ -38,7 +38,7 @@ export function useCatalog(strip = false) {
   const searching = ui.search.trim() !== '' && q.trim() !== ''
   const current = ui.stack.at(-1)
   const group = useQuery({ ...groupQuery(current?.id ?? 0), enabled: !!current && !searching })
-  const results = useQuery({ ...searchQuery(q, true), enabled: searching })
+  const results = useQuery({ ...searchQuery(q, true, true), enabled: searching })
   const picks = useQuery(quickPicksQuery).data ?? []
 
   let title = 'Frequently sold'

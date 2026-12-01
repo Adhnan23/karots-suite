@@ -13,7 +13,7 @@ import { useTillUi } from '../TillUi'
 import { useAddProduct } from './useAddProduct'
 import { useAddWeight } from './useAddWeight'
 
-const byBarcode = (code: string) => api<TillProduct>(`/till/products/barcode/${encodeURIComponent(code)}`)
+const byBarcode = (code: string) => api<TillProduct>(`/till/products/barcode/${encodeURIComponent(code)}?families=1`)
 const notFound = (e: unknown) => e instanceof ApiError && e.status === 404
 
 /** Enter in the scan/search box. The box is cleared IMMEDIATELY so a scanner's next
@@ -55,7 +55,7 @@ export function useEntry() {
       }
     }
     const q = e.kind === 'barcode' ? e.code : e.q
-    const page = await qc.fetchQuery(searchQuery(q, true))
+    const page = await qc.fetchQuery(searchQuery(q, true, true))
     if (page.items.length === 1) return add(page.items[0])
     if (page.items.length === 0) {
       // A code: an item's other barcode, or a new item. A name: a new item.

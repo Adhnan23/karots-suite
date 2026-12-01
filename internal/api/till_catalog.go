@@ -100,7 +100,7 @@ func tillProduct(p products.Product) TillProduct {
 		IsService: p.IsService, StockFrozen: p.StockFrozen, NotForSale: p.NotForSale, Inactive: !p.IsActive, HasExpiry: p.HasExpiry, TrackSerial: p.TrackSerial, WarrantyMonths: p.WarrantyMonths,
 		Badges: p.Badges, Line: p.TillLine, Packs: []TillPack{}, Picture: p.PictureURL,
 		LowStock: !p.IsService && p.ReorderLevel > 0 && p.IsLowStock(),
-		FamilyID: int64Or(p.FamilyID),
+		FamilyID: int64Or(p.FamilyID), OwnPrice: p.OwnPrice,
 	}
 	if out.Badges == nil {
 		out.Badges = []string{}
@@ -263,9 +263,12 @@ func (h *handlers) TillProducts(c echo.Context) error {
 	for _, p := range rows {
 		values[p.ID] = p.VariantValues
 	}
-	items, err := h.fillFamilies(ctx, foldFamilies(h.withPacks(ctx, tillProducts(rows)), values, q.Search))
-	if err != nil {
-		return err
+	items := h.withPacks(ctx, tillProducts(rows))
+	// A caller that knows families (the Sell screen, buying lines) gets them folded (VAR-18).
+	if c.QueryParam("families") == "1" {
+		if items, err = h.fillFamilies(ctx, foldFamilies(items, values, q.Search)); err != nil {
+			return err
+		}
 	}
 	return c.JSON(http.StatusOK, ProductPage{Items: items, Total: total})
 }
@@ -306,7 +309,7 @@ func (h *handlers) TillProductByBarcode(c echo.Context) error {
 	p, err := h.t.products.GetByBarcode(ctx, c.Param("code"))
 	if err != nil {
 		// A family's own code (a maker's one barcode for every variant) opens its picker (VAR-9).
-		if fid, ferr := h.t.families.ByBarcode(ctx, strings.TrimSpace(c.Param("code"))); ferr == nil && fid > 0 {
+		if fid, ferr := h.t.families.ByBarcode(ctx, strings.TrimSpace(c.Param("code"))); ferr == nil && fid > 0 && c.QueryParam("families") == "1" {
 			rows, ferr := h.fillFamilies(ctx, []TillProduct{{ID: -fid, FamilyID: fid, IsFamily: true, Badges: []string{}, Packs: []TillPack{}}})
 			if ferr != nil {
 				return ferr
