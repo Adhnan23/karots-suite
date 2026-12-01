@@ -17,8 +17,10 @@ export type Column<T> = {
 }
 
 /** Rows that belong together (a product family's variants, VAR-20) fold under one
- * expandable row: head is its title line, actions its own buttons. */
-export type RowGroup = { key: string | number; head: ReactNode; actions?: ReactNode }
+ * expandable row: head is its title line, actions its own buttons, cells its own figures
+ * under the other columns (by column key: a family's total on hand, its buttons under the
+ * actions column — with cells, `actions` isn't used). */
+export type RowGroup = { key: string | number; head: ReactNode; actions?: ReactNode; cells?: Partial<Record<string, ReactNode>> }
 
 type Item<T> = { row: T } | { group: RowGroup; rows: T[] }
 
@@ -92,10 +94,31 @@ export function DataList<T>({ rows, columns, rowKey, onRow, empty, label, footer
         className="flex min-w-0 flex-1 items-center gap-2 text-left outline-none focus-visible:underline">
         <ChevronRight size={16} className={cn('flex-none text-faint transition-transform duration-(--dur)', isOpen(g.key) && 'rotate-90')} />
         <span className="min-w-0 flex-1">{g.head}</span>
-        <small className="flex-none text-faint">{n} shown</small>
+        <small className="flex-none rounded-pill bg-muted px-2 py-0.5 text-[11.5px] font-semibold text-muted-foreground">{n} {n === 1 ? 'variant' : 'variants'}</small>
       </button>
       {g.actions}
     </span>
+  )
+  const groupTr = (g: RowGroup, n: number) => (
+    <tr key={`g-${g.key}`} className="border-b border-border bg-[color-mix(in_srgb,var(--muted)_50%,transparent)]">
+      {g.cells
+        ? columns.map((c, i) => <td key={c.key} className={cn('px-4 py-2', c.num && 'text-right tabular-nums', c.className)}>{i === 0 ? head({ ...g, actions: undefined }, n) : g.cells?.[c.key]}</td>)
+        : <td colSpan={columns.length} className="px-4 py-2">{head(g, n)}</td>}
+    </tr>
+  )
+  const groupCard = (g: RowGroup, n: number) => (
+    <li key={`g-${g.key}`} className="flex flex-col gap-1 bg-[color-mix(in_srgb,var(--muted)_50%,transparent)] px-4 py-2.5 text-[15px]">
+      {head(g.cells ? { ...g, actions: undefined } : g, n)}
+      {g.cells && rest.filter((c) => !c.wide && !c.interactive && g.cells?.[c.key] != null).map((c) => (
+        <span key={c.key} className="flex justify-between gap-3 pl-6 text-[13px]">
+          <span className="text-faint">{c.header}</span>
+          <span className={cn('text-right', c.num && 'tabular-nums')}>{g.cells?.[c.key]}</span>
+        </span>
+      ))}
+      {g.cells && rest.some((c) => c.interactive && g.cells?.[c.key] != null) && (
+        <div className="flex justify-end">{rest.filter((c) => c.interactive).map((c) => <span key={c.key}>{g.cells?.[c.key]}</span>)}</div>
+      )}
+    </li>
   )
 
   return (
@@ -110,16 +133,14 @@ export function DataList<T>({ rows, columns, rowKey, onRow, empty, label, footer
             </thead>
             <tbody>
               {items.map((it) => 'row' in it ? tr(it.row, false) : [
-                <tr key={`g-${it.group.key}`} className="border-b border-border bg-[color-mix(in_srgb,var(--muted)_50%,transparent)]">
-                  <td colSpan={columns.length} className="px-4 py-2">{head(it.group, it.rows.length)}</td>
-                </tr>,
+                groupTr(it.group, it.rows.length),
                 ...(isOpen(it.group.key) ? it.rows.map((r) => tr(r, true)) : []),
               ])}
             </tbody>
           </table>
           <ul aria-label={label} className="divide-y divide-border md:hidden">
             {items.map((it) => 'row' in it ? card(it.row, false) : [
-              <li key={`g-${it.group.key}`} className="bg-[color-mix(in_srgb,var(--muted)_50%,transparent)] px-4 py-2.5 text-[15px]">{head(it.group, it.rows.length)}</li>,
+              groupCard(it.group, it.rows.length),
               ...(isOpen(it.group.key) ? it.rows.map((r) => card(r, true)) : []),
             ])}
           </ul>

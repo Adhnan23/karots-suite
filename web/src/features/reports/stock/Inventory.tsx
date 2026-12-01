@@ -89,7 +89,11 @@ export function InventoryPage() {
       <div>
         <div className="mb-2 text-right text-[13px] text-muted-foreground">{countText(rows.length, !!list.hasNextPage)} products, most valuable first</div>
         <DataList label="Products" rows={rows} rowKey={(x) => x.id}
-          group={(x) => familyGroup(x, (id) => ({ note: <small className="text-faint tabular-nums">{money(sym, familySum(rows, id, (r) => num(r.costValue)))} at cost</small> }))}
+          group={(x) => familyGroup(x, (id) => ({ cells: {
+            qty: `${qtyText(familySum(rows, id, (r) => num(r.qty)))} ${x.unit}`,
+            cost: <b>{money(sym, familySum(rows, id, (r) => num(r.costValue)))}</b>,
+            retail: money(sym, familySum(rows, id, (r) => num(r.retailValue))),
+          } }))}
           empty={<EmptyState title={list.isPending ? 'Loading…' : 'No stock here'} />}
           footer={list.hasNextPage && (
             <button type="button" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}

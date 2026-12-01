@@ -5,13 +5,14 @@ import { Tag } from '@/features/admin/products/ProductsPage'
 type Fam = { familyId?: number; familyName?: string; variantValues?: string[]; name: string }
 
 /** A list row's family fold (VAR-20): rows of one family sit under one head. */
-export function familyGroup<T extends Fam>(r: T, extra?: (familyId: number) => { note?: ReactNode; actions?: ReactNode }): RowGroup | null {
+export function familyGroup<T extends Fam>(r: T, extra?: (familyId: number) => { actions?: ReactNode; cells?: RowGroup['cells'] }): RowGroup | null {
   if (!r.familyId) return null
   const x = extra?.(r.familyId)
   return {
     key: r.familyId,
-    head: <span className="flex flex-wrap items-center gap-1.5"><b>{r.familyName}</b><Tag tone="brand">family</Tag>{x?.note}</span>,
+    head: <span className="flex flex-wrap items-center gap-1.5"><b>{r.familyName}</b><Tag tone="brand">family</Tag></span>,
     actions: x?.actions,
+    cells: x?.cells,
   }
 }
 

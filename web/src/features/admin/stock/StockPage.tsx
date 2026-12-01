@@ -71,9 +71,9 @@ function Levels() {
   const [thaw, setThaw] = useState<{ id: number; name: string; unit: string } | null>(null)
   const admin = useQuery(meQuery).data?.user.role === 'admin'
   const qc = useQueryClient()
-  async function freeze(id: number) {
+  async function freeze(...ids: number[]) {
     try {
-      freezeToast(await api<FreezeResultDTO>('/admin/stock/freeze', { json: { productIds: [id] } }))
+      freezeToast(await api<FreezeResultDTO>('/admin/stock/freeze', { json: { productIds: ids } }))
       refreshStock(qc)
     } catch (e) {
       toast.error(errMsg(e))
@@ -92,7 +92,18 @@ function Levels() {
           className="justify-self-start rounded-pill border border-border bg-card px-3.5 py-2 text-[13px] font-semibold text-muted-foreground aria-pressed:border-selected aria-pressed:bg-selected aria-pressed:text-selected-foreground">Running low</button>
       </div>
       <DataList label="Stock levels" rows={data?.items ?? []} rowKey={(p) => p.id} onRow={(p) => setLots(p.id)} opened={!!f.q}
-        group={(p) => familyGroup(p, (id) => ({ note: <small className="text-faint tabular-nums">{qtyText(familySum(data?.items, id, (r) => num(r.stockQty)))} {p.unitAbbr} on hand</small> }))}
+        group={(p) => {
+          const g = familyGroup(p)
+          if (!g) return null
+          const rows = (data?.items ?? []).filter((r) => r.familyId === p.familyId)
+          const warm = rows.filter((r) => !r.stockFrozen && !r.isService).map((r) => r.id)
+          return { ...g, cells: {
+            qty: <b>{qtyText(familySum(rows, g.key as number, (r) => num(r.stockQty)))} <small className="font-normal text-faint">{p.unitAbbr}</small></b>,
+            value: <span className="text-muted-foreground">{money(sym, familySum(rows, g.key as number, (r) => Math.max(0, num(r.stockQty)) * num(r.costPrice)))}</span>,
+            adj: rows.every((r) => r.isService) ? null : warm.length === 0 ? <Tag tone="brand">all frozen</Tag>
+              : admin && <Button variant="ghost" className="h-9 px-3" onClick={() => void freeze(...warm)}>Freeze all</Button>,
+          } }
+        }}
         empty={<EmptyState title={data ? 'Nothing matches' : 'Loading…'} />}
         footer={data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={(page) => void navigate({ search: (x) => ({ ...x, page }) })} />}
         columns={[

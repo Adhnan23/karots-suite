@@ -56,7 +56,11 @@ export function TopProductsPage() {
         </p>
       )}
       <DataList label="Products" rows={rows} rowKey={(x) => x.productId}
-        group={(x) => familyGroup(x, (id) => ({ note: <small className="text-faint tabular-nums">{money(sym, familySum(rows, id, (r) => num(r.revenue)))} · {qtyText(familySum(rows, id, (r) => num(r.qty)))} sold</small> }))}
+        group={(x) => familyGroup(x, (id) => ({ cells: {
+          qty: qtyText(familySum(rows, id, (r) => num(r.qty))),
+          revenue: <b>{money(sym, familySum(rows, id, (r) => num(r.revenue)))}</b>,
+          profit: money(sym, familySum(rows, id, (r) => num(r.profit))),
+        } }))}
         onRow={(x) => void navigate({ to: '/admin/reports/product-sales', search: { preset: s.preset, from: s.from, to: s.to, product: x.productId } })}
         empty={<EmptyState title={d ? 'Nothing sold in this period' : 'Loading…'} />}
         columns={[

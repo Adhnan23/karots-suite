@@ -27,3 +27,14 @@ describe('DataList groups (VAR-20)', () => {
     expect(within(screen.getByRole('table', { name: 'Products' })).getByText('Case S22 Blue')).toBeTruthy()
   })
 })
+
+describe('DataList group cells', () => {
+  it("a group's own figures sit under their columns, folded or not, and say how many it holds", () => {
+    const g = (r: R) => (r.fam ? { key: r.fam, head: <b>{r.fam} family</b>, cells: { qty: <i>total 5</i> } } : null)
+    render(<DataList label="Stock" rows={rows} rowKey={(r) => r.id} group={g}
+      columns={[{ key: 'n', header: 'Name', cell: (r) => r.name }, { key: 'qty', header: 'Qty', num: true, cell: () => '1' }]} />)
+    const table = screen.getByRole('table', { name: 'Stock' })
+    expect(within(table).getByText('total 5')).toBeTruthy()
+    expect(within(table).getByText('2 variants')).toBeTruthy()
+  })
+})
