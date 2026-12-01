@@ -79,3 +79,29 @@ test('Make a family from products: values guessed, a different price kept', asyn
   await page.getByRole('button', { name: 'Make the family' }).click()
   await toast(page, /2 variants/)
 })
+
+test('counter find: a family (or its barcode) opens to its variants (VAR-20)', async ({ page }) => {
+  await signIn(page)
+  const cat = await firstCategory(page)
+  const units = await (await page.request.get('/api/v1/admin/units')).json()
+  const code = `29${Date.now().toString().slice(-10)}`
+  const res = await page.request.post('/api/v1/admin/families', { data: {
+    name: `Tape ${tag}`, categoryId: cat.id, unitId: (units.items ?? units)[0].id, sellingPrice: '200', barcode: code,
+    levels: [{ name: 'Colour', values: ['Red', 'Blue'] }],
+  } })
+  expect(res.ok()).toBe(true)
+  await page.goto('/till/labels')
+  const find = page.getByLabel('Find a product')
+  await find.fill(`tape ${tag}`)
+  const list = page.getByRole('listbox', { name: 'Products' })
+  await list.getByRole('button', { name: new RegExp(`Tape ${tag}.*family`) }).click()
+  await expect(list.getByText(`Tape ${tag} Red`)).toBeVisible()
+  await list.getByRole('button', { name: new RegExp(`Tape ${tag} Blue`) }).click()
+  await expect(list.getByRole('option', { selected: true })).toContainText(`Tape ${tag} Blue`)
+  // The maker's one barcode for every colour: scanning it asks which one.
+  await find.fill(code)
+  await find.press('Enter')
+  await expect(list.getByText(`Which Tape ${tag}?`)).toBeVisible()
+  await find.press('Escape')
+  await expect(list.getByText(`Which Tape ${tag}?`)).toHaveCount(0)
+})

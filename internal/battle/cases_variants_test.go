@@ -131,6 +131,17 @@ func TestVAR9_FamilyBarcodeOneOwner(t *testing.T) {
 	s.must(t, s.admin.Do("PUT", fmt.Sprintf("/api/v1/admin/families/%d", f.ID), body, nil))
 	s.mustRefuse(t, "a product barcode that is a family's",
 		s.admin.Do("POST", fmt.Sprintf("/api/v1/admin/products/%d/barcodes", f.Variants[0].ProductID), map[string]any{"barcode": "FAM-1", "source": "form"}, nil))
+	// The code typed or scanned into a search that knows families finds the family.
+	var page struct {
+		Items []struct {
+			ID       int64
+			IsFamily bool
+		}
+	}
+	s.must(t, s.till1.Do("GET", "/api/v1/till/products?search=FAM-1&families=1", nil, &page))
+	if len(page.Items) == 0 || !page.Items[0].IsFamily || page.Items[0].ID != -f.ID {
+		t.Fatalf("VAR-9: searching the family barcode found %+v", page.Items)
+	}
 	s.audit(t)
 }
 

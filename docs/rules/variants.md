@@ -81,7 +81,8 @@ Columns: **Do** · **Names** (variant names, what sales keep) · **Prices** · *
   every rule of areas 1–7 holds for a variant as for any product. *ledgercheck, machine.*
 - **VAR-9** A family may have a barcode. One code belongs to one owner: a family barcode can't equal any product's
   barcode or extra barcode, and the other way round (refused with why, both ways, even when two saves race).
-  Scanning it opens the picker at the till and the grid on a bill. *example, ledgercheck.*
+  Scanning it — or typing it in any search that knows families — opens the picker at the till, the grid on a bill, and
+  the family's variants on a counter tab (write-off, labels). *example, ledgercheck.*
 - **VAR-10** Adding a level asks which value the existing variants take; they get it and are renamed. No stock or
   history moves. *example.*
 - **VAR-11** Removing a level is allowed only when every parent has a single value there; the variants drop that value

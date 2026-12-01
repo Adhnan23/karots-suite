@@ -25,8 +25,8 @@ User hand-tested steps 1–5 (making, editing, own price, Make a family); 6–10
 360px) not reported yet. Dev `suite_db` has test families Atlas whiteboard marker (user's), Phone case and Tape (mine).
 Full `make test-all` on 3b265a11: Go + check-core green; 2 Vitest + 8 Playwright failed **under load** (a typecheck ran
 beside it) and all pass rerun (whole spec files — combos' till test needs the one before it). **Done 2026-12-01 later:** families fold on Stock, Batches, count sheet, Inventory, Top products, Reorder / Low stock
-(+ its print) and print as one block on PO / GRN (`families.Of`, `TestVAR20_FamilyOfProducts`). **Left:** counter find
-(a family result opens the picker / grid); Pocket offline
+(+ its print) and print as one block on PO / GRN (`families.Of`, `TestVAR20_FamilyOfProducts`). Counter find (write-off, labels): a family opens
+to its variants; the family barcode is found by every search that knows families (VAR-9). **Left:** Pocket offline
 picker (Pocket-only: families into its copy; a phone lists variants as products meanwhile), `make mutate` on
 families, `make docs-shots` (spec has the 3 family shots), coverage map, a clean `make test-all` before any Release.
 Then Onboard / Shelf, then Food stage 2.

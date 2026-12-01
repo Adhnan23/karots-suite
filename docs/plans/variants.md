@@ -131,8 +131,8 @@ family barcode → grid), receive line price prompt ("for the whole family or on
 toast), `PurchaseDocs.tsx` (family block), `reorder/ReorderBlock.tsx` (family expandable; add to order fills grid).
 - [ ] Vitest: grid makes one line per qty > 0; three levels → tabs for level 1. e2e: a bill for Shoe X via the grid;
   receive with a new price asks and "whole family" moves every following variant. Commit.
-- [ ] Counter find (`features/counter/ProductFind`, write-offs, supplier returns, labels): a family result opens the
-  picker / grid instead of adding the family. Commit.
+- [x] Counter find (`features/counter/ProductFind`, write-offs, labels): a family result opens to its variants; supplier
+  returns' ProductPicker lists variants by name. Commit.
 
 ### ✅ Task 8 (Products, Stock, Batches, count sheet, Inventory, Top products via `families/group.tsx`; Reorder / Low stock via `blocks.ts`; Labels picks one product — nothing to fold): Lists — expandable family rows
 

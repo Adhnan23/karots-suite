@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"karots-suite/internal/features/sales"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -266,7 +267,16 @@ func (h *handlers) TillProducts(c echo.Context) error {
 	items := h.withPacks(ctx, tillProducts(rows))
 	// A caller that knows families (the Sell screen, buying lines) gets them folded (VAR-18).
 	if c.QueryParam("families") == "1" {
-		if items, err = h.fillFamilies(ctx, foldFamilies(items, values, q.Search)); err != nil {
+		folded := foldFamilies(items, values, q.Search)
+		// The family's own barcode, typed or scanned, finds the family first (VAR-9).
+		fid, err := h.t.families.ByBarcode(ctx, strings.TrimSpace(q.Search))
+		if err != nil {
+			return err
+		}
+		if fid > 0 && !slices.ContainsFunc(folded, func(p TillProduct) bool { return p.ID == -fid }) {
+			folded = append([]TillProduct{{ID: -fid, FamilyID: fid, IsFamily: true, Badges: []string{}, Packs: []TillPack{}}}, folded...)
+		}
+		if items, err = h.fillFamilies(ctx, folded); err != nil {
 			return err
 		}
 	}
