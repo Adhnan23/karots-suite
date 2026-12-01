@@ -32,6 +32,7 @@ func TestBattlePowerCut(t *testing.T) {
 	s.must(t, sqlxExec(context.Background(), s.db, `UPDATE users SET can_handle_suppliers = true`)) // counter expenses
 	stk := s.stockForCuts(t)
 	buy := s.buyingForCuts(t, safe)
+	fam, sizes := s.familyForCuts(t)
 	bin := serverBinary(t)
 	cuts := max(steps()/200, 10)
 	for cut := 0; cut < cuts; cut++ {
@@ -43,8 +44,12 @@ func TestBattlePowerCut(t *testing.T) {
 		var wg sync.WaitGroup
 		stop := make(chan struct{})
 		admin := httpClient(t, srv.url, "0770000001")
-		for w := 0; w < 6; w++ {
+		for w := 0; w < 7; w++ {
 			wg.Add(1)
+			if w == 6 { // variants: the family renamed, re-priced, sizes and levels added and dropped
+				go func() { defer wg.Done(); s.busyFamily(admin, fam, sizes, stop) }()
+				continue
+			}
 			if w == 5 { // area 5: deliveries, supplier payments, refunds and goods sent back
 				go func() { defer wg.Done(); buy.busy(admin, stop) }()
 				continue
@@ -82,7 +87,11 @@ func TestBattlePowerCut(t *testing.T) {
 	var buys, pays int
 	s.must(t, s.db.Get(&buys, `SELECT count(*) FROM purchases`))
 	s.must(t, s.db.Get(&pays, `SELECT count(*) FROM supplier_payments`))
-	t.Logf("%d power cuts, %d sales, %d stock moves, %d deliveries and %d supplier payments survived", cuts, n, moves, buys, pays)
+	var fname string
+	var variants, levels int
+	s.must(t, s.db.QueryRow(`SELECT name, (SELECT count(*) FROM products WHERE family_id = f.id), (SELECT count(*) FROM family_levels WHERE family_id = f.id)
+		FROM product_families f WHERE id = $1`, fam).Scan(&fname, &variants, &levels))
+	t.Logf("%d power cuts, %d sales, %d stock moves, %d deliveries and %d supplier payments survived; the family is %q, %d variants on %d levels", cuts, n, moves, buys, pays, fname, variants, levels)
 }
 
 // busyMoney moves cash in and out of the drawer, pays expenses from it and
