@@ -31,8 +31,10 @@ families as the till does, online and off (its own `families` part, PKT-17). Lab
 Onboard / Shelf make and change families too (VAR-24 opens the family routes to Shelf; Flutter repo `ef28510`,
 `40921cc`: New / Edit family, folded list, locked variant page, Quick add family barcode, live test). Needs a Suite
 Release for Shelf to reach them (an older Suite: the apps simply show no families).
-**Left:** `make mutate` on
-families, `make docs-shots` (spec has the 3 family shots), coverage map, a clean `make test-all` before any Release.
+**Mutants (2026-12-01):** families 220 → 175 caught, 36 don't build, 9 equivalent (positions, the key's
+separator, a stable sort, the price-column bound, `touch`'s second statement); new `edges_db_test.go` closed 33 gaps
+(limits, 500 variants, barcode conflict, reprice stock, remove-level / skips refusals, preview changes, tiles).
+**Left:** `make docs-shots` (spec has the 3 family shots), coverage map, a clean `make test-all` before any Release.
 Then Onboard / Shelf, then Food stage 2.
 
 ## Before (2026-11-30)
