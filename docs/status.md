@@ -7,18 +7,22 @@ battle report). The catalogue and the Onboard / Shelf apps keep their own detail
 ## Now (2026-12-01)
 
 **IN PROGRESS 2026-12-01 — product variants / families (not released).** Spec `docs/specs/variants.md`, plan
-`docs/plans/variants.md` (ticks show what's done), rules `docs/rules/variants.md` (VAR-1–23, new area). Built: families
-schema (00049) + **the database keeps every variant following its family** (00050 triggers: names, shared fields both
-ways, a price / picture written on a variant = its own), `internal/features/families` (create any number of levels with
-per-parent own values, edit, add / remove levels and values, Make a family from products with a preview, Leave, own
-price / picture), admin API + screens (New family, edit live, Make a family, variant form locked, Products folds a family
-— `DataList` `group`), till (family card + picker one level at a time, search folds unless narrowed to ≤3, family
-barcode; `families=1` opt-in on search / barcode), buying lines (quantity grid, "whole family or only this one" on a new
-price, `purchase_items.price_for`), products sheet (family + options columns, round trip), backup round trip, and a
-pre-existing fix: warranty cover on month ends. **Left:** Pocket offline picker (Pocket-only: families into its copy),
-PO / GRN print block, reorder add-to-order grid, counter find, folding on Stock / Low stock / Batches / count / Labels /
-reports, VAR-23 power cut, a random-days machine, `make mutate`, guide + screenshots + a Demo Room family, full
-`make test-all`. Then Onboard / Shelf, then Food stage 2.
+`docs/plans/variants.md`, rules `docs/rules/variants.md` (VAR-1–23, new area). **Built and proven:** schema (00049) and
+**the database keeps every variant following its family** (00050 triggers: names, shared fields both ways, a price /
+picture written on a variant = its own — never add per-writer guards); `internal/features/families`; admin API + screens
+(New family with any levels and per-parent own values, edit live, Make a family with a preview, the variant's form
+locked + own price / picture + Leave, Products folds a family via `DataList` `group`); till (family card + picker one
+level at a time, search folds unless narrowed to ≤3, family barcode — only with `families=1` on search / barcode, so
+other screens get plain variants); buying lines (quantity grid, "whole family or only this one" → `purchase_items.price_for`);
+products sheet (family + options columns, round trip); backup round trip; Demo Room phone shop's silicone back cover is a
+family; guide section; e2e `variants-admin.spec.ts`; battle cases + `TestBattleFamilies` (3,000 steps clean) + power cuts
+with a family worker (VAR-23). Pre-existing fix on the way: warranty cover on month ends (31 May + 6 months = 30 Nov).
+Full `make test-all` on 3b265a11: Go + check-core green; 2 Vitest + 8 Playwright failed **under load** (a typecheck ran
+beside it) and all pass rerun (whole spec files — combos' till test needs the one before it). **Left:** Pocket offline
+picker (Pocket-only: families into its copy; a phone lists variants as products meanwhile), PO / GRN print block,
+reorder add-to-order grid, folding on Stock / Low stock / Batches / count / Labels / reports, `make mutate` on
+families, `make docs-shots` (spec has the 3 family shots), coverage map, a clean `make test-all` before any Release.
+Then Onboard / Shelf, then Food stage 2.
 
 ## Before (2026-11-30)
 

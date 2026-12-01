@@ -134,21 +134,21 @@ toast), `PurchaseDocs.tsx` (family block), `reorder/ReorderBlock.tsx` (family ex
 - [ ] Counter find (`features/counter/ProductFind`, write-offs, supplier returns, labels): a family result opens the
   picker / grid instead of adding the family. Commit.
 
-### Task 8: Lists — expandable family rows
+### Task 8 (Products done via DataList group; LEFT: Stock, Low stock, Batches, count, Labels, reports): Lists — expandable family rows
 
 **Files:** Modify `web/src/components/admin/DataList.tsx` (`groupBy?: (row) => {key,label,summary} | null`, rows of
 a group fold under one expandable header, table + cards); apply on Products, Stock, Low stock, Batches, stock count,
 Labels, counter tabs; reports with a product breakdown roll a family up (sales, profit, stock) with variants inside.
 - [ ] Vitest for DataList grouping; e2e at 360 px on Products and a report. Commit.
 
-### Task 9: Sheets — export / import / count sheets
+### ✅ Task 9: Sheets — export / import / count sheets
 
 **Files:** Modify `internal/api/admin_import_products.go`, products export, count sheet (`products/countsheet.go`).
 Columns `Family` and `Options` ("Model: S22 | Colour: Black"). Import: rows sharing a Family make / extend it
 (levels from the Options keys in first-seen order). IMP rules extended in `docs/rules/stock.md` / `variants.md`.
 - [ ] Battle `cases_import_test.go`: export → import into a fresh shop round-trips families exactly. Commit.
 
-### Task 10: Random days, docs, proof
+### Task 10 (machine, power cuts, guide, Demo Room, shot spec done; LEFT: mutate, docs-shots, coverage map, clean test-all): Random days, docs, proof
 
 - [ ] Family actions (create, group, rename, price, leave, receive by grid, sell via picker) in a battle machine;
   `make battle`; `make mutate` on `internal/features/families` → close gaps.
