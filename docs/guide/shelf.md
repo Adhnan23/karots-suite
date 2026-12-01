@@ -11,7 +11,10 @@ into Karots Suite one at a time:
   shop's PC and pick the product, and its name, unit and the shop's own fields fill in (on the shop's Wi-Fi; a shop
   without the Catalogue is told it needs it),
 - set the category, unit, supplier, cost and selling prices, packs, and the stock already on the
-  shelf (with its batches and expiry dates).
+  shelf (with its batches and expiry dates),
+- make a **family** of sizes, colours or models (**New family**, on the shop's Wi-Fi) and add to it later
+  (**Edit family**): the same [Families](stock.md#families-sizes-colours-models) as on the PC. Scanning a family's
+  own barcode asks which one; a variant's page says whose it is.
 
 Several people can work at once. Everything goes straight into the shop, under each person's
 own name in Activity.

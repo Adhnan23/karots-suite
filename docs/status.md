@@ -28,6 +28,9 @@ beside it) and all pass rerun (whole spec files — combos' till test needs the 
 (+ its print) and print as one block on PO / GRN (`families.Of`, `TestVAR20_FamilyOfProducts`). Counter find (write-off, labels): a family opens
 to its variants; the family barcode is found by every search that knows families (VAR-9). Pocket sells
 families as the till does, online and off (its own `families` part, PKT-17). Labels print a whole family's barcode.
+Onboard / Shelf make and change families too (VAR-24 opens the family routes to Shelf; Flutter repo `ef28510`,
+`40921cc`: New / Edit family, folded list, locked variant page, Quick add family barcode, live test). Needs a Suite
+Release for Shelf to reach them (an older Suite: the apps simply show no families).
 **Left:** `make mutate` on
 families, `make docs-shots` (spec has the 3 family shots), coverage map, a clean `make test-all` before any Release.
 Then Onboard / Shelf, then Food stage 2.
