@@ -9,7 +9,8 @@ import { INPUT } from '@/components/admin/fields'
 import { Button } from '@/components/ui/button'
 import { errMsg } from '@/features/till/api'
 import { cn } from '@/lib/utils'
-import { type Chip, ValueChips } from './ValueChips'
+import { named } from './levels'
+import { type ValueRow, ValueRows } from './ValueRows'
 
 /** An existing family's levels: each set of values saves on its own (new ones make
  * variants, a renamed one renames them, a removed one takes its variants out, VAR-12/13). */
@@ -28,27 +29,27 @@ export function LevelsLive({ family }: { family: FamilyDetail }) {
     <div className="flex flex-col gap-3">
       {family.levels.map((l, i) => {
         const up = i > 0 ? family.levels[i - 1].values : []
-        const ownBy = new Map<number, Chip[]>()
-        for (const v of l.values) if (v.parentId) ownBy.set(v.parentId, [...(ownBy.get(v.parentId) ?? []), { id: v.id, text: v.text }])
+        const ownBy = new Map<number, ValueRow[]>()
+        for (const v of l.values) if (v.parentId) ownBy.set(v.parentId, [...(ownBy.get(v.parentId) ?? []), { id: v.id, text: v.text, price: v.price }])
         const free = up.filter((p) => !ownBy.has(p.id))
         return (
           <fieldset key={l.id} className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-border p-3">
             <legend className="px-1 text-[12px] font-bold uppercase tracking-wide text-faint">{l.name}</legend>
-            <SetEditor key={`s${l.id}-${shared(l).map((c) => c.text).join()}`} label={`${l.name} values`} initial={shared(l)}
+            <SetEditor key={`s${l.id}-${JSON.stringify(shared(l))}`} price="price" label={`${l.name} values`} initial={shared(l)}
               save={(values) => call(`/levels/${l.id}/values`, { method: 'PUT', json: { parentId: 0, values } }, `${l.name} saved`)} />
             {[...ownBy].map(([pid, items]) => {
               const parent = up.find((p) => p.id === pid)?.text ?? ''
               return (
                 <div key={pid} className="flex flex-col gap-1 pl-3">
                   <span className="text-[13px] font-semibold text-muted-foreground">Only for {parent}</span>
-                  <SetEditor key={items.map((c) => c.text).join()} label={`${l.name} values for ${parent}`} initial={items}
+                  <SetEditor key={JSON.stringify(items)} price="price" label={`${l.name} values for ${parent}`} initial={items}
                     save={(values) => call(`/levels/${l.id}/values`, { method: 'PUT', json: { parentId: pid, values } }, `${parent} saved`)}
                     reset={() => call(`/levels/${l.id}/values`, { method: 'PUT', json: { parentId: pid, values: [] } }, `${parent} uses the shared ${l.name.toLowerCase()} again`)} />
                 </div>
               )
             })}
             {i > 0 && free.length > 0 && <OwnFor level={l} parents={free} onAdd={(pid, text) =>
-              call(`/levels/${l.id}/values`, { method: 'PUT', json: { parentId: pid, values: [{ id: 0, text }] } }, 'Saved')} />}
+              call(`/levels/${l.id}/values`, { method: 'PUT', json: { parentId: pid, values: [{ id: 0, text, price: '' }] } }, 'Saved')} />}
             {family.levels.length > 1 && (
               <ConfirmButton plain className="h-8 self-end px-2 text-[12px]" label={`Remove ${l.name}`} title={`Remove ${l.name}?`} confirm="Remove"
                 body="Only when every one above has a single value here. The variants keep their stock; their names lose this value."
@@ -62,23 +63,23 @@ export function LevelsLive({ family }: { family: FamilyDetail }) {
   )
 }
 
-const shared = (l: FamilyLevel): Chip[] => l.values.filter((v) => !v.parentId).map((v) => ({ id: v.id, text: v.text }))
+const shared = (l: FamilyLevel): ValueRow[] => l.values.filter((v) => !v.parentId).map((v) => ({ id: v.id, text: v.text, price: v.price }))
 
-function SetEditor({ label, initial, save, reset }: { label: string; initial: Chip[]; save: (v: Chip[]) => Promise<unknown>; reset?: () => Promise<unknown> }) {
+function SetEditor({ label, initial, save, reset, price }: { label: string; initial: ValueRow[]; save: (v: ValueRow[]) => Promise<unknown>; reset?: () => Promise<unknown>; price: string }) {
   const [items, setItems] = useState(initial)
   const [busy, setBusy] = useState(false)
-  const changed = JSON.stringify(items) !== JSON.stringify(initial)
-  const gone = initial.filter((c) => !items.some((x) => x.id === c.id)).length
+  const changed = JSON.stringify(named(items)) !== JSON.stringify(initial)
+  const gone = initial.filter((c) => !named(items).some((x) => x.id === c.id)).length
   const run = (p: Promise<unknown>) => { setBusy(true); p.catch((e) => toast.error(errMsg(e))).finally(() => setBusy(false)) }
   return (
     <div className="flex flex-col gap-1.5">
-      <ValueChips label={label} items={items} onChange={setItems} />
+      <ValueRows label={label} rows={items} onChange={setItems} pricePlaceholder={price} />
       {(changed || reset) && (
         <div className="flex flex-wrap items-center justify-end gap-2 text-[12px] text-faint">
           {gone > 0 && <span className="mr-auto text-warning">{gone} removed: those variants leave the family (kept as products)</span>}
           {reset && !changed && <Button type="button" variant="ghost" disabled={busy} className="h-8 px-2 text-[12px]" onClick={() => run(reset())}>Use the shared ones</Button>}
           {changed && <Button type="button" variant="ghost" className="h-8 px-2 text-[12px]" onClick={() => setItems(initial)}>Undo</Button>}
-          {changed && <Button type="button" disabled={busy || !items.length} className="h-8 px-3 text-[12px] font-bold" onClick={() => run(save(items))}>Save</Button>}
+          {changed && <Button type="button" disabled={busy || !named(items).length} className="h-8 px-3 text-[12px] font-bold" onClick={() => run(save(named(items)))}>Save</Button>}
         </div>
       )}
     </div>

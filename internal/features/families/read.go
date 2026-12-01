@@ -36,7 +36,7 @@ func load(ctx context.Context, q sqlx.QueryerContext, id int64) (*Family, error)
 		Level int64 `db:"level_id"`
 	}
 	if err := sqlx.SelectContext(ctx, q, &vals, `
-		SELECT v.id, COALESCE(v.parent_value_id, 0) AS parent, v.value AS text, v.position, v.level_id
+		SELECT v.id, COALESCE(v.parent_value_id, 0) AS parent, v.value AS text, v.position, v.selling_price, v.level_id
 		FROM family_values v JOIN family_levels l ON l.id = v.level_id
 		WHERE l.family_id = $1 ORDER BY v.position, v.id`, id); err != nil {
 		return nil, err

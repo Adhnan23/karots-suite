@@ -92,8 +92,9 @@ func (s *Service) RemoveLevel(ctx context.Context, id, levelID int64) error {
 
 // ValueEdit is one value in a set: ID 0 = new; a kept ID with new text renames it.
 type ValueEdit struct {
-	ID   int64
-	Text string
+	ID    int64
+	Text  string
+	Price string // its own selling price, "" = none (VAR-5)
 }
 
 // SetValues saves one set of values: a level's shared values (parent nil) or one
@@ -115,11 +116,11 @@ func (s *Service) SetValues(ctx context.Context, id, levelID int64, parent *int6
 		if lvl == nil {
 			return apperr.NotFound("level")
 		}
-		texts := make([]string, len(edits))
+		texts, prices := make([]string, len(edits)), make([]string, len(edits))
 		for i, e := range edits {
-			texts[i] = e.Text
+			texts[i], prices[i] = e.Text, e.Price
 		}
-		clean, err := checkValues(lvl.Name, texts)
+		clean, priced, err := pricedValues(lvl.Name, texts, prices)
 		if err != nil {
 			return err
 		}
@@ -161,10 +162,10 @@ func (s *Service) SetValues(ctx context.Context, id, levelID int64, parent *int6
 		}
 		for i, e := range edits {
 			if e.ID != 0 {
-				_, err = tx.ExecContext(ctx, `UPDATE family_values SET value = $2, position = $3 WHERE id = $1`, e.ID, clean[i], i+1)
+				_, err = tx.ExecContext(ctx, `UPDATE family_values SET value = $2, position = $3, selling_price = $4 WHERE id = $1`, e.ID, clean[i], i+1, priced[i])
 			} else {
-				_, err = tx.ExecContext(ctx, `INSERT INTO family_values (level_id, parent_value_id, position, value) VALUES ($1, $2, $3, $4)`,
-					levelID, parent, i+1, clean[i])
+				_, err = tx.ExecContext(ctx, `INSERT INTO family_values (level_id, parent_value_id, position, value, selling_price) VALUES ($1, $2, $3, $4, $5)`,
+					levelID, parent, i+1, clean[i], priced[i])
 			}
 			if err != nil {
 				return err

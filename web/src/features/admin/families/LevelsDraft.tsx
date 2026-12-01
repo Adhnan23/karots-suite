@@ -1,23 +1,28 @@
 import { Plus, X } from 'lucide-react'
 import { INPUT } from '@/components/admin/fields'
 import { Button } from '@/components/ui/button'
+import { money } from '@/lib/money'
 import { cn } from '@/lib/utils'
-import type { DraftLevel } from './levels'
-import { ValueChips } from './ValueChips'
+import { comboPrice, type DraftLevel, type DraftValue } from './levels'
+import { ValueRows } from './ValueRows'
 
-const chips = (vs: string[]) => vs.map((text) => ({ id: 0, text }))
-const texts = (cs: { text: string }[]) => cs.map((c) => c.text)
+const rows = (vs: DraftValue[]) => vs.map((v) => ({ id: 0, ...v }))
+const vals = (rs: { text: string; price: string }[]) => rs.map(({ text, price }) => ({ text, price }))
 
 /** The levels of a new family: starts with one, + Add level for more (any number).
- * A level after the first can give one parent its own values (iPhone 14 → Gold, Pink). */
+ * Each value may carry a price (size L = 180, VAR-5). A level after the first can
+ * give one parent its own values (iPhone 14 → Gold, Pink). */
 export function LevelsDraft({ levels, onChange }: { levels: DraftLevel[]; onChange: (l: DraftLevel[]) => void }) {
   const set = (i: number, patch: Partial<DraftLevel>) => onChange(levels.map((l, j) => (j === i ? { ...l, ...patch } : l)))
+  const placeholder = 'price'
   return (
     <div className="flex flex-col gap-3">
       {levels.map((l, i) => {
         // The parents one level up: every value a parent there can be.
-        const parents = i === 0 ? [] : [...new Set(levels[i - 1].values.concat(levels[i - 1].own.flatMap((o) => o.values)))]
+        const up = i === 0 ? [] : [...levels[i - 1].values, ...levels[i - 1].own.flatMap((o) => o.values)]
+        const parents = [...new Set(up.map((v) => v.text.trim()).filter(Boolean))]
         const free = parents.filter((p) => !l.own.some((o) => o.parent === p))
+        const name = l.name.trim() || `Level ${i + 1}`
         return (
           <fieldset key={i} className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-border p-3">
             <legend className="px-1 text-[12px] font-bold uppercase tracking-wide text-faint">Level {i + 1}</legend>
@@ -30,20 +35,20 @@ export function LevelsDraft({ levels, onChange }: { levels: DraftLevel[]; onChan
                 </Button>
               )}
             </div>
-            <ValueChips label={`${l.name || `Level ${i + 1}`} values`} items={chips(l.values)} onChange={(c) => set(i, { values: texts(c) })}
-              placeholder={i === 0 ? 'e.g. S, M, L — Enter after each' : 'Values every one above has'} />
+            <span className="flex justify-between px-1 text-[11.5px] font-semibold text-faint"><span>Values</span><span className="mr-10">Price (optional)</span></span>
+            <ValueRows label={`${name} values`} rows={rows(l.values)} onChange={(r) => set(i, { values: vals(r) })} pricePlaceholder={placeholder} />
             {l.own.map((o) => (
-              <div key={o.parent} className="flex flex-col gap-1 pl-3">
+              <div key={o.parent} className="flex flex-col gap-1.5 border-l-2 border-border pl-3">
                 <span className="flex items-center justify-between text-[13px] font-semibold text-muted-foreground">
                   Only for {o.parent}
                   <Button type="button" variant="ghost" className="h-8 px-2 text-[12px]" onClick={() => set(i, { own: l.own.filter((x) => x !== o) })}>Use the shared ones</Button>
                 </span>
-                <ValueChips label={`${l.name || 'Level'} values for ${o.parent}`} items={chips(o.values)}
-                  onChange={(c) => set(i, { own: l.own.map((x) => (x === o ? { ...x, values: texts(c) } : x)) })} />
+                <ValueRows label={`${name} values for ${o.parent}`} rows={rows(o.values)} pricePlaceholder={placeholder}
+                  onChange={(r) => set(i, { own: l.own.map((x) => (x === o ? { ...x, values: vals(r) } : x)) })} />
               </div>
             ))}
             {free.length > 0 && (
-              <label className="flex items-center gap-2 pl-3 text-[13px] text-faint">
+              <label className="flex items-center gap-2 text-[13px] text-faint">
                 Different values for
                 <select aria-label={`Own values at level ${i + 1}`} value="" className={cn(INPUT, 'h-9 w-auto appearance-auto text-[13px]')}
                   onChange={(e) => e.target.value && set(i, { own: [...l.own, { parent: e.target.value, values: [] }] })}>
@@ -62,15 +67,24 @@ export function LevelsDraft({ levels, onChange }: { levels: DraftLevel[]; onChan
   )
 }
 
-/** "→ 12 variants: Phone case S21 Black, …" under the levels. */
-export function VariantCount({ family, list }: { family: string; list: string[][] }) {
+/** Every variant the levels make, with the price each will sell at (VAR-5). */
+export function VariantsPreview({ family, list, price, sym }: { family: string; list: DraftValue[][]; price: string; sym: string }) {
   if (!list.length) return null
-  const names = list.map((c) => [family.trim() || '…', ...c].join(' '))
   return (
-    <p className="text-[13px] text-muted-foreground">
-      <b className="text-foreground">{list.length} variant{list.length > 1 ? 's' : ''}</b>: {names.slice(0, 6).join(', ')}{names.length > 6 && `, … ${names.at(-1)}`}
-      {list.length > 500 && <span className="block text-danger">More than 500 — split it into smaller families.</span>}
-    </p>
+    <div className="flex flex-col gap-1.5">
+      <h3 className="text-[12px] font-bold uppercase tracking-wide text-faint">{list.length} variant{list.length > 1 ? 's' : ''}</h3>
+      {list.length > 500 && <p className="text-[13px] text-danger">More than 500 — split it into smaller families.</p>}
+      <ul aria-label="Variants to make" className="max-h-64 divide-y divide-border overflow-auto rounded-[var(--radius-sm)] border border-border text-[14px]">
+        {list.slice(0, 500).map((c, i) => {
+          const p = comboPrice(c, price)
+          return (
+            <li key={i} className="flex items-center justify-between gap-3 px-3 py-1.5">
+              <span className="min-w-0 truncate">{[family.trim() || '…', ...c.map((v) => v.text.trim())].join(' ')}</span>
+              <b className="tabular-nums">{p ? money(sym, p) : <span className="font-normal text-warning">no price</span>}</b>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }
-

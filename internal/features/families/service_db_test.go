@@ -243,3 +243,55 @@ func TestVAR15_Leave(t *testing.T) {
 	}
 	ltest.Check(t, f.ctx, f.db)
 }
+
+// VAR-5 (user, 2026-12-01): sizes cost different — a value's price decides its
+// variants, the family price the rest, an own price beats both.
+func TestVAR5_ValuePrices(t *testing.T) {
+	f := newFx(t)
+	in := f.input("Atlas marker",
+		families.LevelInput{Name: "Size", Values: []string{"S", "M", "L"}, Prices: []string{"120", "", "180"}},
+		families.LevelInput{Name: "Colour", Values: []string{"Black", "Blue"}})
+	in.Selling = "150"
+	id, err := f.svc.Create(f.ctx, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	price := func(name string) string {
+		var p string
+		f.get(&p, `SELECT selling_price::text FROM products WHERE name = $1`, name)
+		return p
+	}
+	if price("Atlas marker S Blue") != "120.00" || price("Atlas marker M Black") != "150.00" || price("Atlas marker L Blue") != "180.00" {
+		t.Fatalf("VAR-5: S %s M %s L %s", price("Atlas marker S Blue"), price("Atlas marker M Black"), price("Atlas marker L Blue"))
+	}
+	ltest.Check(t, f.ctx, f.db)
+
+	// L goes up: every L moves; an L with its own price keeps it; the family price moves only M.
+	f.exec(`UPDATE products SET selling_price = 199 WHERE name = 'Atlas marker L Black'`)
+	fam, _ := f.svc.Get(f.ctx, id)
+	size := fam.Levels[0]
+	edits := []families.ValueEdit{}
+	for _, v := range size.Values {
+		p := map[string]string{"S": "120", "M": "", "L": "200"}[v.Text]
+		edits = append(edits, families.ValueEdit{ID: v.ID, Text: v.Text, Price: p})
+	}
+	if err := f.svc.SetValues(f.ctx, id, size.ID, nil, edits); err != nil {
+		t.Fatal(err)
+	}
+	in.Selling = "160"
+	in.Levels = nil
+	if err := f.svc.Update(f.ctx, id, in); err != nil {
+		t.Fatal(err)
+	}
+	if price("Atlas marker L Blue") != "200.00" || price("Atlas marker L Black") != "199.00" || price("Atlas marker M Blue") != "160.00" || price("Atlas marker S Black") != "120.00" {
+		t.Fatalf("VAR-5: L Blue %s, L Black (own) %s, M %s, S %s", price("Atlas marker L Blue"), price("Atlas marker L Black"), price("Atlas marker M Blue"), price("Atlas marker S Black"))
+	}
+	// A price written straight on a variant equal to its value's price isn't "own".
+	f.exec(`UPDATE products SET selling_price = 120 WHERE name = 'Atlas marker S Blue'`)
+	var own bool
+	f.get(&own, `SELECT own_price FROM products WHERE name = 'Atlas marker S Blue'`)
+	if own {
+		t.Fatal("VAR-5: its value's price made it own")
+	}
+	ltest.Check(t, f.ctx, f.db)
+}

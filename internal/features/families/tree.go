@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/shopspring/decimal"
 )
 
 // Level is one way the item differs (Model, Colour …), in Position order.
@@ -21,10 +23,11 @@ type Level struct {
 // Value is one choice at a level. Parent 0 = shared by every parent; otherwise it
 // is one of that parent value's own values (VAR-2).
 type Value struct {
-	ID       int64  `json:"id"`
-	Parent   int64  `json:"parent"`
-	Text     string `json:"text"`
-	Position int    `json:"position"`
+	ID       int64            `json:"id"`
+	Parent   int64            `json:"parent"`
+	Text     string           `json:"text"`
+	Position int              `json:"position"`
+	Price    *decimal.Decimal `json:"price" db:"selling_price"` // its own selling price (VAR-5), nil = none
 }
 
 // Combo is one value per level, in level order: one variant.

@@ -26,12 +26,14 @@ type FamilyRequest struct {
 type FamilyLevelRequest struct {
 	Name   string             `json:"name"`
 	Values []string           `json:"values"`
+	Prices []string           `json:"prices,omitempty" tstype:",optional"` // each value's own selling price, "" = none (VAR-5)
 	Own    []FamilyOwnRequest `json:"own,omitempty" tstype:",optional"`
 }
 
 type FamilyOwnRequest struct {
 	Parent string   `json:"parent"`
 	Values []string `json:"values"`
+	Prices []string `json:"prices,omitempty" tstype:",optional"`
 }
 
 type FamilyLevelAdd struct {
@@ -46,8 +48,9 @@ type FamilyValuesRequest struct {
 }
 
 type FamilyValueEdit struct {
-	ID   int64  `json:"id"` // 0 = new
-	Text string `json:"text"`
+	ID    int64  `json:"id"` // 0 = new
+	Text  string `json:"text"`
+	Price string `json:"price"` // its own selling price, "" = none (VAR-5)
 }
 
 // FamilyGroupRequest is Make a family from existing products (VAR-14).
@@ -120,6 +123,7 @@ type FamilyValue struct {
 	ID       int64  `json:"id"`
 	ParentID int64  `json:"parentId"` // 0 = shared
 	Text     string `json:"text"`
+	Price    string `json:"price"` // "" = sets no price
 }
 
 type FamilyVariant struct {

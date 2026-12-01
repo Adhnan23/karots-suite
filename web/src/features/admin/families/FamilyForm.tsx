@@ -17,7 +17,7 @@ import { configQuery, errMsg } from '@/features/till/api'
 import { money, num } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { combos, type DraftLevel } from './levels'
-import { LevelsDraft, VariantCount } from './LevelsDraft'
+import { LevelsDraft, VariantsPreview } from './LevelsDraft'
 import { LevelsLive } from './LevelsLive'
 import { familyQuery } from './queries'
 import { VariantsTable } from './VariantsTable'
@@ -60,9 +60,13 @@ function Form({ family, onClose, onOpenProduct, onMake }: { family?: FamilyDetai
   async function save() {
     const body: FamilyRequest = { ...f, unitId, costPrice: prices.cost, sellingPrice: prices.selling, repriceStock: priceChanged && f.repriceStock }
     if (!family) {
-      const bad = levels.findIndex((l) => !l.name.trim() || !l.values.length)
+      const named = (vs: { text: string; price: string }[]) => vs.filter((v) => v.text.trim())
+      const bad = levels.findIndex((l) => !l.name.trim() || !named(l.values).length)
       if (bad >= 0) return void toast.error(`Level ${bad + 1} needs a name and at least one value`)
-      body.levels = levels.map((l) => ({ name: l.name.trim(), values: l.values, own: l.own.filter((o) => o.values.length) }))
+      body.levels = levels.map((l) => ({
+        name: l.name.trim(), values: named(l.values).map((v) => v.text.trim()), prices: named(l.values).map((v) => v.price),
+        own: l.own.filter((o) => named(o.values).length).map((o) => ({ parent: o.parent, values: named(o.values).map((v) => v.text.trim()), prices: named(o.values).map((v) => v.price) })),
+      }))
     }
     setBusy(true)
     try {
@@ -114,7 +118,7 @@ function Form({ family, onClose, onOpenProduct, onMake }: { family?: FamilyDetai
         <legend className="px-1 text-[12px] font-bold uppercase tracking-wide text-faint">Family price</legend>
         <Field label="Cost" hint="Fills new variants"><input inputMode="decimal" aria-label="Cost" value={prices.cost} onChange={(e) => price('cost', e.target.value)} className={cn(INPUT, 'tabular-nums')} placeholder="0.00" /></Field>
         <Field label="Markup ×"><input inputMode="decimal" aria-label="Markup" value={prices.markup} onChange={(e) => price('markup', e.target.value)} className={cn(INPUT, 'tabular-nums')} placeholder="1.25" /></Field>
-        <Field label="Selling" hint={marginText(prices.cost, prices.selling)}><input inputMode="decimal" required aria-label="Selling" value={prices.selling} onChange={(e) => price('selling', e.target.value)} className={cn(INPUT, 'font-bold tabular-nums')} placeholder="0.00" /></Field>
+        <Field label="Selling" hint={marginText(prices.cost, prices.selling) || 'Values with their own price override it'}><input inputMode="decimal" aria-label="Selling" value={prices.selling} onChange={(e) => price('selling', e.target.value)} className={cn(INPUT, 'font-bold tabular-nums')} placeholder="0.00" /></Field>
         <Field label="Wholesale" hint="Optional"><input inputMode="decimal" aria-label="Wholesale" value={f.wholesalePrice} onChange={(e) => set({ wholesalePrice: e.target.value.replace(/[^\d.]/g, '') })} className={cn(INPUT, 'tabular-nums')} placeholder="—" /></Field>
       </fieldset>
       {family && priceChanged && (
@@ -138,7 +142,7 @@ function Form({ family, onClose, onOpenProduct, onMake }: { family?: FamilyDetai
         </Field>
       </div>
       <h3 className="mt-1 text-[12px] font-bold uppercase tracking-wide text-faint">{family ? 'Levels — each change saves at once' : 'Levels'}</h3>
-      {family ? <LevelsLive family={family} /> : <><LevelsDraft levels={levels} onChange={setLevels} /><VariantCount family={f.name} list={list} /></>}
+      {family ? <LevelsLive family={family} /> : <><LevelsDraft levels={levels} onChange={setLevels} /><VariantsPreview family={f.name} list={list} price={prices.selling} sym={sym} /></>}
       {family && <VariantsTable family={family} sym={sym} onOpen={onOpenProduct} />}
     </FormSheet>
   )

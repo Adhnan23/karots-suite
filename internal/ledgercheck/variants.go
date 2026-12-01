@@ -58,12 +58,16 @@ func init() {
 			   OR p.warranty_months <> f.warranty_months
 			   OR (NOT p.own_picture AND p.picture_url <> f.picture_url))`},
 
-		// VAR-5: a variant on the family price has the family's prices.
+		// VAR-5: a variant not on its own price has its last priced value's price, else
+		// the family's; wholesale the family's.
 		check{"VAR-5", `
-			SELECT 'product ' || p.id, format('price %s / %s, family %s / %s', p.selling_price, p.wholesale_price, f.selling_price, f.wholesale_price)
+			SELECT 'product ' || p.id, format('price %s / %s, should be %s / %s', p.selling_price, p.wholesale_price, COALESCE(vp.price, f.selling_price), f.wholesale_price)
 			FROM products p JOIN product_families f ON f.id = p.family_id
+			LEFT JOIN LATERAL (SELECT fv.selling_price AS price FROM product_variant_values v
+			    JOIN family_levels l ON l.id = v.level_id JOIN family_values fv ON fv.id = v.value_id
+			    WHERE v.product_id = p.id AND fv.selling_price IS NOT NULL ORDER BY l.position DESC LIMIT 1) vp ON true
 			WHERE p.merged_into_id IS NULL AND NOT p.own_price
-			  AND (p.selling_price <> f.selling_price OR p.wholesale_price <> f.wholesale_price)`},
+			  AND (p.selling_price <> COALESCE(vp.price, f.selling_price) OR p.wholesale_price <> f.wholesale_price)`},
 
 		// VAR-9: a family's barcode belongs to nothing else.
 		check{"VAR-9", `

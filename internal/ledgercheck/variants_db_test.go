@@ -38,6 +38,8 @@ func TestVariantRules(t *testing.T) {
 			`UPDATE products SET picture_url = '' WHERE id = $1`},
 		{"VAR-5", `UPDATE products SET selling_price = 1501 WHERE id = $1`,
 			`UPDATE products SET selling_price = 1500 WHERE id = $1`},
+		{"VAR-5", `UPDATE family_values SET selling_price = 1700 WHERE id = $6`,
+			`UPDATE family_values SET selling_price = NULL WHERE id = $6`},
 		{"VAR-9", `ALTER TABLE product_families DISABLE TRIGGER product_families_barcode_one_owner; UPDATE product_families SET barcode = 'B1' WHERE id = $4; ALTER TABLE product_families ENABLE TRIGGER product_families_barcode_one_owner`,
 			`UPDATE product_families SET barcode = NULL WHERE id = $4`},
 	}

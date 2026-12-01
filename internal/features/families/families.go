@@ -81,12 +81,14 @@ type Input struct {
 type LevelInput struct {
 	Name   string
 	Values []string
+	Prices []string // a value's own selling price, by position ("" = none, VAR-5)
 	Own    []OwnInput
 }
 
 type OwnInput struct {
 	Parent string
 	Values []string
+	Prices []string
 }
 
 type row struct {
@@ -152,4 +154,36 @@ func dupBarcode(err error) error {
 		return apperr.Conflict("that barcode is already on another product or family")
 	}
 	return err
+}
+
+// pricedValues checks a set (VAR-1) and reads its prices ("" or missing = none).
+func pricedValues(level string, vals, prices []string) ([]string, []*decimal.Decimal, error) {
+	var keep, ps []string
+	for i, v := range vals {
+		if strings.TrimSpace(v) == "" {
+			continue
+		}
+		keep = append(keep, v)
+		p := ""
+		if i < len(prices) {
+			p = prices[i]
+		}
+		ps = append(ps, p)
+	}
+	clean, err := checkValues(level, keep)
+	if err != nil {
+		return nil, nil, err
+	}
+	out := make([]*decimal.Decimal, len(clean))
+	for i, p := range ps {
+		if p = strings.TrimSpace(p); p == "" {
+			continue
+		}
+		d, err := money.Parse(p)
+		if err != nil || d.IsNegative() {
+			return nil, nil, apperr.Validation(level + ": " + clean[i] + "'s price isn't a number")
+		}
+		out[i] = &d
+	}
+	return clean, out, nil
 }

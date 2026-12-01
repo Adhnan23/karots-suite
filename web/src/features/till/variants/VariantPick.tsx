@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import type { TillVariant } from '@/api/types.gen'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { qtyText } from '@/lib/money'
+import { money, qtyText } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { Kbd } from '../bits'
+import { configQuery } from '../api'
 import { useAddProduct } from '../catalog/useAddProduct'
 import { useTillUi } from '../TillUi'
 import { choicesAt, skipSingles, tillFamilyQuery } from './pick'
@@ -15,6 +16,7 @@ export function VariantPick({ familyId, name }: { familyId: number; name: string
   const ui = useTillUi()
   const add = useAddProduct()
   const fam = useQuery(tillFamilyQuery(familyId)).data
+  const sym = useSuspenseQuery(configQuery).data.symbol
   const [picked, setPath] = useState<number[]>([])
   const pick = (v: TillVariant) => { ui.close(); add(v.product) }
   // Levels with one choice are skipped (VAR-18): the path shown is the picked one walked on.
@@ -61,6 +63,7 @@ export function VariantPick({ familyId, name }: { familyId: number; name: string
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-till-lead font-bold">{c.text}</span>
                   <small className={cn('tabular-nums', c.stock <= 0 ? 'text-danger' : 'text-faint')}>{c.stock <= 0 ? 'sold out' : `${qtyText(String(c.stock))} left`}</small>
+                  {c.variant && <b className="tabular-nums">{money(sym, c.variant.product.sellingPrice)}</b>}
                 </span>
               </button>
             </li>

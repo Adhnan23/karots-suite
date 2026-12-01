@@ -1601,11 +1601,13 @@ export interface FamilyRequest {
 export interface FamilyLevelRequest {
   name: string;
   values: string[];
+  prices?: string[]; // each value's own selling price, "" = none (VAR-5)
   own?: FamilyOwnRequest[];
 }
 export interface FamilyOwnRequest {
   parent: string;
   values: string[];
+  prices?: string[];
 }
 export interface FamilyLevelAdd {
   name: string;
@@ -1621,6 +1623,7 @@ export interface FamilyValuesRequest {
 export interface FamilyValueEdit {
   id: number /* int64 */; // 0 = new
   text: string;
+  price: string; // its own selling price, "" = none (VAR-5)
 }
 /**
  * FamilyGroupRequest is Make a family from existing products (VAR-14).
@@ -1686,6 +1689,7 @@ export interface FamilyValue {
   id: number /* int64 */;
   parentId: number /* int64 */; // 0 = shared
   text: string;
+  price: string; // "" = sets no price
 }
 export interface FamilyVariant {
   productId: number /* int64 */;

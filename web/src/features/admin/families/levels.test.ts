@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { combos, commonName, guessValues, type DraftLevel } from './levels'
+import { comboPrice, combos, commonName, guessValues, type DraftLevel, type DraftValue } from './levels'
 
-const name = (c: string[]) => ['Case', ...c].join(' ')
+const vs = (...t: string[]): DraftValue[] => t.map((text) => ({ text, price: '' }))
+
+const name = (c: DraftValue[]) => ['Case', ...c.map((v) => v.text)].join(' ')
 
 describe('combos (same cases as the server, families/tree_test.go)', () => {
   it('VAR-1/2: shared colours, except a parent with its own', () => {
     const levels: DraftLevel[] = [
-      { name: 'Model', values: ['S21', 'S22', 'S23', 'iPhone 14'], own: [] },
-      { name: 'Colour', values: ['Black', 'Blue', 'Red'], own: [{ parent: 'iphone 14', values: ['Black', 'Pink', 'Gold'] }] },
+      { name: 'Model', values: vs('S21', 'S22', 'S23', 'iPhone 14'), own: [] },
+      { name: 'Colour', values: vs('Black', 'Blue', 'Red'), own: [{ parent: 'iphone 14', values: vs('Black', 'Pink', 'Gold') }] },
     ]
     const got = combos(levels).map(name)
     expect(got).toHaveLength(12)
@@ -17,18 +19,28 @@ describe('combos (same cases as the server, families/tree_test.go)', () => {
   })
   it('three levels, an override at the second only', () => {
     const got = combos([
-      { name: 'For', values: ['Men', 'Kids'], own: [] },
-      { name: 'Colour', values: ['Black', 'White'], own: [] },
-      { name: 'Size', values: ['40', '41'], own: [{ parent: 'White', values: ['42'] }] },
+      { name: 'For', values: vs('Men', 'Kids'), own: [] },
+      { name: 'Colour', values: vs('Black', 'White'), own: [] },
+      { name: 'Size', values: vs('40', '41'), own: [{ parent: 'White', values: vs('42') }] },
     ]).map(name)
     expect(got).toEqual(['Case Men Black 40', 'Case Men Black 41', 'Case Men White 42', 'Case Kids Black 40', 'Case Kids Black 41', 'Case Kids White 42'])
   })
   it('an empty own set falls back to the shared values', () => {
-    expect(combos([{ name: 'A', values: ['x'], own: [] }, { name: 'B', values: ['1'], own: [{ parent: 'x', values: [] }] }])).toEqual([['x', '1']])
+    expect(combos([{ name: 'A', values: vs('x'), own: [] }, { name: 'B', values: vs('1'), own: [{ parent: 'x', values: vs() }] }]).map(name)).toEqual(['Case x 1'])
   })
   it('nothing without levels or values', () => {
     expect(combos([])).toEqual([])
-    expect(combos([{ name: 'A', values: [], own: [] }])).toEqual([])
+    expect(combos([{ name: 'A', values: vs(), own: [] }])).toEqual([])
+  })
+})
+
+describe('prices (VAR-5)', () => {
+  it('the last priced value wins, else the family price', () => {
+    const levels: DraftLevel[] = [
+      { name: 'Size', values: [{ text: 'S', price: '120' }, { text: 'M', price: '' }], own: [] },
+      { name: 'Colour', values: vs('Black'), own: [] },
+    ]
+    expect(combos(levels).map((c) => comboPrice(c, '150'))).toEqual(['120', '150'])
   })
 })
 

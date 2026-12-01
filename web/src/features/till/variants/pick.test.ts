@@ -3,9 +3,9 @@ import type { FamilyLevel, TillProduct, TillVariant } from '@/api/types.gen'
 import { choicesAt, skipSingles } from './pick'
 
 const levels: FamilyLevel[] = [
-  { id: 1, name: 'Model', position: 1, values: [{ id: 10, parentId: 0, text: 'S21' }, { id: 11, parentId: 0, text: 'iPhone' }] },
+  { id: 1, name: 'Model', position: 1, values: [{ id: 10, parentId: 0, text: 'S21', price: '' }, { id: 11, parentId: 0, text: 'iPhone', price: '' }] },
   { id: 2, name: 'Colour', position: 2, values: [
-    { id: 20, parentId: 0, text: 'Black' }, { id: 21, parentId: 0, text: 'Blue' }, { id: 30, parentId: 11, text: 'Gold' }] },
+    { id: 20, parentId: 0, text: 'Black', price: '' }, { id: 21, parentId: 0, text: 'Blue', price: '' }, { id: 30, parentId: 11, text: 'Gold', price: '' }] },
 ]
 const v = (ids: number[], stock: string): TillVariant => ({ valueIds: ids, product: { id: ids.join(''), stockQty: stock } as unknown as TillProduct })
 const variants = [v([10, 20], '2'), v([10, 21], '0'), v([11, 30], '1')]

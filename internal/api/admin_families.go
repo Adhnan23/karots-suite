@@ -38,9 +38,9 @@ func (h *handlers) familyInput(r FamilyRequest) (families.Input, error) {
 		in.SupplierID = &r.SupplierID
 	}
 	for _, l := range r.Levels {
-		li := families.LevelInput{Name: l.Name, Values: l.Values}
+		li := families.LevelInput{Name: l.Name, Values: l.Values, Prices: l.Prices}
 		for _, o := range l.Own {
-			li.Own = append(li.Own, families.OwnInput{Parent: o.Parent, Values: o.Values})
+			li.Own = append(li.Own, families.OwnInput{Parent: o.Parent, Values: o.Values, Prices: o.Prices})
 		}
 		in.Levels = append(in.Levels, li)
 	}
@@ -82,7 +82,11 @@ func (h *handlers) familyDetail(f *families.Family) FamilyDetail {
 	for _, l := range f.Levels {
 		fl := FamilyLevel{ID: l.ID, Name: l.Name, Position: l.Position, Values: []FamilyValue{}}
 		for _, v := range l.Values {
-			fl.Values = append(fl.Values, FamilyValue{ID: v.ID, ParentID: v.Parent, Text: v.Text})
+			price := ""
+			if v.Price != nil {
+				price = dec2(*v.Price)
+			}
+			fl.Values = append(fl.Values, FamilyValue{ID: v.ID, ParentID: v.Parent, Text: v.Text, Price: price})
 		}
 		d.Levels = append(d.Levels, fl)
 	}
@@ -188,7 +192,7 @@ func (h *handlers) AdminFamilyValues(c echo.Context) error {
 	}
 	edits := make([]families.ValueEdit, len(req.Values))
 	for i, v := range req.Values {
-		edits[i] = families.ValueEdit{ID: v.ID, Text: v.Text}
+		edits[i] = families.ValueEdit{ID: v.ID, Text: v.Text, Price: v.Price}
 	}
 	if err := h.t.families.SetValues(c.Request().Context(), id, lid, parent, edits); err != nil {
 		return err

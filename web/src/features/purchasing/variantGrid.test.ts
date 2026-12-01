@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FamilyLevel, TillProduct, TillVariant } from '@/api/types.gen'
 import { gridOf } from './variantGrid'
 
-const val = (id: number, text: string, parentId = 0) => ({ id, text, parentId })
+const val = (id: number, text: string, parentId = 0) => ({ id, text, parentId, price: '' })
 const v = (...ids: number[]): TillVariant => ({ valueIds: ids, product: { id: Number(ids.join('')) } as TillProduct })
 
 describe('buying grid (VAR-19)', () => {

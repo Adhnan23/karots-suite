@@ -7,6 +7,7 @@ import (
 
 	"github.com/jmoiron/sqlx"
 	"github.com/lib/pq"
+	"github.com/shopspring/decimal"
 
 	"karots-suite/internal/apperr"
 	appdb "karots-suite/internal/db"
@@ -64,7 +65,7 @@ func insertLevel(ctx context.Context, tx *sqlx.Tx, family int64, pos int, l Leve
 	if name == "" {
 		return nil, apperr.Validation("every level needs a name")
 	}
-	shared, err := checkValues(name, l.Values)
+	shared, sharedP, err := pricedValues(name, l.Values, l.Prices)
 	if err != nil {
 		return nil, err
 	}
@@ -74,22 +75,22 @@ func insertLevel(ctx context.Context, tx *sqlx.Tx, family int64, pos int, l Leve
 		return nil, err
 	}
 	var all []int64
-	add := func(parent *int64, vals []string) error {
+	add := func(parent *int64, vals []string, prices []*decimal.Decimal) error {
 		for i, v := range vals {
 			var vid int64
-			if err := tx.GetContext(ctx, &vid, `INSERT INTO family_values (level_id, parent_value_id, position, value)
-				VALUES ($1, $2, $3, $4) RETURNING id`, level, parent, i+1, v); err != nil {
+			if err := tx.GetContext(ctx, &vid, `INSERT INTO family_values (level_id, parent_value_id, position, value, selling_price)
+				VALUES ($1, $2, $3, $4, $5) RETURNING id`, level, parent, i+1, v, prices[i]); err != nil {
 				return err
 			}
 			all = append(all, vid)
 		}
 		return nil
 	}
-	if err := add(nil, shared); err != nil {
+	if err := add(nil, shared, sharedP); err != nil {
 		return nil, err
 	}
 	for _, o := range l.Own {
-		vals, err := checkValues(name, o.Values)
+		vals, prices, err := pricedValues(name, o.Values, o.Prices)
 		if err != nil {
 			return nil, err
 		}
@@ -102,7 +103,7 @@ func insertLevel(ctx context.Context, tx *sqlx.Tx, family int64, pos int, l Leve
 			return nil, apperr.Validation(name + ": there is no " + o.Parent + " one level up")
 		}
 		for _, p := range parents {
-			if err := add(&p, vals); err != nil {
+			if err := add(&p, vals, prices); err != nil {
 				return nil, err
 			}
 		}
