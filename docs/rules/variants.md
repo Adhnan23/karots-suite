@@ -124,3 +124,6 @@ Columns: **Do** · **Names** (variant names, what sales keep) · **Prices** · *
   *example.*
 - **VAR-23** Every family change is one transaction: a power cut or a refusal leaves the shop as before or as after,
   never half-renamed or half-priced. *example, machine.*
+- **VAR-24** Karots Shelf (a person with the tick) and Onboard make and change families as the back office does —
+  New family, Edit family (name, price, levels, values, a parent's own values), a variant's own price and Leave — through
+  the same routes and rules; nothing else of the back office opens to Shelf. *example.*

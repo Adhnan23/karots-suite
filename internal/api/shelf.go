@@ -61,6 +61,17 @@ var shelfCore = []string{
 	"GET /api/v1/admin/stock/lots/:id",
 	"POST /api/v1/admin/stock/batches/:id/expiry",
 	"POST /api/v1/admin/stock/batches/:id/price",
+	// Families (VAR-24): made and changed from Shelf as in the back office.
+	"GET /api/v1/admin/families",
+	"POST /api/v1/admin/families",
+	"GET /api/v1/admin/families/:id",
+	"PUT /api/v1/admin/families/:id",
+	"POST /api/v1/admin/families/:id/levels",
+	"DELETE /api/v1/admin/families/:id/levels/:lid",
+	"PUT /api/v1/admin/families/:id/levels/:lid/values",
+	"PUT /api/v1/admin/families/:id/levels/:lid/skips",
+	"POST /api/v1/admin/products/:id/leave-family",
+	"PUT /api/v1/admin/products/:id/family-own",
 }
 
 // shelfAllowed: Karots Shelf may call this route (core or a plugin's).

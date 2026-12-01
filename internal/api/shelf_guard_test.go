@@ -68,3 +68,34 @@ func TestShelfPluginRoutes(t *testing.T) {
 		t.Fatal("core list wrong")
 	}
 }
+
+// VAR-24: Karots Shelf makes and changes families through the back office's routes.
+func TestVAR24_ShelfMakesFamilies(t *testing.T) {
+	te := newTestEnv(t)
+	te.seedTill(t)
+	ph := te.shelfCashier(t, true)
+	ck := sessionCookie(t, te.shelf("dev-S", http.MethodPost, "/api/v1/auth/login", LoginRequest{Phone: ph, Pin: "1234", App: shelfApp}, nil))
+	var cat, unit int64
+	te.db.Get(&cat, `SELECT id FROM categories ORDER BY id LIMIT 1`) //nolint:errcheck
+	te.db.Get(&unit, `SELECT id FROM units ORDER BY id LIMIT 1`)     //nolint:errcheck
+	r := te.shelf("dev-S", http.MethodPost, "/api/v1/admin/families", map[string]any{"name": "T Shelf shirt", "categoryId": cat, "unitId": unit, "sellingPrice": "800",
+		"levels": []map[string]any{{"name": "Size", "values": []string{"S", "M"}}}}, ck)
+	if r.Code >= 300 {
+		t.Fatalf("Shelf New family: %d %s", r.Code, r.Body)
+	}
+	f := decode[FamilyDetail](t, r)
+	for _, c := range []struct {
+		method, path string
+		body         any
+	}{
+		{http.MethodGet, "/api/v1/admin/families", nil},
+		{http.MethodGet, fmt.Sprintf("/api/v1/admin/families/%d", f.ID), nil},
+		{http.MethodPut, fmt.Sprintf("/api/v1/admin/families/%d", f.ID), map[string]any{"name": "T Shelf shirts", "categoryId": cat, "unitId": unit, "sellingPrice": "900"}},
+		{http.MethodPost, fmt.Sprintf("/api/v1/admin/families/%d/levels", f.ID), map[string]any{"name": "Colour", "value": "Red"}},
+		{http.MethodPut, fmt.Sprintf("/api/v1/admin/products/%d/family-own", f.Variants[0].ProductID), map[string]any{"price": true}},
+	} {
+		if r := te.shelf("dev-S", c.method, c.path, c.body, ck); r.Code >= 300 {
+			t.Fatalf("Shelf %s %s: %d %s", c.method, c.path, r.Code, r.Body)
+		}
+	}
+}
