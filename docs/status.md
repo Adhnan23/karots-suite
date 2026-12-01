@@ -17,8 +17,15 @@ other screens get plain variants); buying lines (quantity grid, "whole family or
 products sheet (family + options columns, round trip); backup round trip; Demo Room phone shop's silicone back cover is a
 family; guide section; e2e `variants-admin.spec.ts`; battle cases + `TestBattleFamilies` (3,000 steps clean) + power cuts
 with a family worker (VAR-23). Pre-existing fix on the way: warranty cover on month ends (31 May + 6 months = 30 Nov).
+**After the user's hand test (2026-12-01, "everything works so far"):** a value carries its own price / wholesale / cost
+(00051–52; last priced level wins, own price beats it; cost only pre-fills); values are rows (cost, price, wholesale —
+wholesale follows Fields to show), empty boxes show in grey what they follow ("as Size", the parent's, the family's);
+a parent's own values ADD to the shared ones and ticks leave shared ones out (00053 `family_value_skips`, VAR-2).
+User hand-tested steps 1–5 (making, editing, own price, Make a family); 6–10 (till, buying, sheet, Fields to show,
+360px) not reported yet. Dev `suite_db` has test families Atlas whiteboard marker (user's), Phone case and Tape (mine).
 Full `make test-all` on 3b265a11: Go + check-core green; 2 Vitest + 8 Playwright failed **under load** (a typecheck ran
-beside it) and all pass rerun (whole spec files — combos' till test needs the one before it). **Left:** Pocket offline
+beside it) and all pass rerun (whole spec files — combos' till test needs the one before it). **Left (next session, in this order):** folding on Stock / Low stock / Batches / count / Labels / reports; PO / GRN print
+block + reorder add-to-order grid; Pocket offline
 picker (Pocket-only: families into its copy; a phone lists variants as products meanwhile), PO / GRN print block,
 reorder add-to-order grid, folding on Stock / Low stock / Batches / count / Labels / reports, `make mutate` on
 families, `make docs-shots` (spec has the 3 family shots), coverage map, a clean `make test-all` before any Release.
