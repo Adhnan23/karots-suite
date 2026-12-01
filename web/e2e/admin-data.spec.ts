@@ -69,6 +69,7 @@ test('data: a manager can’t reach Data; a bad file is refused and nothing is r
 })
 
 test('settings: save one card, the receipt preview follows; stock-take off hides its page; logo up and away', async ({ page }) => {
+  test.setTimeout(60_000) // a long screen walk: past 30 s on a busy full run (1 Dec), never a wrong result
   await signIn(page)
   await open(page, '/admin/printing')
   const shop = page.getByRole('region', { name: 'Receipt', exact: true })

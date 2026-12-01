@@ -83,6 +83,7 @@ test('system user duplicates, exports, imports, uses and deletes palettes', asyn
 })
 
 test('palette editor previews live, asks before dropping changes, and saves', async ({ page }) => {
+  test.setTimeout(60_000) // a long screen walk: past 30 s on a busy full run (1 Dec), never a wrong result
   await systemLogin(page)
   await page.addInitScript(() => localStorage.setItem('ks-mode', 'light'))
   await page.goto('/admin/system/appearance')
