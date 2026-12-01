@@ -28,14 +28,16 @@ const CHIP = 'rounded-pill border border-border px-3 py-1.5 text-[13px] font-sem
 export function LabelsTab() {
   const cfg = useSuspenseQuery(configQuery).data
   const [p, setP] = useState<TillProduct | null>(null)
+  const [fam, setFam] = useState<FamilyLabel | null>(null)
   const [kind, setKind] = useState<LabelKindKey>('price')
   const weighable = !!p && sellableByWeight(p)
   const kinds = weighable ? <KindSwitch kind={kind} set={setKind} /> : undefined
   return (
     <CounterPage flush aside={weighable && kind === 'weight'
       ? <WeightPanel title={p.name} onClear={() => setP(null)}>{kinds}<WeightDesigner key={p.id} p={p} sym={cfg.symbol} defSize={cfg.labelSize} /></WeightPanel>
-      : <Designer key={p?.id ?? 0} p={p} sym={cfg.symbol} defSize={cfg.labelSize} onClear={() => setP(null)} kinds={kinds} />}>
-      <ProductFind title="Labels" sym={cfg.symbol} picked={p?.id ?? null} onPick={setP} filter={(x) => !x.isService} />
+      : <Designer key={p?.id ?? `f${fam?.top ?? ''}`} p={p} sym={cfg.symbol} defSize={cfg.labelSize} onClear={() => { setP(null); setFam(null) }} kinds={kinds} start={fam ?? undefined} />}>
+      <ProductFind title="Labels" sym={cfg.symbol} picked={p?.id ?? null} onPick={(x) => { setFam(null); setP(x) }} filter={(x) => !x.isService}
+        onFamily={(f, vs) => { setP(null); setFam(familyLabel(f, vs.map((v) => v.sellingPrice), cfg.symbol)) }} />
     </CounterPage>
   )
 }
@@ -74,10 +76,21 @@ export function WeightPanel({ title, onClear, children }: { title: string; onCle
 
 /** The fields the designer reads — a till product or an admin product row both fit. */
 export type LabelProduct = Pick<TillProduct, 'id' | 'name' | 'barcode' | 'sellingPrice' | 'stockQty' | 'hasExpiry'>
+/** A whole family's label: its own barcode, its name and its variants' price — a range
+ * when they differ (VAR-9). */
+export type FamilyLabel = { code: string; top: string; bottom: string }
+export function familyLabel(f: Pick<TillProduct, 'name' | 'barcode'>, prices: string[], sym: string): FamilyLabel {
+  const n = prices.map(num)
+  const lo = Math.min(...n), hi = Math.max(...n)
+  return { code: f.barcode ?? '', top: f.name, bottom: !n.length ? '' : lo === hi ? money(sym, lo) : `${money(sym, lo)} – ${money(sym, hi)}` }
+}
 
 /** Pick the first / second text, count and size for a product (or a typed custom
  * barcode), preview, then print to the label printer or open a printable sheet. */
-export function Designer({ p, sym, defSize, onClear, kinds }: { p: LabelProduct | null; sym: string; defSize: string; onClear?: () => void; kinds?: ReactNode }) {
+export function Designer({ p, sym, defSize, onClear, kinds, start }: {
+  p: LabelProduct | null; sym: string; defSize: string; onClear?: () => void; kinds?: ReactNode
+  start?: FamilyLabel // a custom label filled in from a family (VAR-9)
+}) {
   const qc = useQueryClient()
   const fields = useQuery({
     queryKey: ['till', 'label-fields', p?.id], queryFn: () => api<DetailRow[]>(`/till/products/${p!.id}/label-fields`), enabled: !!p,
@@ -88,9 +101,9 @@ export function Designer({ p, sym, defSize, onClear, kinds }: { p: LabelProduct 
   const exp = useExpiry(p, topKey === 'expiry' || bottomKey === 'expiry')
   // Product labels pick a FIELD per line; custom labels type free text.
   const options = p ? slotOptions(p.name, money(sym, p.sellingPrice), fields, { shop, today: new Date().toLocaleDateString('en-CA'), expiry: exp.expiry }) : []
-  const [top, setTop] = useState('')
-  const [bottom, setBottom] = useState('')
-  const [code, setCode] = useState('')
+  const [top, setTop] = useState(start?.top ?? '')
+  const [bottom, setBottom] = useState(start?.bottom ?? '')
+  const [code, setCode] = useState(start?.code ?? '')
   const [format, setFormat] = useState('CODE128')
   const [barcode, setBarcode] = useState(p?.barcode ?? '')
   const [count, setCount] = useState(p ? labelCount(num(p.stockQty)) : 1)

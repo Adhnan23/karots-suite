@@ -7,17 +7,19 @@ import { money, qtyText } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { searchQuery } from '@/features/till/api'
 import { tillFamilyQuery } from '@/features/till/variants/pick'
+import { variantName } from '@/features/admin/families/group'
 import { FIELD } from '@/features/till/ui'
 import { PaneTitle } from './ui'
 
 /** Find a product: type or scan, ↑/↓ to move, Enter to pick. */
-export function ProductFind({ title, sym, picked, onPick, filter, onWeight }: {
+export function ProductFind({ title, sym, picked, onPick, filter, onWeight, onFamily }: {
   title: string
   sym: string
   picked: number | null
   onPick: (p: TillProduct) => void
   filter?: (p: TillProduct) => boolean
   onWeight?: (w: WeightCode) => void // a scanned weight sticker (LBL-8); without it the code is just searched
+  onFamily?: (family: TillProduct, variants: TillProduct[]) => void // an open family can be picked whole (a label for its own barcode)
 }) {
   const [q, setQ] = useState('')
   const [cur, setCur] = useState(0)
@@ -63,6 +65,7 @@ export function ProductFind({ title, sym, picked, onPick, filter, onWeight }: {
           <li className="flex items-center gap-2 px-3 pt-1 pb-1.5 text-[13px] text-muted-foreground">
             <button type="button" onClick={() => { setFam(null); setCur(0) }} className="font-semibold text-brand hover:underline">← All results</button>
             <span className="min-w-0 truncate">Which <b className="text-foreground">{fam.name}</b>?</span>
+            {onFamily && <button type="button" onClick={() => onFamily(fam, variants ?? [])} className="ml-auto flex-none rounded-pill border border-border px-2.5 py-1 font-semibold text-foreground hover:bg-muted">The whole family</button>}
           </li>
         )}
         {!q.trim() && !fam && <li className="m-auto p-8 text-center text-faint">Scan a barcode or type to find a product.</li>}
@@ -73,7 +76,7 @@ export function ProductFind({ title, sym, picked, onPick, filter, onWeight }: {
               className={cn('flex w-full items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-left',
                 picked === p.id ? 'bg-selected text-selected-foreground' : i === cur ? 'bg-muted' : 'hover:bg-muted')}>
               <span className="min-w-0 flex-1">
-                <b className="flex items-center gap-1.5 truncate text-[14px]">{p.name}{p.isFamily && <small className="rounded-pill bg-brand-soft px-1.5 text-[11px] font-semibold">family</small>}</b>
+                <b className="flex items-center gap-1.5 truncate text-[14px]">{fam ? variantName({ ...p, familyName: fam.name }) : p.name}{p.isFamily && <small className="rounded-pill bg-brand-soft px-1.5 text-[11px] font-semibold">family</small>}</b>
                 <small className="opacity-70 tabular-nums">{p.isFamily ? 'pick which one' : p.barcode || 'no barcode'} · {money(sym, p.sellingPrice)}</small>
               </span>
               <span className="text-[13px] font-semibold tabular-nums">{qtyText(p.stockQty)} {p.unitAbbr}</span>
