@@ -70,6 +70,7 @@ test.afterAll(async ({ browser }) => {
 })
 
 test('pick a style with a live preview; the next print uses it', async ({ page, browser }) => {
+  test.setTimeout(60_000) // eleven style pictures, a preview and two printed sales: past 30 s on a busy full run
   const m = await browser.newPage()
   await asManager(m)
   await autoPrint(m)
