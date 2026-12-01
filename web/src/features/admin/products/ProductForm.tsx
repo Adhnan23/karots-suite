@@ -27,6 +27,7 @@ import { barcodesQuery, packsQuery, productFormQuery, productQuery } from './que
 import { applyDefaults, CORE_FIELDS, filledCore, visible } from './formFields'
 import { FieldsSheet } from './FieldsSheet'
 import { PictureField } from './PictureField'
+import { VariantBanner } from '@/features/admin/families/VariantBanner'
 import { slots } from '@/plugins/slots'
 import { meQuery } from '@/api/session'
 import { defaultUnit } from '@/features/admin/units/defaultUnit'
@@ -46,16 +47,16 @@ const fromProduct = (p: AdminProduct, copy: boolean): ProductRequest => ({
 })
 
 /** Loads what the form edits (the product, or the one being duplicated), then shows it. */
-export function ProductForm({ editing, onEdit, onClose }: { editing: Editing; onEdit: (e: Editing) => void; onClose: () => void }) {
+export function ProductForm({ editing, onEdit, onClose, onFamily }: { editing: Editing; onEdit: (e: Editing) => void; onClose: () => void; onFamily?: (id: number) => void }) {
   const src = editing.id || editing.copyOf || 0
   const p = useQuery({ ...productQuery(src), enabled: src > 0 }).data
   const pf = useQuery(productFormQuery).data
   if ((src > 0 && !p) || !pf) return null
   // FORM-2: a new product starts at the shop's defaults; a copy starts from its source.
-  return <Form product={editing.id ? p : undefined} sourceId={editing.copyOf ?? 0} init={p ? fromProduct(p, !editing.id) : applyDefaults(blank, pf.defaults)} pf={pf} onEdit={onEdit} onClose={onClose} />
+  return <Form product={editing.id ? p : undefined} sourceId={editing.copyOf ?? 0} init={p ? fromProduct(p, !editing.id) : applyDefaults(blank, pf.defaults)} pf={pf} onEdit={onEdit} onClose={onClose} onFamily={onFamily} />
 }
 
-function Form({ product, sourceId, init, pf, onEdit, onClose }: { product?: AdminProduct; sourceId: number; init: ProductRequest; pf: ProductFormSettings; onEdit: (e: Editing) => void; onClose: () => void }) {
+function Form({ product, sourceId, init, pf, onEdit, onClose, onFamily }: { product?: AdminProduct; sourceId: number; init: ProductRequest; pf: ProductFormSettings; onEdit: (e: Editing) => void; onClose: () => void; onFamily?: (id: number) => void }) {
   const me = useQuery(meQuery).data
   const qc = useQueryClient()
   const sym = useSuspenseQuery(configQuery).data.symbol
@@ -75,6 +76,8 @@ function Form({ product, sourceId, init, pf, onEdit, onClose }: { product?: Admi
   const priceChanged = !!product && num(prices.selling) !== num(product.sellingPrice)
   const onHand = product ? num(product.stockQty) : 0
   const isCopy = !!init.dupSourceName
+  // A variant: the family decides the shared fields (VAR-4); its price only with Own price (VAR-5).
+  const variant = !!product?.familyId
   const svc = !!product?.isService // a service holds no stock: no supplier, reorder or serials
   const admin = me?.user.role === 'admin'
   const [fieldsOpen, setFieldsOpen] = useState(false)
@@ -153,27 +156,30 @@ function Form({ product, sourceId, init, pf, onEdit, onClose }: { product?: Admi
           Quick-added at the till{product.createdBy && ` by ${product.createdBy}`}. Set its real category, unit and cost — saving corrects the cost on the sales already made.
         </p>
       )}
+      {product && variant && <VariantBanner product={product} onFamily={onFamily && ((id) => { onClose(); onFamily(id) })} onLeft={onClose} />}
       <div className="grid gap-3 md:grid-cols-2">
         <Field className="md:col-start-1 md:row-start-1" label="Name" hint={isCopy && f.name.trim().toLowerCase() === init.dupSourceName.toLowerCase() ? <span className="text-warning">Change the name — a copy can't keep the original's.</span> : undefined}>
-          <input autoFocus required maxLength={150} name="prod-name" value={f.name} onChange={(e) => set({ name: e.target.value })} className={INPUT} />
+          <input autoFocus required readOnly={variant} maxLength={150} name="prod-name" value={f.name} onChange={(e) => set({ name: e.target.value })} className={INPUT} />
         </Field>
-        <div className="empty:hidden md:col-span-2 md:row-start-2">
+        {!variant && <div className="empty:hidden md:col-span-2 md:row-start-2">
           <ProductAssists name={f.name} barcode={f.barcode} where="form" onFill={({ name, unitId, categoryId }) => set({ ...(name && { name }), ...(unitId && { unitId }), ...(categoryId && { categoryId }) })} setExtras={setExtras} setSuggested={setSuggested} />
-        </div>
+        </div>}
         {show('local') && <Field className="md:col-start-2 md:row-start-1" label="Local name" hint="Optional — Sinhala / Tamil, printed on receipts.">
           <input name="prod-local" value={f.nameLocal} onChange={(e) => set({ nameLocal: e.target.value })} className={INPUT} />
         </Field>}
+        <fieldset disabled={variant} className="contents [&_:disabled]:opacity-60">
         <Field label="Category"><CategoryPicker label="Category" allowCreate value={f.categoryId} onChange={(categoryId) => set({ categoryId })} /></Field>
         <Field label="Unit">
           <select aria-label="Unit" value={unitId} onChange={(e) => set({ unitId: Number(e.target.value) })} className={cn(INPUT, 'appearance-auto')}>
             {units.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.abbreviation})</option>)}
           </select>
         </Field>
+        </fieldset>
         {show('picture') && <PictureField className="md:col-span-2" value={f.picture ?? ''} missing={!!product?.pictureMissing && f.picture === product.picture} onChange={(picture) => set({ picture })} />}
       </div>
 
-      <fieldset className="grid grid-cols-2 gap-3 rounded-[var(--radius-sm)] border border-border p-3 md:grid-cols-4">
-        <legend className="px-1 text-[12px] font-bold uppercase tracking-wide text-faint">Price</legend>
+      <fieldset disabled={variant && !product?.ownPrice} className="grid grid-cols-2 gap-3 rounded-[var(--radius-sm)] border border-border p-3 disabled:opacity-60 md:grid-cols-4">
+        <legend className="px-1 text-[12px] font-bold uppercase tracking-wide text-faint">{variant && !product?.ownPrice ? 'Price — the family\'s' : 'Price'}</legend>
         <Field label="Cost"><input inputMode="decimal" aria-label="Cost" value={prices.cost} onChange={(e) => price('cost', e.target.value)} className={cn(INPUT, 'tabular-nums')} placeholder="0.00" /></Field>
         <Field label="Markup ×"><input inputMode="decimal" aria-label="Markup" value={prices.markup} onChange={(e) => price('markup', e.target.value)} className={cn(INPUT, 'tabular-nums')} placeholder="1.25" /></Field>
         <Field label="Selling" hint={marginText(prices.cost, prices.selling)}><input inputMode="decimal" required aria-label="Selling" value={prices.selling} onChange={(e) => price('selling', e.target.value)} className={cn(INPUT, 'font-bold tabular-nums')} placeholder="0.00" /></Field>
@@ -191,12 +197,16 @@ function Form({ product, sourceId, init, pf, onEdit, onClose }: { product?: Admi
             <Button type="button" variant="outline" className="h-[var(--control-h)] gap-1.5 px-3" onClick={generate} disabled={!!f.barcode}><Wand2 size={15} /> Generate</Button>
           </div>
         </Field>
+        <fieldset disabled={variant} className="contents [&_:disabled]:opacity-60">
         {!svc && show('supplier') && <Field label="Preferred supplier" hint={!f.supplierId && product?.ruleSupplierName ? `${product.ruleSupplierName} by ${product.ruleSupplierWhy}, until its first order or delivery sets its own.` : undefined}><SupplierPick label="Preferred supplier" value={f.supplierId} onChange={(supplierId) => set({ supplierId })} /></Field>}
+        </fieldset>
         {!svc && show('reorder') && <ReorderLevel product={product} value={{ auto: f.reorderAuto ?? true, level: f.reorderLevel, start: f.reorderStart ?? 0 }}
           onChange={(v) => set({ reorderAuto: v.auto, reorderLevel: v.level, reorderStart: v.start })} />}
+        <fieldset disabled={variant} className="contents [&_:disabled]:opacity-60">
         {show('tax') && <Field label="Tax %" hint={me?.taxRegistered ? 'Leave empty for none.' : 'Not charged: the shop isn\'t registered for VAT (Settings → Tax).'}>
           <input inputMode="decimal" aria-label="Tax" value={f.taxRate} onChange={(e) => set({ taxRate: e.target.value.replace(/[^\d.]/g, '') })} className={INPUT} placeholder="0" />
         </Field>}
+        </fieldset>
       </div>
       {product && show('barcodes') && <BarcodesBlock productId={product.id} onMain={(barcode) => set({ barcode })} />}
       {!product && show('barcodes') && <NewBarcodes codes={newCodes} onChange={setNewCodes} />}
@@ -206,12 +216,12 @@ function Form({ product, sourceId, init, pf, onEdit, onClose }: { product?: Admi
       {product && !svc && show('packs') && !units.find((u) => u.id === unitId)?.allowDecimal && (
         <PacksBlock productId={product.id} unit={product.unitAbbr} unitPrice={prices.selling} stockQty={product.stockQty} sym={sym} />
       )}
-      {!svc && show('serial') && <div className="grid gap-3 md:grid-cols-[1fr_200px] md:items-end">
+      {!svc && show('serial') && <fieldset disabled={variant} className="grid gap-3 disabled:opacity-60 md:grid-cols-[1fr_200px] md:items-end">
         <Toggle label="Track serial numbers" hint="Each unit sold records its serial, for warranty claims." checked={f.trackSerial} onChange={(trackSerial) => set({ trackSerial })} />
         <Field label="Warranty (months)">
           <input inputMode="numeric" aria-label="Warranty months" value={f.warrantyMonths || ''} onChange={(e) => set({ warrantyMonths: Math.min(600, Number(e.target.value.replace(/\D/g, '')) || 0) })} className={INPUT} placeholder="None" />
         </Field>
-      </div>}
+      </fieldset>}
       {!product && show('notForSale') && (
         <Toggle label="Not for sale (used in the shop)" hint="The till never offers it: a kitchen's ingredients, carrier bags, cleaning stock. Its stock is kept as usual."
           checked={!!f.notForSale} onChange={(notForSale) => set({ notForSale })} />

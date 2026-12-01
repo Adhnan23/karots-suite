@@ -1702,6 +1702,13 @@ export interface FamilyVariant {
   active: boolean;
   stock: string;
 }
+/**
+ * VariantOwnRequest switches a variant's own price / picture; a missing one stays.
+ */
+export interface VariantOwnRequest {
+  price?: boolean;
+  picture?: boolean;
+}
 
 //////////
 // source: dto_money.go

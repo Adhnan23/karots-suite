@@ -137,3 +137,9 @@ type FamilyVariant struct {
 	Active         bool     `json:"active"`
 	Stock          string   `json:"stock"`
 }
+
+// VariantOwnRequest switches a variant's own price / picture; a missing one stays.
+type VariantOwnRequest struct {
+	Price   *bool `json:"price,omitempty" tstype:",optional"`
+	Picture *bool `json:"picture,omitempty" tstype:",optional"`
+}

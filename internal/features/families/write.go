@@ -268,3 +268,17 @@ func valuesOf(ids []int64) []Value {
 	}
 	return out
 }
+
+// SetOwn switches a variant's own price / own picture (nil = leave it). Off puts
+// it back on the family's (the follow trigger, VAR-5/7).
+func (s *Service) SetOwn(ctx context.Context, productID int64, price, picture *bool) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE products SET own_price = COALESCE($2, own_price), own_picture = COALESCE($3, own_picture)
+		WHERE id = $1 AND family_id IS NOT NULL`, productID, price, picture)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return apperr.Validation("it isn't in a family")
+	}
+	return nil
+}

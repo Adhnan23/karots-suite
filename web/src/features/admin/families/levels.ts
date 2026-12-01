@@ -1,0 +1,47 @@
+/** A level being drawn up on the New family screen: its shared values, and the
+ * parents (by their value one level up) that have their own instead (VAR-2). */
+export type DraftLevel = { name: string; values: string[]; own: { parent: string; values: string[] }[] }
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/** What a parent picks from at a level: its own values when it has any, else the shared ones. */
+export function choices(l: DraftLevel, parent: string | null): string[] {
+  const own = parent === null ? undefined : l.own.find((o) => same(o.parent, parent) && o.values.length)
+  return own ? own.values : l.values
+}
+
+/** Every combination the levels make, in picking order (mirrors the server's Expand, VAR-1). */
+export function combos(levels: DraftLevel[]): string[][] {
+  if (!levels.length) return []
+  let out: string[][] = [[]]
+  for (const l of levels) {
+    out = out.flatMap((c) => choices(l, c.length ? c[c.length - 1] : null).map((v) => [...c, v]))
+  }
+  return out
+}
+
+/** The longest run of words every name starts with: the family's likely name. */
+export function commonName(names: string[]): string {
+  if (!names.length) return ''
+  const split = names.map((n) => n.trim().split(/\s+/))
+  const out: string[] = []
+  for (let i = 0; i < split[0].length; i++) {
+    const w = split[0][i]
+    if (!split.every((s) => s.length > i + 1 && same(s[i], w))) break
+    out.push(w)
+  }
+  return out.join(' ')
+}
+
+/** A product's values guessed from its name: what follows the family's name, the
+ * last words one per later level and the rest the first level ("Case iPhone 14 Gold"
+ * → iPhone 14 · Gold). Blank where the name doesn't say. */
+export function guessValues(name: string, family: string, levels: number): string[] {
+  let rest = name.trim()
+  if (family && rest.toLowerCase().startsWith(family.trim().toLowerCase())) rest = rest.slice(family.trim().length)
+  const words = rest.trim().split(/\s+/).filter(Boolean)
+  const out = Array<string>(levels).fill('')
+  for (let i = levels - 1; i > 0 && words.length > 1; i--) out[i] = words.pop() ?? ''
+  out[0] = words.join(' ')
+  return out
+}

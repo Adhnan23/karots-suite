@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { Plus, Search } from 'lucide-react'
+import { Layers, Plus, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { AdminProductRow } from '@/api/types.gen'
 import { DataList } from '@/components/admin/DataList'
@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils'
 import { BarcodeForm } from './BarcodeForm'
 import { ProductForm, type Editing } from './ProductForm'
 import { productsQuery } from './queries'
+import { FamilyForm } from '@/features/admin/families/FamilyForm'
+import { MakeFamily } from '@/features/admin/families/MakeFamily'
 
 const route = getRouteApi('/_authed/admin/products/')
 
@@ -38,13 +40,16 @@ export function ProductsPage() {
   const data = useQuery({ ...productsQuery(f), placeholderData: keepPreviousData }).data
   const [editing, setEditing] = useState<Editing | null>(null)
   const [barcodeFor, setBarcodeFor] = useState<AdminProductRow | null>(null)
+  const [family, setFamily] = useState<number | null>(null) // 0 = New family
+  const [making, setMaking] = useState(false)
   const set = (patch: Partial<typeof f>) => void navigate({ search: (s) => ({ ...s, page: 1, ...patch }) })
   const chip = 'rounded-pill border border-border bg-card px-3.5 py-2 text-[13px] font-semibold text-muted-foreground aria-pressed:border-selected aria-pressed:bg-selected aria-pressed:text-selected-foreground'
 
   return (
     <>
       <PageHead title="Products" sub={data && `${data.total} ${f.low ? 'running low' : 'products'}${f.category ? ' in this category' : ''}`}
-        actions={<><SpreadsheetMenu entity="products" /><Button className="h-10 gap-1.5 px-4 font-bold" onClick={() => setEditing({ id: 0 })}><Plus size={16} /> New product</Button></>} />
+        actions={<><SpreadsheetMenu entity="products" />
+          <Button variant="outline" className="h-10 gap-1.5 px-4" onClick={() => setFamily(0)}><Layers size={16} /> New family</Button><Button className="h-10 gap-1.5 px-4 font-bold" onClick={() => setEditing({ id: 0 })}><Plus size={16} /> New product</Button></>} />
       <div className="mb-3 grid gap-2 md:flex md:flex-wrap md:items-center">
         <div className="relative md:w-80">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
@@ -56,7 +61,12 @@ export function ProductsPage() {
           <button type="button" aria-pressed={f.disabled} onClick={() => set({ disabled: !f.disabled })} className={chip}>Show disabled</button>
         </div>
       </div>
-      <DataList label="Products" rows={data?.items ?? []} rowKey={(p) => p.id} onRow={(p) => setEditing({ id: p.id })}
+      <DataList label="Products" rows={data?.items ?? []} rowKey={(p) => p.id} onRow={(p) => setEditing({ id: p.id })} opened={!!f.q}
+        group={(p) => (p.familyId ? {
+          key: p.familyId,
+          head: <span className="flex flex-wrap items-center gap-1.5"><b>{p.familyName}</b><Tag tone="brand">family</Tag></span>,
+          actions: <Button variant="ghost" className="h-8 flex-none px-2 text-[12px]" onClick={() => setFamily(p.familyId ?? 0)}>Edit family</Button>,
+        } : null)}
         empty={<EmptyState title={!data ? 'Loading…' : f.q || f.category || f.low ? 'Nothing matches' : 'No products yet'}>
           {data && !f.q && !f.category && !f.low && 'Add your first product, or use Stock intake to add and count in one go.'}
         </EmptyState>}
@@ -80,7 +90,10 @@ export function ProductsPage() {
           ) },
         ]} />
       {barcodeFor && <BarcodeForm key={barcodeFor.id} p={barcodeFor} onClose={() => setBarcodeFor(null)} />}
-      {editing && <ProductForm key={`${editing.id}-${editing.copyOf ?? ''}`} editing={editing} onEdit={setEditing} onClose={() => setEditing(null)} />}
+      {editing && <ProductForm key={`${editing.id}-${editing.copyOf ?? ''}`} editing={editing} onEdit={setEditing} onClose={() => setEditing(null)} onFamily={setFamily} />}
+      {family !== null && <FamilyForm key={family} id={family} onClose={() => setFamily(null)} onOpenProduct={(id) => { setFamily(null); setEditing({ id }) }}
+        onMake={() => { setFamily(null); setMaking(true) }} />}
+      {making && <MakeFamily onClose={() => setMaking(false)} />}
     </>
   )
 }
@@ -89,7 +102,7 @@ function Name({ p }: { p: AdminProductRow }) {
   return (
     <span className="flex flex-col gap-0.5">
       <span className="flex flex-wrap items-center gap-1.5">
-        <b className={cn(!p.isActive && 'text-faint line-through')}>{p.name}</b>
+        <b className={cn(!p.isActive && 'text-faint line-through')}>{p.familyId && p.variantValues?.length ? p.variantValues.join(' · ') : p.name}</b>
         {p.needsReview && <Tag tone="warn">to review</Tag>}
         {!p.isActive && <Tag tone="muted">disabled</Tag>}
         {p.low && p.isActive && <Tag tone="danger">low</Tag>}

@@ -112,3 +112,39 @@ func TestVAR_CashierCantMakeFamilies(t *testing.T) {
 	s := newShop(t)
 	s.mustRefuse(t, "a cashier making a family", s.till1.Do("POST", "/api/v1/admin/families", map[string]any{"name": "X"}, nil))
 }
+
+// VAR-14 through the API: the preview's lists are lists (never null — the screen
+// reads them), then the save keeps the products and their history.
+func TestVAR14_MakeAFamilyAPI(t *testing.T) {
+	t.Parallel()
+	s := newShop(t)
+	var ids []int64
+	for _, n := range []string{"Tape Red", "Tape Blue"} {
+		var p struct{ ID int64 }
+		s.must(t, s.admin.Do("POST", "/api/v1/admin/products", map[string]any{"name": n, "categoryId": s.cat, "unitId": s.unitPcs, "sellingPrice": "120", "costPrice": "80"}, &p))
+		ids = append(ids, p.ID)
+	}
+	body := map[string]any{
+		"family":     map[string]any{"name": "Tape", "categoryId": s.cat, "unitId": s.unitPcs, "sellingPrice": "120"},
+		"levelNames": []string{"Colour"},
+		"members":    []map[string]any{{"productId": ids[0], "values": []string{"Red"}}, {"productId": ids[1], "values": []string{"Blue"}}},
+	}
+	var raw map[string]any
+	s.must(t, s.admin.Do("POST", "/api/v1/admin/families/group/preview", body, &raw))
+	for _, k := range []string{"members", "refused", "new"} {
+		if _, ok := raw[k].([]any); !ok {
+			t.Fatalf("VAR-14: preview %s is %v, want a list", k, raw[k])
+		}
+	}
+	for _, m := range raw["members"].([]any) {
+		if _, ok := m.(map[string]any)["changes"].([]any); !ok {
+			t.Fatalf("VAR-14: a member's changes is %v, want a list", m)
+		}
+	}
+	var f famDetail
+	s.must(t, s.admin.Do("POST", "/api/v1/admin/families/group", body, &f))
+	if len(f.Variants) != 2 || f.variant(t, "Tape Red") != ids[0] {
+		t.Fatalf("VAR-14: %+v", f.Variants)
+	}
+	s.audit(t)
+}

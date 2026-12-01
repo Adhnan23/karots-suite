@@ -24,6 +24,7 @@ func (h *handlers) registerAdminFamilies(g *echo.Group) {
 	g.DELETE("/families/:id/levels/:lid", h.AdminFamilyLevelRemove)
 	g.PUT("/families/:id/levels/:lid/values", h.AdminFamilyValues)
 	g.POST("/products/:id/leave-family", h.AdminProductLeaveFamily)
+	g.PUT("/products/:id/family-own", h.AdminProductFamilyOwn)
 }
 
 func (h *handlers) familyInput(r FamilyRequest) (families.Input, error) {
@@ -220,9 +221,9 @@ func (h *handlers) AdminFamilyGroupPreview(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	out := FamilyPreview{Members: []FamilyMemberChange{}, Refused: []FamilyRefused{}, New: p.New}
+	out := FamilyPreview{Members: []FamilyMemberChange{}, Refused: []FamilyRefused{}, New: append([]string{}, p.New...)}
 	for _, m := range p.Members {
-		out.Members = append(out.Members, FamilyMemberChange{ProductID: m.ProductID, Name: m.Name, NewName: m.NewName, OwnPrice: m.OwnPrice, Changes: m.Changes})
+		out.Members = append(out.Members, FamilyMemberChange{ProductID: m.ProductID, Name: m.Name, NewName: m.NewName, OwnPrice: m.OwnPrice, Changes: append([]string{}, m.Changes...)})
 	}
 	for _, r := range p.Refused {
 		out.Refused = append(out.Refused, FamilyRefused{ProductID: r.ProductID, Name: r.Name, Why: r.Why})
@@ -251,5 +252,21 @@ func (h *handlers) AdminProductLeaveFamily(c echo.Context) error {
 		return err
 	}
 	h.audit(c, audit.ActionUpdate, "product", strconv.FormatInt(id, 10), "left its family")
+	return c.NoContent(http.StatusNoContent)
+}
+
+func (h *handlers) AdminProductFamilyOwn(c echo.Context) error {
+	id, err := pathID(c)
+	if err != nil {
+		return err
+	}
+	var req VariantOwnRequest
+	if err := c.Bind(&req); err != nil {
+		return apperr.BadRequest("invalid request body")
+	}
+	if err := h.t.families.SetOwn(c.Request().Context(), id, req.Price, req.Picture); err != nil {
+		return err
+	}
+	h.audit(c, audit.ActionUpdate, "product", strconv.FormatInt(id, 10), "own price / picture switched")
 	return c.NoContent(http.StatusNoContent)
 }
