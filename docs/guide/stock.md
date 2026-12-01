@@ -63,6 +63,38 @@ has packs — count it whole, or remove its packs, first; the same goes for chan
 
 ![Categories](../images/stock/categories.jpg)
 
+## Families: sizes, colours, models
+
+One item sold in many sizes, colours or models — a shoe in 40–44, tape in six colours, a phone case for
+each model — is a **family**. Each **variant** is still a product of its own (its own stock, batches,
+barcode, reorder level and sales), named the family + its values: *Phone case S22 Black*. Families are
+optional; a product that isn't one stays as it was (medicines, say, stay separate products).
+
+- **New family** (Products): its name, category, unit, price and the rest, then its **levels** — one to
+  start, **+ Add level** for more (Model, then Colour, then Size…). Type each value and press Enter. A level
+  can give one parent **different values** (the iPhone 14 comes in Gold and Pink while the others come in
+  Black, Blue and Red). The screen counts the variants before you save.
+- **Make a family from them** (on New family): products you already have as separate items join a family.
+  They keep their stock, barcodes and sales; their values are guessed from the end of their names; a
+  product at another price keeps it as its own. **Check what changes** shows every rename and setting
+  first; a product counted in another unit, or with other expiry / serial settings and some history, can't join.
+- **Edit family**: a change to the name, category, tax, supplier, serials, warranty or picture reaches every
+  variant. Changing the **family price** moves every variant on it; a variant with its **own price** keeps
+  it (switch Own price on its form). A value added makes its variants, a value renamed renames them, a value
+  removed takes its variants out of the family (they stay products, with their stock and history).
+- A variant's own form shows its family; its shared fields are the family's. **Leave the family** makes it a
+  normal product again.
+- **Products** shows a family as one row; open it for its variants (a search opens it).
+- **At the till** a family is one card and one search result: tapping it asks one level at a time (*Which
+  model? Which colour?*), with what's left of each; a sold-out choice is greyed but still sells. Typing
+  enough to narrow it down (*case s22 black*) shows the variant itself, and a variant's barcode adds it at
+  once. A maker's one barcode for every variant can be the **family barcode**: scanning it asks which one.
+- **Buying**: picking a family on a purchase order or delivery opens a grid — how many of each — and every
+  number becomes its own line. A new selling price on a variant asks **the whole family** or **only this
+  one**.
+- **Products sheet**: each variant is a row with its **family** and **options** (*Model: S22 | Colour:
+  Black*); importing such rows into a shop makes the family again.
+
 ## Stock levels
 
 ![Stock](../images/stock/stock.jpg)
