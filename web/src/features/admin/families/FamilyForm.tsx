@@ -143,7 +143,7 @@ function Form({ family, onClose, onOpenProduct, onMake }: { family?: FamilyDetai
         </Field>
       </div>
       <h3 className="mt-1 text-[12px] font-bold uppercase tracking-wide text-faint">{family ? 'Levels — each change saves at once' : 'Levels'}</h3>
-      {family ? <LevelsLive family={family} /> : <><LevelsDraft levels={levels} onChange={setLevels} /><VariantsPreview family={f.name} list={list} price={prices.selling} sym={sym} /></>}
+      {family ? <LevelsLive family={family} /> : <><LevelsDraft levels={levels} onChange={setLevels} family={{ price: prices.selling, whole: f.wholesalePrice, cost: prices.cost }} /><VariantsPreview family={f.name} list={list} price={prices.selling} sym={sym} /></>}
       {family && <VariantsTable family={family} sym={sym} onOpen={onOpenProduct} />}
     </FormSheet>
   )

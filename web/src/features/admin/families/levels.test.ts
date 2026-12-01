@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { comboPrice, combos, commonName, guessValues, type DraftLevel, type DraftValue } from './levels'
+import { comboPrice, combos, inheritAt, commonName, guessValues, type DraftLevel, type DraftValue } from './levels'
 
 const vs = (...t: string[]): DraftValue[] => t.map((text) => ({ text, price: '', whole: '', cost: '' }))
 
@@ -55,4 +55,13 @@ describe('Make a family guesses', () => {
     expect(guessValues('shoe x 41', 'Shoe X', 1)).toEqual(['41'])
     expect(guessValues('Case', 'Case', 2)).toEqual(['', ''])
   })
+})
+
+describe('the grey hint of an empty box (VAR-5)', () => {
+  const fam = { price: '150', whole: '', cost: '90' }
+  const size = { name: 'Size', values: [{ price: '120', whole: '', cost: '' }, { price: '', whole: '', cost: '' }] }
+  const colour = { name: 'Colour', values: [{ price: '', whole: '', cost: '' }] }
+  it('level 1: the family\'s', () => expect(inheritAt([size, colour], 0, fam)).toEqual(fam))
+  it('after a priced level: as that level', () => expect(inheritAt([size, colour], 1, fam)).toEqual({ price: 'as Size', whole: '', cost: '90' }))
+  it('a parent\'s own values: the parent\'s amount', () => expect(inheritAt([size, colour], 1, fam, { price: '180', whole: '', cost: '' }).price).toBe('180'))
 })

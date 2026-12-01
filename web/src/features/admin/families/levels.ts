@@ -55,3 +55,20 @@ export function guessValues(name: string, family: string, levels: number): strin
 
 /** The rows worth saving: named ones, trimmed. */
 export const named = <T extends { text: string }>(rows: T[]) => rows.filter((r) => r.text.trim()).map((r) => ({ ...r, text: r.text.trim() }))
+
+type Money3 = { price: string; whole: string; cost: string }
+const KEYS = ['price', 'whole', 'cost'] as const
+
+/** What a value at level i sells at when its box is empty (VAR-5, 6) — the grey hint:
+ * its parent's own amount, else "as <the nearest earlier level that sets one>", else
+ * the family's. levels: each level's name and every value's amounts. */
+export function inheritAt(levels: { name: string; values: Money3[] }[], i: number, family: Money3, parent?: Money3): Money3 {
+  const out = { ...family }
+  for (const k of KEYS) {
+    if (parent?.[k]) { out[k] = parent[k]; continue }
+    for (let j = i - 1; j >= 0; j--) {
+      if (levels[j].values.some((v) => v[k])) { out[k] = `as ${levels[j].name.trim() || `level ${j + 1}`}`; break }
+    }
+  }
+  return out
+}

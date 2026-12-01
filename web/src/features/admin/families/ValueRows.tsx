@@ -12,11 +12,14 @@ type Money = 'price' | 'whole' | 'cost'
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 const blankRow: ValueRow = { id: 0, text: '', price: '', whole: '', cost: '' }
 
+/** What an empty box sells at: the family's price, an earlier level's ("as Size"), or a parent's. */
+export type Inherit = { price: string; whole: string; cost: string }
+
 /** A level's values, one row each: the name, its own price, wholesale and cost
  * (all optional; wholesale hides when the shop hides it on the product form), ×.
  * The blank row at the end becomes a value as you type; Enter jumps to the next
  * row. A value named twice is marked (VAR-1). */
-export function ValueRows({ label, rows, onChange }: { label: string; rows: ValueRow[]; onChange: (rows: ValueRow[]) => void }) {
+export function ValueRows({ label, rows, onChange, inherit }: { label: string; rows: ValueRow[]; onChange: (rows: ValueRow[]) => void; inherit?: Inherit }) {
   const pf = useQuery(productFormQuery).data
   const cols: [Money, string][] = [['price', 'price'], ['whole', 'wholesale'], ['cost', 'cost']]
   const shown = cols.filter(([k]) => k !== 'whole' || !pf?.hidden.includes('wholesale') || rows.some((r) => r.whole))
@@ -47,7 +50,7 @@ export function ValueRows({ label, rows, onChange }: { label: string; rows: Valu
             <button type="button" aria-label={blank ? 'Clear' : `Remove ${r.text}`} disabled={blank} onClick={() => onChange(rows.filter((_, j) => j !== i))}
               className="order-2 grid h-10 w-8 flex-none place-items-center text-faint hover:text-danger disabled:invisible sm:order-last"><X size={15} /></button>
             {shown.map(([k, t]) => (
-              <input key={k} aria-label={blank ? `${t} of the new ${label} value` : `${t} of ${r.text}`} inputMode="decimal" placeholder={t}
+              <input key={k} aria-label={blank ? `${t} of the new ${label} value` : `${t} of ${r.text}`} inputMode="decimal" placeholder={inherit?.[k] || t}
                 value={r[k]} onChange={(e) => set(i, { [k]: e.target.value.replace(/[^\d.]/g, '') })}
                 className={cn(look, 'order-3 min-w-0 flex-1 text-right tabular-nums sm:order-none sm:w-24 sm:flex-none')} />
             ))}

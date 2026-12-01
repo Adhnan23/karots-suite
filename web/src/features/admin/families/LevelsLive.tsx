@@ -9,8 +9,8 @@ import { INPUT } from '@/components/admin/fields'
 import { Button } from '@/components/ui/button'
 import { errMsg } from '@/features/till/api'
 import { cn } from '@/lib/utils'
-import { named } from './levels'
-import { type ValueRow, ValueRows } from './ValueRows'
+import { inheritAt, named } from './levels'
+import { type Inherit, type ValueRow, ValueRows } from './ValueRows'
 
 /** An existing family's levels: each set of values saves on its own (new ones make
  * variants, a renamed one renames them, a removed one takes its variants out, VAR-12/13). */
@@ -25,6 +25,7 @@ export function LevelsLive({ family }: { family: FamilyDetail }) {
   const call = (path: string, init: { method?: string; json?: unknown }, msg: string) =>
     api<FamilyDetail>(`/admin/families/${family.id}${path}`, init).then((f) => done(f, msg))
 
+  const fam = { price: family.sellingPrice, whole: Number(family.wholesalePrice) ? family.wholesalePrice : '', cost: family.costPrice }
   return (
     <div className="flex flex-col gap-3">
       {family.levels.map((l, i) => {
@@ -35,14 +36,14 @@ export function LevelsLive({ family }: { family: FamilyDetail }) {
         return (
           <fieldset key={l.id} className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-border p-3">
             <legend className="px-1 text-[12px] font-bold uppercase tracking-wide text-faint">{l.name}</legend>
-            <SetEditor key={`s${l.id}-${JSON.stringify(shared(l))}`} label={`${l.name} values`} initial={shared(l)}
+            <SetEditor key={`s${l.id}-${JSON.stringify(shared(l))}`} inherit={inheritAt(family.levels, i, fam)} label={`${l.name} values`} initial={shared(l)}
               save={(values) => call(`/levels/${l.id}/values`, { method: 'PUT', json: { parentId: 0, values } }, `${l.name} saved`)} />
             {[...ownBy].map(([pid, items]) => {
               const parent = up.find((p) => p.id === pid)?.text ?? ''
               return (
                 <div key={pid} className="flex flex-col gap-1 pl-3">
                   <span className="text-[13px] font-semibold text-muted-foreground">Only for {parent}</span>
-                  <SetEditor key={JSON.stringify(items)} label={`${l.name} values for ${parent}`} initial={items}
+                  <SetEditor key={JSON.stringify(items)} inherit={inheritAt(family.levels, i, fam, up.find((p) => p.id === pid))} label={`${l.name} values for ${parent}`} initial={items}
                     save={(values) => call(`/levels/${l.id}/values`, { method: 'PUT', json: { parentId: pid, values } }, `${parent} saved`)}
                     reset={() => call(`/levels/${l.id}/values`, { method: 'PUT', json: { parentId: pid, values: [] } }, `${parent} uses the shared ${l.name.toLowerCase()} again`)} />
                 </div>
@@ -65,7 +66,7 @@ export function LevelsLive({ family }: { family: FamilyDetail }) {
 
 const shared = (l: FamilyLevel): ValueRow[] => l.values.filter((v) => !v.parentId).map((v) => ({ id: v.id, text: v.text, price: v.price, whole: v.whole, cost: v.cost }))
 
-function SetEditor({ label, initial, save, reset }: { label: string; initial: ValueRow[]; save: (v: ValueRow[]) => Promise<unknown>; reset?: () => Promise<unknown> }) {
+function SetEditor({ label, initial, save, reset, inherit }: { label: string; initial: ValueRow[]; save: (v: ValueRow[]) => Promise<unknown>; reset?: () => Promise<unknown>; inherit: Inherit }) {
   const [items, setItems] = useState(initial)
   const [busy, setBusy] = useState(false)
   const changed = JSON.stringify(named(items)) !== JSON.stringify(initial)
@@ -73,7 +74,7 @@ function SetEditor({ label, initial, save, reset }: { label: string; initial: Va
   const run = (p: Promise<unknown>) => { setBusy(true); p.catch((e) => toast.error(errMsg(e))).finally(() => setBusy(false)) }
   return (
     <div className="flex flex-col gap-1.5">
-      <ValueRows label={label} rows={items} onChange={setItems} />
+      <ValueRows label={label} rows={items} onChange={setItems} inherit={inherit} />
       {(changed || reset) && (
         <div className="flex flex-wrap items-center justify-end gap-2 text-[12px] text-faint">
           {gone > 0 && <span className="mr-auto text-warning">{gone} removed: those variants leave the family (kept as products)</span>}
