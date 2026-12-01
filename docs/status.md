@@ -4,7 +4,23 @@ Read this first in a fresh session, together with `AGENTS.md`. Update it at the 
 short: history lives in git (`git log -p -- docs/status.md` has every older handoff, finished plan and area-by-area
 battle report). The catalogue and the Onboard / Shelf apps keep their own details in their READMEs.
 
-## Now (2026-11-30)
+## Now (2026-12-01)
+
+**IN PROGRESS 2026-12-01 — product variants / families (not released).** Spec `docs/specs/variants.md`, plan
+`docs/plans/variants.md` (ticks show what's done), rules `docs/rules/variants.md` (VAR-1–23, new area). Built: families
+schema (00049) + **the database keeps every variant following its family** (00050 triggers: names, shared fields both
+ways, a price / picture written on a variant = its own), `internal/features/families` (create any number of levels with
+per-parent own values, edit, add / remove levels and values, Make a family from products with a preview, Leave, own
+price / picture), admin API + screens (New family, edit live, Make a family, variant form locked, Products folds a family
+— `DataList` `group`), till (family card + picker one level at a time, search folds unless narrowed to ≤3, family
+barcode; `families=1` opt-in on search / barcode), buying lines (quantity grid, "whole family or only this one" on a new
+price, `purchase_items.price_for`), products sheet (family + options columns, round trip), backup round trip, and a
+pre-existing fix: warranty cover on month ends. **Left:** Pocket offline picker (Pocket-only: families into its copy),
+PO / GRN print block, reorder add-to-order grid, counter find, folding on Stock / Low stock / Batches / count / Labels /
+reports, VAR-23 power cut, a random-days machine, `make mutate`, guide + screenshots + a Demo Room family, full
+`make test-all`. Then Onboard / Shelf, then Food stage 2.
+
+## Before (2026-11-30)
 
 **DONE 2026-11-30 — Fields to show on the product form (not released).** Rules FORM-1–5 (`docs/rules/stock.md`):
 the shop's admin hides optional fields (core + plugin sections by slot key; the slot gained `label` + `useFilled`) and
