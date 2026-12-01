@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"karots-suite/internal/ledgercheck/ltest"
 )
 
 type famDetail struct {
@@ -199,5 +201,19 @@ func TestVAR21_SheetRoundTrip(t *testing.T) {
 		if strings.Contains(n, "family") {
 			t.Fatalf("VAR-21: a sheet back into its own shop says %q", n)
 		}
+	}
+}
+
+// VAR-22: a full backup restored gives the families back exactly, and the auditor
+// passes there.
+func TestVAR22_BackupRestore(t *testing.T) {
+	t.Parallel()
+	s := newShop(t)
+	f := s.phoneCase(t)
+	s.must(t, sqlxExec(t.Context(), s.db, fmt.Sprintf(`UPDATE products SET selling_price = 1800 WHERE id = %d`, f.variant(t, "Phone case S22 Blue"))))
+	cp := ltest.Restored(t, s.db)
+	other := &shop{db: cp}
+	if want, got := s.familyShape(t, "Phone case"), other.familyShape(t, "Phone case"); fmt.Sprint(want) != fmt.Sprint(got) || len(got) < 4 {
+		t.Fatalf("VAR-22: restored as %v, want %v", got, want)
 	}
 }
