@@ -1,0 +1,19 @@
+# 2026/12/01 10:25:30.329923 [TestBattleFamilies] [rapid] draw action: "Rename"
+# 2026/12/01 10:25:30.356772 [TestBattleFamilies] [rapid] draw action: "Rename"
+# 2026/12/01 10:25:30.380841 [TestBattleFamilies] [rapid] draw action: "Rename"
+# 2026/12/01 10:25:30.406150 [TestBattleFamilies] [rapid] draw action: "AddValue"
+# 2026/12/01 10:25:30.409261 [TestBattleFamilies] PUT /api/v1/admin/families/1/levels/2/values: 422 {"error":{"code":"VALIDATION_ERROR","message":"Size: 40 is there twice"}}
+# 
+v0.4.8#17114219824300527353
+0xc7ce0c7ce0c8
+0x1f0f3ef353af90
+0x6
+0x3b46e3e353796
+0x178d55cbee8f3e
+0x6
+0x1220530a7609bf
+0xa445029eb7b07
+0x6
+0xdf249dcbee779
+0xeeb71aa2c26e2
+0x0
