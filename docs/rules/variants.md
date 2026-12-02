@@ -1,6 +1,6 @@
 # Variants: product families (VAR)
 
-One item sold in many sizes / colours / models (user, 2026-11-30 → 2026-12-01; design `docs/specs/variants.md`).
+One item sold in many sizes / colours / models (user, 2026-11-30 → 2026-12-01; design in git history: `docs/specs/variants.md`).
 A **family** groups them; every **variant** is still a real product, so every stock, lot, sale, return and money rule
 in areas 1–7 holds for it unchanged. Families are optional: a shop that never makes one sees nothing new (medicines
 stay separate products).

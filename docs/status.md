@@ -4,10 +4,9 @@ Read this first in a fresh session, together with `AGENTS.md`. Update it at the 
 short: history lives in git (`git log -p -- docs/status.md` has every older handoff, finished plan and area-by-area
 battle report). The catalogue and the Onboard / Shelf apps keep their own details in their READMEs.
 
-## Now (2026-12-01)
+## Now (2026-12-02)
 
-**IN PROGRESS 2026-12-01 — product variants / families (not released).** Spec `docs/specs/variants.md`, plan
-`docs/plans/variants.md`, rules `docs/rules/variants.md` (VAR-1–23, new area). **Built and proven:** schema (00049) and
+**DONE 2026-12-02 — product variants / families (not released).** Spec and plan deleted (git history keeps them), rules `docs/rules/variants.md` (VAR-1–23, new area). **Built and proven:** schema (00049) and
 **the database keeps every variant following its family** (00050 triggers: names, shared fields both ways, a price /
 picture written on a variant = its own — never add per-writer guards); `internal/features/families`; admin API + screens
 (New family with any levels and per-parent own values, edit live, Make a family with a preview, the variant's form
@@ -35,9 +34,8 @@ Release for Shelf to reach them (an older Suite: the apps simply show no familie
 separator, a stable sort, the price-column bound, `touch`'s second statement); new `edges_db_test.go` closed 33 gaps
 (limits, 500 variants, barcode conflict, reprice stock, remove-level / skips refusals, preview changes, tiles).
 Family shots taken (`make docs-shots`, families test), coverage map updated from the COVER run of 1 Dec (core 81.6%,
-all 83.8%, families 84.6%). **Left:** a clean plain `make test-all` (1 Dec's runs: one e2e past its 30 s each time
-under load — a game was running; each passes alone) before any Release.
-Then Onboard / Shelf, then Food stage 2.
+all 83.8%, families 84.6%). Clean plain `make test-all` on eb8af522 (2 Dec, 678 s, all green): can be Released when the user says.
+**Next:** Onboard / Shelf, then Food stage 2.
 
 ## Before (2026-11-30)
 
