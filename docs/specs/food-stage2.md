@@ -23,7 +23,7 @@ what it wants. Nothing here touches money outside the normal Pay ([[plugin-money
 
 ## Decisions
 
-### 1. Sizes = a core family of dishes (needs the user's yes: core change)
+### 1. Sizes = a core family of dishes (user: yes, 2026-12-02 — core change)
 "Kottu" with level Size: Small / Full; "Tea" with Size: Cup / Mug. Each size is its own service with its **own recipe**
 and own price — exactly a variant. Core change: **families may hold services** (all members alike: a family is all
 services or all goods; a service family has no stock, expiry, serials or buying grid). No new Food tables, and the
@@ -72,7 +72,7 @@ count, eat in vs takeaway; **slow dishes** (no or few plates). With recipes: foo
 (popularity ≥ 70% of an even share × margin vs the average margin): Stars, Popular but thin, Profitable but rare, Drop.
 Sizes fold under their family (as core's lists do), expandable. Works at 360px.
 
-### 8. Dishes in Combos (needs the user's yes: CMB-1 change)
+### 8. Dishes in Combos (user: yes, 2026-12-02 — CMB-1 change; pass-through services stay refused)
 Combos refuses services today (CMB-1). Change: plain services (not pass-through) may be members — "Kottu + tea Rs 900".
 To verify in the plan: combos ring through `addGroup` (product members); a service member then needs either
 `addGroup` to accept services or combos to use `addServiceGroup`, inside the Combos plugin only.
@@ -91,9 +91,9 @@ Sizes (VAR row + FOOD factor), add-on sets (pick one required, any), notes (not 
 (who may, scaled components), takeaway price (re-price on switch), off today (resets, Sell anyway), Dishes view figures,
 Combos with services (CMB-1 changed).
 
-## Questions for the user (yes / no, before the plan)
-1. **Families may hold services** (dish sizes as a core family; changes the VAR refusal) — yes?
-2. **Combos may hold dishes** (CMB-1 changed to allow plain services) — yes?
+## Decided (user, 2026-12-02)
+1. Families may hold services (a family is all services or all goods, never mixed) — yes.
+2. Combos may hold plain services (not pass-through) — yes.
 Prices: stage 2 is part of Food; no new price row.
 
 ## Order of the build (next session)
