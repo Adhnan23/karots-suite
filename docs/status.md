@@ -36,7 +36,7 @@ separator, a stable sort, the price-column bound, `touch`'s second statement); n
 Family shots taken (`make docs-shots`, families test), coverage map updated from the COVER run of 1 Dec (core 81.6%,
 all 83.8%, families 84.6%). Clean plain `make test-all` on eb8af522 (2 Dec, 678 s, all green): can be Released when the user says.
 Onboard / Shelf families done too (Flutter repo; new APKs in its dist/, built 1 Dec 17:56). Shelf families need a Suite Release (VAR-24).
-**Next:** Food stage 2 (`docs/specs/food-dining.md`), design talk first, rules before code.
+**Next:** Food stage 2 — design written (`docs/specs/food-stage2.md`, 2 Dec); two yes/no questions for the user in it, then plan + build in a fresh session, rules before code.
 
 ## Before (2026-11-30)
 
